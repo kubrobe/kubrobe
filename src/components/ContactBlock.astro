@@ -26,7 +26,7 @@ const domain = (href: string) => new URL(href).hostname.replace(/^www\./, '');
   )}
   {heading && <h2 id="contact-h" data-reveal="mask" class="kb-close-h kb-main">Get in <em class="kb-em">touch</em></h2>}
 
-  <div class="kb-cb-direct grid content-start gap-8 md:col-span-6 lg:col-[3/9]">
+  <div class:list={['kb-cb-direct grid content-start gap-8 md:col-span-6', rail ? 'lg:col-[3/9]' : 'lg:col-[1/8]']}>
     {contact.email && (
       <div class="grid gap-3" data-reveal>
         <p class="kb-label">Email</p>
@@ -42,7 +42,7 @@ const domain = (href: string) => new URL(href).hostname.replace(/^www\./, '');
     <p class="max-w-[46ch] text-ink-2" data-reveal>Questions about a project, or anything else on this site.</p>
   </div>
 
-  <div class="grid content-start gap-8 md:col-span-6 lg:col-[9/13]">
+  <div class:list={['grid content-start gap-8 md:col-span-6', rail ? 'lg:col-[9/13]' : 'lg:col-[8/13]']}>
     {contact.social.length > 0 && (
       <div data-reveal>
         <p class="kb-label mb-3">Elsewhere</p>

@@ -19,7 +19,7 @@ const spec: [string, string][] = [
 ];
 ---
 <li class="kb-card" data-type={d.type} data-status={d.status} data-reveal>
-  <a href={`/work/${entry.id}/`} class="kb-card-a group" aria-describedby={`kb-card-${d.number}-d`}>
+  <a href={`/work/${entry.id}/`} class="kb-card-a kb-glass group" aria-describedby={`kb-card-${d.number}-d`}>
     <span class="kb-card-code" aria-hidden="true">{code(d.number)}</span>
     <span class="kb-card-body">
       <span class="kb-card-top kb-meta"><span class="sr-only">Entry {code(d.number)}, </span><StatusGlyph kind="work" status={d.status} /></span>
@@ -41,14 +41,13 @@ const spec: [string, string][] = [
   </a>
 </li>
 <style>
-  .kb-card { border-bottom: 1px solid var(--kb-rule); }
   .kb-card-a {
-    display: grid; gap: 18px 24px; padding: 28px 0 36px; color: inherit; text-decoration: none;
+    display: grid; gap: 18px 24px; padding: clamp(20px, 3vw, 40px); color: inherit; text-decoration: none;
     grid-template-columns: minmax(0, 1fr); grid-template-areas: 'code' 'body' 'strip';
   }
   .kb-card-code {
     grid-area: code; font-family: var(--font-mono); font-size: clamp(1.25rem, 0.9rem + 1.5vw, 2.25rem);
-    letter-spacing: -0.02em; line-height: 1; color: var(--kb-ink-3);
+    letter-spacing: -0.02em; line-height: 1; color: var(--kb-jade);
     transition: color var(--kb-dur-micro) var(--kb-ease-out);
   }
   .kb-card-body { grid-area: body; display: grid; gap: 14px; align-content: start; min-width: 0; }
@@ -67,8 +66,18 @@ const spec: [string, string][] = [
   /* Screens: a scroll-snapped strip on phones, a staggered column of three on wide screens. */
   .kb-card-strip { grid-area: strip; display: grid; grid-auto-flow: column; grid-auto-columns: 42%; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .kb-card-strip::-webkit-scrollbar { display: none; }
-  .kb-card-shot { display: block; aspect-ratio: 9 / 19.5; overflow: clip; scroll-snap-align: start; background: var(--kb-raised); border: 1px solid var(--kb-rule); transition: transform var(--kb-dur-ui) var(--kb-ease-out), border-color var(--kb-dur-ui) var(--kb-ease-out); transition-delay: calc(var(--j) * 40ms); }
-  .kb-card-shot :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; filter: grayscale(0.35) brightness(0.86); transition: filter var(--kb-dur-ui) var(--kb-ease-out); }
+  .kb-card-shot { display: block; aspect-ratio: 9 / 19.5; overflow: clip; scroll-snap-align: start; background: var(--kb-raised); border: 1px solid var(--kb-rule-2); border-radius: 20px; transition: transform var(--kb-dur-ui) var(--kb-ease-out), border-color var(--kb-dur-ui) var(--kb-ease-out); transition-delay: calc(var(--j) * 40ms); }
+  .kb-card-shot { transition-property: transform, border-color, rotate; }
+  /* Screens slide up one after another as the card arrives. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .kb-card-strip { view-timeline-name: --kb-strip; }
+      .kb-card-shot { animation: kb-strip linear both; }
+      .kb-card-shot:is(.kb-card-shot) { animation-timeline: --kb-strip; animation-range: entry calc(var(--j) * 12%) cover calc(34% + var(--j) * 6%); }
+      @keyframes kb-strip { from { opacity: 0; transform: translateY(70px) rotate(6deg); } to { opacity: 1; transform: none; } }
+    }
+  }
+  .kb-card-shot :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: filter var(--kb-dur-ui) var(--kb-ease-out); }
 
   @media (min-width: 48rem) {
     .kb-card-a { grid-template-columns: 8rem minmax(0, 1fr); grid-template-areas: 'code body' '. strip'; }
@@ -77,7 +86,7 @@ const spec: [string, string][] = [
   }
   /* Three columns only once the title has room beside the strip. */
   @media (min-width: 80rem) {
-    .kb-card-a { grid-template-columns: 11rem minmax(0, 1fr) minmax(18rem, 24rem); grid-template-areas: 'code body strip'; padding: 48px 0 56px; gap: 0 clamp(24px, 3vw, 56px); }
+    .kb-card-a { grid-template-columns: 9rem minmax(0, 1fr) minmax(18rem, 24rem); grid-template-areas: 'code body strip'; padding: 56px; gap: 0 clamp(24px, 3vw, 56px); }
     .kb-card-strip { max-width: none; align-self: start; }
     .kb-card-shot:nth-child(2) { margin-top: 32px; }
     .kb-card-shot:nth-child(3) { margin-top: 16px; }
@@ -85,14 +94,14 @@ const spec: [string, string][] = [
 
   @media (hover: hover) {
     .kb-card-a:hover .kb-card-code { color: var(--kb-ink); }
+    .kb-card-a:hover .kb-card-shot:nth-child(1) { rotate: -4deg; }
+    .kb-card-a:hover .kb-card-shot:nth-child(3) { rotate: 4deg; }
     .kb-card-a:hover .kb-card-title { transform: translateX(10px); }
     .kb-card-a:hover .kb-card-shot { transform: translateY(-6px); border-color: var(--kb-rule-2); }
-    .kb-card-a:hover .kb-card-shot :global(img) { filter: none; }
     .kb-card-a:hover .kb-card-cta .kb-arrow { transform: translateX(4px); color: var(--kb-jade); }
   }
   .kb-card-a:focus-visible { outline: 2px solid var(--kb-jade); outline-offset: 6px; }
   .kb-card-a:focus-visible .kb-card-code { color: var(--kb-ink); }
   .kb-card-a:focus-visible .kb-card-title { transform: translateX(10px); }
-  .kb-card-a:focus-visible .kb-card-shot :global(img) { filter: none; }
   @media (prefers-reduced-motion: reduce) { .kb-card-title, .kb-card-shot, .kb-card-shot :global(img), .kb-card-code { transition: none; } }
 </style>

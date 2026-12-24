@@ -62,7 +62,7 @@ const n = shots.length;
   .kb-stage:has(.kb-stage-r:nth-of-type(5):checked) { --sel: 4; }
   .kb-stage:has(.kb-stage-r:nth-of-type(6):checked) { --sel: 5; }
 
-  .kb-stage-view { position: relative; overflow: clip; height: calc(var(--dw) * 2.222 + 56px); background: var(--kb-raised); border: 1px solid var(--kb-rule); }
+  .kb-stage-view { position: relative; overflow: clip; height: calc(var(--dw) * 2.222 + 56px); background: radial-gradient(closest-side, var(--kb-glow), transparent) var(--kb-glass); border: 1px solid var(--kb-glass-line); border-radius: var(--kb-radius); }
   .kb-dev {
     --o: calc(var(--j) - var(--sel));
     position: absolute; top: 28px; left: 50%; width: var(--dw); margin-left: calc(var(--dw) / -2); cursor: pointer;
@@ -71,8 +71,17 @@ const n = shots.length;
     z-index: calc(10 - abs(var(--o)));
     transition: transform 620ms var(--kb-ease-mask), opacity 420ms var(--kb-ease-out);
   }
-  .kb-device-frame { display: block; background: #000; border: 1px solid var(--kb-rule-2); border-radius: 26px; padding: 7px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 40px -24px rgb(0 0 0 / 0.8); overflow: clip; }
-  .kb-device-frame img { border-radius: 19px; }
+  .kb-device-frame { display: block; background: #000; border: 1px solid var(--kb-rule-2); border-radius: 30px; padding: 7px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 40px -24px rgb(0 0 0 / 0.8); overflow: clip; }
+  .kb-device-frame img { border-radius: 23px; }
+  /* The phones rise out of depth as the stage scrolls into view. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .kb-stage-view { view-timeline-name: --kb-stage; }
+      .kb-device-frame { animation: kb-dev-in linear both; }
+      .kb-device-frame:is(span) { animation-timeline: --kb-stage; animation-range: entry 0% cover 45%; }
+      @keyframes kb-dev-in { from { transform: perspective(1100px) translateY(110px) rotateX(28deg) scale(0.86); } to { transform: none; } }
+    }
+  }
   /* Browsers without abs(): show the selected screen only. */
   @supports not (width: abs(1px)) {
     .kb-dev { transform: none; opacity: 0; z-index: 1; }

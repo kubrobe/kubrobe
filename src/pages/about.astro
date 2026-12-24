@@ -22,22 +22,22 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
 ---
 <Base title="About" description={profile.intro}>
   <PageHead marker="About" label="Profile" title={`${profile.givenName} *${profile.familyName}*`} lede={profile.intro}>
-    <nav aria-label="On this page" class="kb-about-toc kb-meta mt-8">
-      <ol class="flex flex-wrap gap-x-5 gap-y-1">
-        {sections.map((s) => <li><a href={`#${s.id}`} class="kb-draw inline-flex min-h-11 items-center gap-2 text-ink-2 hover:text-ink"><span class="text-ink-3">{s.n}</span>{s.label}</a></li>)}
+    <nav aria-label="On this page" class="kb-about-toc kb-meta kb-head-in">
+      <ol class="flex flex-wrap justify-center gap-2">
+        {sections.map((s) => <li><a href={`#${s.id}`} class="kb-btn kb-btn--line gap-2 rounded-full no-underline"><span class="text-jade">{s.n}</span>{s.label}</a></li>)}
       </ol>
     </nav>
   </PageHead>
 
   <!-- 01 Biography, with the identity card beside it -->
-  <section id="bio" class="kb-wrap kb-about-sec kb-rule" aria-labelledby="bio-h">
-    <div class="kb-grid gap-y-8">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-ink lg:block">{rail('bio').n}</span><span>{rail('bio').label}</span></div>
+  <section id="bio" class="kb-wrap kb-about-sec" aria-labelledby="bio-h">
+    <div class="kb-grid mx-auto max-w-[84rem] gap-y-8">
+      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('bio').n}</span><span>{rail('bio').label}</span></div>
       <h2 id="bio-h" class="sr-only">Biography</h2>
-      <div class="grid min-w-0 content-start gap-5 text-lg md:col-span-6 lg:col-[3/9]">
+      <div class="kb-glass kb-panel grid min-w-0 content-start gap-5 text-lg md:col-span-6 lg:col-[3/9]">
         {profile.about.map((p, i) => <p data-reveal class:list={[i === 0 ? 'kb-bio-lead text-ink' : 'text-ink-2', 'max-w-[58ch] text-pretty']}>{p}</p>)}
       </div>
-      <div class="md:col-span-6 lg:col-[9/13] lg:sticky lg:top-[calc(var(--kb-bar-h)+28px)] lg:self-start">
+      <div class="kb-glass kb-panel md:col-span-6 lg:col-[9/13] lg:sticky lg:top-[calc(var(--kb-bar-h)+28px)] lg:self-start">
         <p class="kb-label mb-3">At a glance</p>
         <Facts only={['Name', 'Age', 'Based']} />
         {contact.channels.length > 0 && (
@@ -45,7 +45,7 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
             {contact.channels.map((c) => (
               <li class="border-t border-rule first:border-t-0">
                 <a href={c.href} {...(c.external ? externalAttrs : {})} class="kb-about-ch grid min-h-11 grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 no-underline">
-                  <span class="text-ink-3">{c.label}</span><span class="truncate">{c.handle}</span><span class="kb-arrow text-ink-2" data-dir={c.external ? 'ne' : 'e'} aria-hidden="true">{c.external ? '↗' : '→'}</span>
+                  <span class="text-ink-3">{c.label}</span><span class="min-w-0 py-1.5 [overflow-wrap:anywhere]">{c.handle.split(/(?<=.@)/).map((part, i) => <>{i > 0 && <wbr />}{part}</>)}</span><span class="kb-arrow text-ink-2" data-dir={c.external ? 'ne' : 'e'} aria-hidden="true">{c.external ? '↗' : '→'}</span>
                   <span class="sr-only">{c.action}{c.external && ' (opens in a new tab)'}</span>
                 </a>
               </li>
@@ -57,10 +57,10 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
   </section>
 
   <!-- 02 Education -->
-  <section id="education" class="kb-wrap kb-about-sec kb-rule" aria-labelledby="edu-h">
-    <div class="kb-grid gap-y-6">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-ink lg:block">{rail('education').n}</span><span>{rail('education').label}</span></div>
-      <div class="kb-main grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)] lg:gap-x-[var(--kb-gutter)]">
+  <section id="education" class="kb-wrap kb-about-sec" aria-labelledby="edu-h">
+    <div class="kb-grid mx-auto max-w-[84rem] gap-y-6">
+      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('education').n}</span><span>{rail('education').label}</span></div>
+      <div class="kb-main kb-glass kb-panel grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)] lg:gap-x-[var(--kb-gutter)]">
         <h2 id="edu-h" data-reveal="mask" class="text-h2 font-[560] leading-[0.98] tracking-[-0.035em]">{e.institution}</h2>
         <dl data-reveal class="kb-meta grid content-start grid-cols-[7rem_minmax(0,1fr)] border-t border-rule lg:mt-3">
           {[['Degree', e.degree], ['Programme', e.major], ['Year', yearLabel(e.year)], ['Expected', e.expectedGraduation && `Graduation, ${e.expectedGraduation}`], ['City', profile.location.studyCity]]
@@ -72,9 +72,9 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
   </section>
 
   <!-- 03 Now -->
-  <section id="now" class="kb-wrap kb-about-sec kb-rule" aria-labelledby="now-h">
-    <div class="kb-grid gap-y-6">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-ink lg:block">{rail('now').n}</span><span>{rail('now').label}</span></div>
+  <section id="now" class="kb-wrap kb-about-sec" aria-labelledby="now-h">
+    <div class="kb-grid mx-auto max-w-[84rem] gap-y-6">
+      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('now').n}</span><span>{rail('now').label}</span></div>
       <div class="kb-main grid gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-x-[var(--kb-gutter)]">
         <h2 id="now-h" data-reveal="mask" class="text-h3 font-[560] tracking-[-0.02em]">Currently <em class="kb-em">working on</em></h2>
         <NowList />
@@ -83,14 +83,14 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
   </section>
 
   <!-- 04 Work and tools -->
-  <section id="work" class="kb-wrap kb-about-sec kb-rule" aria-labelledby="work-h">
-    <div class="kb-grid gap-y-6">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-ink lg:block">{rail('work').n}</span><span>{rail('work').label}</span></div>
+  <section id="work" class="kb-wrap kb-about-sec" aria-labelledby="work-h">
+    <div class="kb-grid mx-auto max-w-[84rem] gap-y-6">
+      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('work').n}</span><span>{rail('work').label}</span></div>
       <div class="kb-main grid gap-10">
         <h2 id="work-h" data-reveal="mask" class="text-h3 font-[560] tracking-[-0.02em]">Projects and <em class="kb-em">my part</em> in them</h2>
-        <ul class="border-t border-rule">
+        <ul class="kb-glass px-6 lg:px-9">
           {work.map((w) => (
-            <li data-reveal class="border-b border-rule">
+            <li data-reveal class="border-b border-rule last:border-b-0">
               <a href={`/work/${w.id}/`} class="kb-about-w group grid gap-x-[var(--kb-gutter)] gap-y-1 py-4 no-underline md:grid-cols-[7rem_minmax(0,1fr)_auto]">
                 <span class="kb-meta text-ink-3">{code(w.data.number)}</span>
                 <span class="grid gap-1">
@@ -102,12 +102,12 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
             </li>
           ))}
         </ul>
-        <div>
+        <div class="kb-glass kb-panel">
           <h3 class="kb-label mb-1">Tools in the repositories</h3>
           <p class="kb-meta mb-4 text-ink-3">Where each tool was used. Not a rating of skill.</p>
           <dl class="border-t border-rule">
             {profile.tools.map((t) => (
-              <div data-reveal class="grid gap-1 border-b border-rule py-3 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] md:gap-x-[var(--kb-gutter)]">
+              <div data-reveal class="grid gap-1 border-b border-rule py-3 last:border-b-0 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] md:gap-x-[var(--kb-gutter)]">
                 <dt>{t.tools.join(', ')}</dt>
                 <dd class="kb-meta flex flex-wrap gap-x-4 text-ink-2">{t.where.map((w) => w.href ? <a class="kb-draw inline-flex min-h-11 items-center md:min-h-0" href={w.href}>{w.label}</a> : <span>{w.label}</span>)}</dd>
               </div>
@@ -119,9 +119,9 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
   </section>
 
   <!-- 05 Interests -->
-  <section id="interests" class="kb-wrap kb-about-sec kb-rule" aria-labelledby="int-h">
-    <div class="kb-grid gap-y-6">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-ink lg:block">{rail('interests').n}</span><span>{rail('interests').label}</span></div>
+  <section id="interests" class="kb-wrap kb-about-sec" aria-labelledby="int-h">
+    <div class="kb-grid mx-auto max-w-[84rem] gap-y-6">
+      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('interests').n}</span><span>{rail('interests').label}</span></div>
       <div class="kb-main grid gap-8">
         <h2 id="int-h" data-reveal="mask" class="text-h3 font-[560] tracking-[-0.02em]">Interests, in <em class="kb-em">three directions</em></h2>
         <Interests />
@@ -130,7 +130,7 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
   </section>
 </Base>
 <style>
-  .kb-about-sec { padding-block: clamp(56px, 8vw, 128px); }
+  .kb-about-sec { padding-block: clamp(36px, 5vw, 80px); }
   .kb-bio-lead { font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem); line-height: 1.4; letter-spacing: -0.01em; }
   .kb-about-wt { display: inline-block; transition: transform var(--kb-dur-ui) var(--kb-ease-out); }
   @media (hover: hover) { .kb-about-w:hover .kb-about-wt { transform: translateX(6px); } .kb-about-ch:hover .kb-arrow { color: var(--kb-jade); } }

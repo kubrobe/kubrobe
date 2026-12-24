@@ -8,8 +8,8 @@ export const emphasize = (s: string) => esc(s).replace(/\*([^*]+)\*/, '<em class
  * Splits text into words, each inside its own clipping mask, for the hero statement reveal.
  * Keeps the serif-italic *word*. Plain spaces stay between the words, so screen readers read it normally.
  */
-export const revealWords = (s: string) => {
-  let n = 0;
+export const revealWords = (s: string, start = 0) => {
+  let n = start;
   const word = (w: string, em: boolean) => `<span class="kb-wd"><span style="--n:${n++}">${em ? `<em class="kb-em">${esc(w)}</em>` : esc(w)}</span></span>`;
   return s
     .split(/(\*[^*]+\*)/)

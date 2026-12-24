@@ -15,9 +15,9 @@ const showContact = contact.channels.length > 0 && !onContact;
 const nav = await getNav();
 const year = new Date().getFullYear();
 ---
-<footer id="contact" class="kb-foot kb-wrap border-t border-rule pb-6 lg:pb-8" aria-labelledby={showContact ? 'contact-h' : undefined} aria-label={showContact ? undefined : 'Site footer'}>
+<footer id="contact" class="kb-foot kb-wrap pb-6 lg:pb-8" aria-labelledby={showContact ? 'contact-h' : undefined} aria-label={showContact ? undefined : 'Site footer'}>
   {showContact && (
-    <div class="kb-grid gap-y-6 py-[clamp(40px,6vw,80px)]">
+    <div class="kb-grid kb-glass kb-panel my-[clamp(40px,6vw,80px)] gap-y-6" data-reveal>
       <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-1">
         <span class="text-ink lg:block">@</span><h2 id="contact-h" class="inline">Contact</h2>
       </div>

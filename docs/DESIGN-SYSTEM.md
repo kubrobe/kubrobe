@@ -1,26 +1,28 @@
-# KUBROBE — Stage B design system
+# KUBROBE design system
 
-Hybrid editorial / cinematic / experimental, strictly monochrome. The source of truth is
-`src/styles/global.css`. This file explains it.
+Cream type on black, one grey-sage accent, frosted glass and film grain. The source of truth is
+`src/styles/global.css` (tokens, surfaces) and `src/styles/motion.css` (motion). This file explains them.
 
-## 1. Colour tokens
+## 1. Colour and surface tokens
 
-Contrast ratios are WCAG 2 against `bg` / `bg-2`. Every **text** token passes AA (4.5:1) on both surfaces.
+| Token | Dark (default) | Light | Use |
+| --- | --- | --- | --- |
+| `bg` | `#000000` | `#F7F4EE` | page |
+| `bg-2` | `#11100E` | `#ECE8DF` | raised areas |
+| `ink` | `#EDE3CF` | `#141414` | headings, body |
+| `ink-2` | `#A89F8E` | `#4C4943` | secondary text, metadata |
+| `ink-3` | `#8A8173` | `#66625A` | IDs, quiet labels |
+| `jade` (grey sage) | `#9AAA94` | `#54634E` | the one accent: labels, hover borders, focus rings; never large fills |
 
-| Token | Dark (default) | Ratio | Light | Ratio | Use |
-| --- | --- | --- | --- | --- | --- |
-| `bg` | `#080808` | | `#F3F1EC` | | page |
-| `bg-2` | `#151515` | | `#E8E5DE` | | raised: previews, pressed states, mobile bar active |
-| `ink` | `#F2F2F0` | 17.9 / 16.3 | `#0B0B0B` | 17.4 / 15.7 | headings, body |
-| `ink-2` | `#A8A8A4` | 8.4 / 7.7 | `#4A4844` | 8.1 / 7.3 | secondary text, metadata |
-| `ink-3` | `#808080` | 5.1 / 4.6 | `#64625D` | 5.4 / 4.8 | IDs, quiet labels |
-| `rule` | `#242424` | | `#D8D4CB` | | hairlines |
-| `rule-2` | `#3A3A3A` | | `#B9B4AA` | | emphasised hairlines, hover borders |
+- **Glass:** `.kb-glass` (with `.kb-panel` for padding) is the card surface; `--kb-glass-*` tokens set fill, hairline and highlight.
+- **Grain:** a fixed `body::after` layer (`--kb-grain`), hidden in print.
+- **Glow:** `.kb-glow` puts one soft sage light behind a header.
 
-| `jade` | `#63B393` | 8.4 | `#17694F` | 5.9 | the one accent: focus rings, active and selected details; never large fills |
+## Motion
 
-**Accent is inversion, plus a restrained jade.** An active or selected element swaps `ink` and `bg`; jade marks focus and
-small active details. There are no gradients, glows, noise or grain (removed in V3 Phase 0).
+Scroll-driven CSS animations behind `@supports`, with an IntersectionObserver fallback for `[data-reveal]`.
+Keep `animation-timeline` in its own higher-specificity rule, or Lightning CSS folds it into the shorthand
+and breaks it. Everything respects `prefers-reduced-motion`.
 
 ## 2. Typography
 

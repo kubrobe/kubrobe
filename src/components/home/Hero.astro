@@ -8,77 +8,65 @@ import type { NavItem } from '@/lib/nav';
 interface Props { entries: number; nav: NavItem[] }
 const { entries, nav } = Astro.props;
 const clock = profile.showLocalTime && profile.timeZone ? profile.timeZone : undefined;
+// The statement is set in two tones, split at its first comma: ink first, muted second.
+const comma = profile.statement.indexOf(', ');
+const lead = comma > 0 ? profile.statement.slice(0, comma + 1) : profile.statement;
+const tail = comma > 0 ? profile.statement.slice(comma + 2) : '';
 const study = [profile.education.major, yearLabel(profile.education.year)].filter(Boolean).join(' · ');
 // Hero navigation: only destinations that exist, with real counts.
 const links = nav.map((n) => ({ href: n.href, label: n.label, count: n.count }));
 ---
-<section class="kb-hero kb-wrap flex flex-col pt-5 pb-10 lg:pt-8 lg:pb-14" aria-labelledby="kb-wordmark">
-  <div class="kb-grid kb-meta kb-in text-ink-2" style="--i:0">
-    <div class="kb-rail hidden lg:block"><span class="block text-ink">Index</span>{profile.brand}</div>
-    <p class="kb-main kb-draw-in grid grid-cols-2 gap-x-6 gap-y-1 pt-2 md:flex md:flex-wrap md:justify-between" style="--i:0">
-      <span class="kb-in col-span-2 text-ink md:col-span-1" style="--i:1">{profile.name}</span>
-      <span class="kb-in col-span-2 md:col-span-1" style="--i:2">{profile.location.display}{clock && <> · <time data-clock={clock}>--:--</time></>}</span>
-      {study && <span class="kb-in whitespace-nowrap" style="--i:3">{study}</span>}
-      {entries > 0 && <span class="kb-in whitespace-nowrap text-right md:text-left" style="--i:4">Entries {pad(entries, 3)}</span>}
-    </p>
-  </div>
+<section class="kb-hero kb-glow kb-wrap flex flex-col items-center justify-center gap-[clamp(28px,4.5vh,48px)] py-10 text-center lg:py-14" aria-labelledby="kb-wordmark">
+  <p class="kb-meta kb-in flex max-w-full flex-wrap justify-center gap-x-6 gap-y-1 text-ink-2" style="--i:0">
+    <span class="text-ink">{profile.name}</span>
+    <span>{profile.location.display}{clock && <> · <time data-clock={clock}>--:--</time></>}</span>
+    {study && <span class="whitespace-nowrap">{study}</span>}
+    {entries > 0 && <span class="whitespace-nowrap text-jade">Entries {pad(entries, 3)}</span>}
+  </p>
 
-  <div class="mt-auto pt-[clamp(64px,18vw,120px)] lg:pt-16">
+  <div class="w-full">
     <Wordmark />
   </div>
 
-  <div class="kb-grid kb-draw-in mt-[clamp(24px,4vw,56px)] gap-y-10 pt-5 lg:pt-6" style="--i:4">
-    <div class="kb-rail kb-meta kb-in hidden text-ink-2 lg:block" style="--i:6">
-      <span class="block text-ink">01</span>Statement
-    </div>
-    <div class="grid min-w-0 content-start gap-5 md:col-span-6 lg:col-[3/10]">
-      <p class="kb-statement text-balance">
-        <Fragment set:html={revealWords(profile.statement)} />
-      </p>
-      <p class="kb-in kb-hero-id max-w-[40ch] text-ink-2" style="--i:9">
-        <span class="text-ink">{profile.name}</span>, {profile.education.major} student at {profile.education.institution}.
-      </p>
-    </div>
-    {links.length > 0 && (
-      <nav aria-label="Contents" class="md:col-span-6 lg:col-[10/13] lg:self-end">
-        <ol class="border-b border-rule md:max-lg:grid md:max-lg:grid-cols-3 md:max-lg:gap-x-[var(--kb-gutter)] md:max-lg:border-t md:max-lg:border-b-0">
-          {links.map((l, i) => (
-            <li class="kb-in border-t border-rule md:max-lg:border-t-0 md:max-lg:border-b" style={`--i:${10 + i}`}>
-              <a href={l.href} class="kb-hero-link group flex min-h-12 items-center justify-between gap-4 py-2 no-underline">
-                <span class="flex items-baseline gap-3">
-                  <span class="kb-meta text-ink-3 transition-colors duration-[var(--kb-dur-micro)] group-hover:text-jade group-focus-visible:text-jade">{pad(i + 1)}</span>
-                  <span class="kb-hero-label text-lg">{l.label}</span>
-                </span>
-                <span class="kb-meta text-ink-2">
-                  {l.count !== undefined && <span>{pad(l.count)} <span class="sr-only">entries</span></span>}
-                  <span aria-hidden="true" class="kb-hero-arrow ml-2 inline-block">{l.href.startsWith('#') ? '↓' : '→'}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-    )}
+  <div class="grid justify-items-center gap-5">
+    <p class="kb-statement max-w-[22ch] text-balance">
+      <Fragment set:html={revealWords(lead)} />
+      {tail && <span class="kb-statement-tail"> <Fragment set:html={revealWords(tail, lead.split(' ').length)} /></span>}
+    </p>
+    <p class="kb-in kb-hero-id max-w-[46ch] text-balance text-ink-2" style="--i:9">
+      <span class="text-ink">{profile.name}</span>, {profile.education.major} student at {profile.education.institution}.
+    </p>
   </div>
+
+  {links.length > 0 && (
+    <nav aria-label="Contents">
+      <ul class="flex flex-wrap justify-center gap-3">
+        {links.map((l, i) => (
+          <li class="kb-in" style={`--i:${10 + i}`}>
+            <a href={l.href} class="kb-btn kb-hero-link group min-h-12 gap-3 px-5 no-underline">
+              <span>{l.label}</span>
+              {l.count !== undefined && <span class="text-ink-3">{pad(l.count)} <span class="sr-only">entries</span></span>}
+              <span aria-hidden="true" class="kb-arrow" data-dir="e">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )}
 </section>
 <style>
-  /* The hero fills the first screen on tablets and up so the wordmark lands on the fold. */
-  @media (min-width: 60rem) and (min-height: 600px) {
+  /* The hero fills the first screen, so the wordmark and statement play as one opening shot. */
+  .kb-hero { overflow-x: clip; }
+  @media (min-height: 600px) {
     .kb-hero { min-height: calc(100svh - var(--kb-bar-h) - var(--kb-mobile-bar-h) - env(safe-area-inset-top)); }
   }
   .kb-hero-id { font-size: var(--text-lg); line-height: 1.45; }
   .kb-statement {
     font-size: clamp(2rem, 1.2rem + 3.4vw, 4.25rem);
-    line-height: 1.02;
-    font-weight: 480;
-    letter-spacing: -0.035em;
+    line-height: 1.06;
+    font-weight: 500;
+    letter-spacing: -0.04em;
   }
-  .kb-hero-label, .kb-hero-arrow { transition: transform var(--kb-dur-ui) var(--kb-ease-out); }
-  .kb-hero-link:focus-visible { outline-offset: -2px; }
-  @media (hover: hover) {
-    .kb-hero-link:hover .kb-hero-label { transform: translateX(8px); }
-    .kb-hero-link:hover .kb-hero-arrow { transform: translateX(4px); }
-    .kb-hero-link[href^='#']:hover .kb-hero-arrow { transform: translateY(3px); }
-  }
-  .kb-hero-link:focus-visible .kb-hero-label { transform: translateX(8px); }
+  .kb-statement-tail { color: var(--kb-mute); }
+  .kb-statement-tail :global(.kb-em) { color: var(--kb-jade); }
 </style>

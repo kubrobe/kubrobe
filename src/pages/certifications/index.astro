@@ -5,6 +5,7 @@ import EntryHead from '@/components/EntryHead.astro';
 import EntryRow from '@/components/EntryRow.astro';
 import Empty from '@/components/Empty.astro';
 import Glyph from '@/components/Glyph.astro';
+import GameCard from '@/components/GameCard.astro';
 import { getCertifications, pad } from '@/lib/entries';
 const certs = await getCertifications();
 ---
@@ -15,6 +16,7 @@ const certs = await getCertifications();
   <div class="kb-wrap pb-20"><div class="kb-grid"><div class="kb-main">
     {certs.length ? (
       <>
+        {certs.filter((c) => c.data.result).map((c) => <div class="pb-12"><GameCard cert={c} /></div>)}
         <EntryHead cols={['ID', 'Title', 'Issuer', 'Year', 'Status']} />
         <ol>{certs.map((c) => (
           <EntryRow href={c.data.credentialUrl ?? '/certifications/'} number={c.data.number} title={c.data.title} kind="certifications"

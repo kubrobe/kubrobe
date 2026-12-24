@@ -24,7 +24,7 @@ const chips = ['help', 'projects', 'about', 'contact', 'game', 'clear'];
     <span><span class="kb-term-g">kubrobe</span> · terminal</span>
     <button type="button" class="kb-btn" data-term-close>Esc<span class="sr-only">, close</span></button>
   </div>
-  <div class="kb-term-out" role="log" aria-live="polite" data-term-out></div>
+  <div class="kb-term-out" role="log" aria-live="polite" aria-label="Terminal output" tabindex="0" data-term-out></div>
   <form class="kb-term-in" data-term-form>
     <label for="kb-term-q" class="kb-term-g" aria-hidden="true">›</label>
     <input id="kb-term-q" type="text" aria-label="Type a command" placeholder="type help" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" />
@@ -81,7 +81,7 @@ const chips = ['help', 'projects', 'about', 'contact', 'game', 'clear'];
     const help: [string, string][] = [
       ['whoami', 'who this is'], ['about', 'the longer story'], ['projects', 'what I have built'], ['open <name>', 'go to a project or page'],
       ['journey', 'the route so far'], ['tools', 'what I build with'], ['contact', 'how to reach me'], ['theme', 'light or dark'],
-      ['game', 'break the letters'], ['clear', 'empty the screen'], ['exit', 'close the terminal'],
+      ['game', 'break the letters'], ['badges', 'secrets you have found'], ['clear', 'empty the screen'], ['exit', 'close the terminal'],
     ];
     const pages: Record<string, string> = { home: '/', work: '/work/', about: '/about/', contact: '/contact/' };
     const close = () => dlg.close();
@@ -100,6 +100,7 @@ const chips = ['help', 'projects', 'about', 'contact', 'game', 'clear'];
       contact: () => info.contact.forEach((c) => link(c.href, c.text, c.external, `${c.label.padEnd(10, ' ')} `)),
       theme: () => { document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click(); say('Switched.', 'dim'); },
       game: () => { close(); dispatchEvent(new CustomEvent('kb:game')); },
+      badges: () => { close(); dispatchEvent(new CustomEvent('kb:badges')); },
       clear: () => out.replaceChildren(),
       exit: close,
     };
@@ -118,6 +119,7 @@ const chips = ['help', 'projects', 'about', 'contact', 'game', 'clear'];
       if (dlg.open) return;
       document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
       dlg.showModal();
+      dispatchEvent(new CustomEvent('kb:find', { detail: 'terminal' }));
       if (!out.childElementCount) { say('Welcome. Type help, or tap a word below.', 'dim'); }
       // On touch screens, wait for a tap before raising the keyboard.
       if (matchMedia('(pointer: fine)').matches) q.focus();

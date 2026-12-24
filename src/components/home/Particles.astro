@@ -114,10 +114,12 @@
     const away = () => { px = py = -1e4; run(); };
     const burst = (cx: number, cy: number) => {
       const r = canvas.getBoundingClientRect(), bx = cx - r.left, by = cy - r.top, R = Math.max(150, Math.min(320, W * 0.22));
+      let hit = false;
       for (let i = 0; i < n; i++) {
         const dx = x[i]! - bx, dy = y[i]! - by, d = Math.hypot(dx, dy);
-        if (d < R && d > 0.01) { const f = (1 - d / R) * (26 + Math.random() * 14); vx[i] = vx[i]! + (dx / d) * f; vy[i] = vy[i]! + (dy / d) * f; }
+        if (d < R && d > 0.01) { const f = (1 - d / R) * (26 + Math.random() * 14); vx[i] = vx[i]! + (dx / d) * f; vy[i] = vy[i]! + (dy / d) * f; hit = true; }
       }
+      if (hit) dispatchEvent(new CustomEvent('kb:find', { detail: 'particles' }));
       run();
     };
     const boot = async () => {

@@ -94,6 +94,7 @@ const first = a?.modes[0]?.screens[0]?.id;
       if (to) {
         const fromSpot = to.classList.contains('kb-play-spot') && document.activeElement === to;
         pick(to.dataset['to']!);
+        if (to.classList.contains('kb-play-spot')) dispatchEvent(new CustomEvent('kb:find', { detail: 'phone' }));
         // Keep a keyboard user inside the phone after the screen they were on is gone.
         if (fromSpot) current().querySelector<HTMLElement>('.kb-play-spot')?.focus({ preventScroll: true });
       } else if (mode) pick(mode.dataset['first']!);

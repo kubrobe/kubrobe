@@ -2,14 +2,30 @@
 import type { CollectionEntry } from 'astro:content';
 import Section from '@/components/Section.astro';
 import Glyph from '@/components/Glyph.astro';
+import GameCard from '@/components/GameCard.astro';
 import { statusLabel, code, pad, type Status } from '@/lib/entries';
 interface Props { certs: CollectionEntry<'certifications'>[] }
 const { certs } = Astro.props;
 const statuses: Status[] = ['complete', 'in-progress', 'planned'];
 const counts = statuses.map((s) => ({ s, n: certs.filter((c) => c.data.status === s).length })).filter((c) => c.n > 0);
-// Already ordered: in progress, then earned, then planned.
-const shown = certs.slice(0, 6);
+// Already ordered: in progress, then earned, then planned. Scored tests get a game card of their own.
+const scored = certs.filter((c) => c.data.result);
+const shown = certs.filter((c) => !c.data.result).slice(0, 6);
 ---
+{scored.map((c) => (
+  <section class="kb-section" aria-labelledby={`score-${c.id}`} id="credentials">
+    <div class="kb-wrap grid items-center gap-10 lg:grid-cols-2">
+      <div>
+        <p class="kb-meta text-jade" aria-hidden="true">04 · Certificate</p>
+        <h2 id={`score-${c.id}`} data-reveal="mask" class="mt-3 text-h2 font-semibold leading-[0.98] tracking-[-0.045em]">The <em class="kb-em">score</em></h2>
+        <p class="mt-6 max-w-[32ch] text-lg text-ink-2">{c.data.title}: {c.data.note}. Tap the card to flip it and see the original report.</p>
+        <p class="mt-4"><a href="/certifications/" class="kb-draw kb-meta inline-flex min-h-11 items-center text-ink-2 hover:text-ink">All certifications →</a></p>
+      </div>
+      <GameCard cert={c} />
+    </div>
+  </section>
+))}
+{shown.length > 0 && (
 <Section marker="—" label="Credentials" id="credentials" heading={'Certi­fications'}>
   <div class="kb-grid gap-y-12 lg:!grid-cols-10">
     <ul class="grid grid-cols-3 content-start gap-x-4 md:col-span-6 lg:col-span-4" aria-label="Ledger summary">
@@ -53,3 +69,4 @@ const shown = certs.slice(0, 6);
   </div>
   <a href="/certifications/" class="kb-draw kb-meta mt-8 inline-block text-ink-2 hover:text-ink">Full ledger ({pad(certs.length)}) →</a>
 </Section>
+)}

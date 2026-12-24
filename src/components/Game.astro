@@ -118,6 +118,7 @@
         const hit = bricks.find((b) => b.on && ball.x + r > b.x && ball.x - r < b.x + cell && ball.y + r > b.y && ball.y - r < b.y + cell);
         if (hit) {
           hit.on = false; score += 10; hud();
+          if (score === 100) dispatchEvent(new CustomEvent('kb:find', { detail: 'game' }));
           // Bounce off whichever side was entered.
           const ox = Math.min(ball.x + r - hit.x, hit.x + cell - (ball.x - r)), oy = Math.min(ball.y + r - hit.y, hit.y + cell - (ball.y - r));
           if (ox < oy) ball.vx = ball.x < hit.x + cell / 2 ? -Math.abs(ball.vx) : Math.abs(ball.vx);

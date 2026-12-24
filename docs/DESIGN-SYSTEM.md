@@ -29,9 +29,13 @@ literally and the animation never runs. Everything respects `prefers-reduced-mot
 | Moment | Where | Notes |
 | --- | --- | --- |
 | Film intro (1.6 s title sequence) | `FilmIntro.astro` | home only, once per browser session, skipped by any key, tap or scroll |
-| Spotlight on KUBROBE | `Wordmark.astro`, `Hero.astro` | follows the mouse or a finger |
+| KUBROBE made of particles | `Particles.astro`, `Wordmark.astro` | canvas; scatters from the pointer, bursts on tap; stops drawing when still; plain letters under reduced motion or without JavaScript |
+| Playable phone | `PlayPhone.astro`, `data/apps.ts` | home and case studies; real screenshots with tap spots; a scroll tour runs until the visitor touches it |
+| The route (Bekobod to graduation) | `Journey.astro` | line draws on scroll; drawn in full without JavaScript |
+| Terminal mode | `Terminal.astro` | ` key, jump menu or footer button; dark in both themes |
+| Brick-breaking game | `Game.astro` | type `game` in the terminal or tap the KB logo five times |
 | Live Tashkent clock | `Hero.astro` | hidden without JavaScript |
-| Pinned project scenes | `FeaturedWork.astro` | needs scroll timelines, at least 360 x 620; otherwise the plate scrolls normally |
+| Pinned project scenes | `FeaturedWork.astro` | needs scroll timelines, at least 60rem wide and 620px tall; otherwise the plate scrolls normally |
 | Word bands | `Band.astro` | decorative, hidden from screen readers; still where scroll timelines are missing |
 | Quick jump menu (Ctrl or Cmd + K) | `JumpMenu.astro` | native `dialog` |
 | Custom cursor | `Cursor.astro` | mouse only; the real cursor stays |

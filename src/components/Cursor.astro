@@ -30,7 +30,7 @@
       x = e.clientX; y = e.clientY;
       if (!('on' in el.dataset)) { cx = x; cy = y; el.dataset['on'] = ''; }
       const t = e.target as Element;
-      el.dataset['state'] = t.closest('a.kb-pj, a.kb-card-a, a.kb-next') ? 'open' : t.closest('a, button, label, summary') ? 'link' : '';
+      el.dataset['state'] = t.closest('a.kb-pj-open, a.kb-pj-cta, a.kb-card-a, a.kb-next') ? 'open' : t.closest('a, button, label, summary') ? 'link' : '';
       if (!raf) raf = requestAnimationFrame(step);
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { delete el.dataset['on']; });

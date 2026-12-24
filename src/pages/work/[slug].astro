@@ -8,6 +8,8 @@ import Gallery from '@/components/Gallery.astro';
 import DeviceStage from '@/components/DeviceStage.astro';
 import Exhibit from '@/components/Exhibit.astro';
 import VideoPlayer from '@/components/VideoPlayer.astro';
+import PlayPhone from '@/components/PlayPhone.astro';
+import { apps } from '@/data/apps';
 import { Image } from 'astro:assets';
 import { getWork, workTypeLabel, code } from '@/lib/entries';
 
@@ -53,6 +55,14 @@ const spec = [
             </div>
           ))}
         </dl>
+      </div></div>
+    </section>
+  )}
+  {apps[entry.id] && (
+    <section class="kb-wrap pb-12 lg:pb-20" aria-labelledby="try-h">
+      <div class="kb-grid"><div class="kb-main">
+        <h2 id="try-h" class="kb-label mb-4">Try it</h2>
+        <div class="kb-sheet py-8"><PlayPhone app={entry.id} /></div>
       </div></div>
     </section>
   )}

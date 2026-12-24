@@ -53,6 +53,7 @@ const year = new Date().getFullYear();
     <nav aria-label="Footer">
       <ul class="flex flex-wrap gap-x-5">
         {nav.map((n) => <li><a class="kb-draw inline-flex min-h-11 items-center" href={n.href}>{n.label}</a></li>)}
+        <li><button type="button" hidden data-term-open class="kb-draw inline-flex min-h-11 cursor-pointer items-center">&gt;_ Terminal</button></li>
         <li><a class="kb-draw inline-flex min-h-11 items-center" href="#main">Top <span aria-hidden="true" class="kb-arrow ml-1" data-dir="n">↑</span></a></li>
       </ul>
     </nav>

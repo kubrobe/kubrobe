@@ -6,6 +6,8 @@ import MobileBar from '@/components/MobileBar.astro';
 import Footer from '@/components/Footer.astro';
 import JumpMenu from '@/components/JumpMenu.astro';
 import Cursor from '@/components/Cursor.astro';
+import Terminal from '@/components/Terminal.astro';
+import Game from '@/components/Game.astro';
 import { getNav } from '@/lib/nav';
 import { showPlaceholders } from '@/data/profile';
 import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
@@ -55,6 +57,8 @@ const nav = await getNav();
     <Footer />
     <MobileBar nav={nav} />
     <JumpMenu nav={nav} />
+    <Terminal />
+    <Game />
     <Cursor />
     <script>
       // Browsers without scroll timelines (CSS in motion.css) still get the reveals, once, as blocks arrive.

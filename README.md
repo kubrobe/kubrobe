@@ -1,6 +1,6 @@
 # KUBROBE
 
-Personal site of Kubrobe. Direction C, "Index": a catalogued archive of work, set in monochrome type.
+Personal site of Kubrobe. A catalogued archive of work: cream type on black, one grey-sage accent, frosted glass, film grain and scroll-driven motion.
 
 Astro 7 (static output) · Tailwind CSS 4 · strict TypeScript · no UI framework · no animation library.
 

@@ -6,16 +6,16 @@ const path = Astro.url.pathname;
 const isActive = (href: string) => path.startsWith(href) || path === href.replace(/\/$/, '');
 ---
 {nav.length > 0 && (
-  <nav aria-label="Primary" style="view-transition-name: kb-mobile-bar" class="kb-mobile-bar fixed inset-x-0 bottom-0 z-50 border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
-    <ul class="kb-wrap grid h-14 items-stretch" style={`grid-template-columns:repeat(${nav.length},minmax(0,1fr))`}>
+  <nav aria-label="Primary" style="view-transition-name: kb-mobile-bar" class="kb-mobile-bar kb-glass fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-50 mx-auto max-w-[520px] p-1.5 lg:hidden">
+    <ul class="grid h-12 items-stretch gap-1" style={`grid-template-columns:repeat(${nav.length},minmax(0,1fr))`}>
       {nav.map((n) => (
         <li class="flex">
           <a
             href={n.href}
-            class:list={['kb-meta relative flex min-h-11 flex-1 items-center justify-center no-underline transition-colors active:bg-raised', isActive(n.href) ? 'text-surface' : 'text-ink-2']}
+            class:list={['kb-meta relative flex min-h-11 flex-1 items-center justify-center rounded-[12px] no-underline transition-colors active:bg-raised', isActive(n.href) ? 'text-ink' : 'text-ink-3']}
             aria-current={isActive(n.href) ? 'page' : undefined}
           >
-            {isActive(n.href) && <span class="kb-nav-ind-m absolute inset-1 bg-ink" aria-hidden="true"><span class="absolute inset-x-3 bottom-1 h-0.5 bg-jade"></span></span>}
+            {isActive(n.href) && <span class="kb-nav-ind-m kb-mobile-ind absolute inset-0" aria-hidden="true"></span>}
             <span class="relative">{n.short ?? n.label}</span>
           </a>
         </li>
@@ -26,4 +26,6 @@ const isActive = (href: string) => path.startsWith(href) || path === href.replac
 <style>
   /* The active block slides between items across page loads (cross-document view transition). */
   .kb-nav-ind-m { view-transition-name: kb-nav-ind-m; }
+  .kb-mobile-bar { border-radius: 18px; background: var(--kb-bar-glass); -webkit-backdrop-filter: blur(28px) saturate(140%); backdrop-filter: blur(28px) saturate(140%); }
+  .kb-mobile-ind { border-radius: 12px; background: var(--kb-glass-2); box-shadow: inset 0 1px 0 var(--kb-glass-shine); }
 </style>

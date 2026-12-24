@@ -28,11 +28,11 @@ const spec = [
 <Base title={d.title} description={d.summary} type="article">
   <div class="kb-progress" aria-hidden="true"></div>
   <PageHead number={d.number} label={workTypeLabel[d.type]} title={d.title} lede={d.summary} vtName={`kb-t-${d.number}`} crumb={{ href: '/work/', label: `Work · ${String(at + 1).padStart(2, '0')} / ${String(work.length).padStart(2, '0')}` }}>
-    {d.placeholder && <span class="kb-ph-tag mt-4 inline-block">Placeholder</span>}
+    {d.placeholder && <span class="kb-ph-tag">Placeholder</span>}
   </PageHead>
   <section class="kb-wrap pb-8 lg:pb-10" aria-label="Project summary">
     <div class="kb-grid"><div class="kb-main">
-      <dl class="kb-meta grid gap-x-8 gap-y-2 border-t border-rule pt-4 sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto_1fr]">
+      <dl class="kb-meta kb-glass kb-panel grid gap-x-8 gap-y-2 sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto_1fr]" data-reveal>
         <dt class="text-ink-3">Status</dt><dd><StatusGlyph kind="work" status={d.status} /></dd>
         {d.timeline && <><dt class="text-ink-3">Timeline</dt><dd class="text-ink-2">{d.timeline}</dd></>}
         {d.role && <><dt class="text-ink-3">Role</dt><dd class="text-ink-2 lg:col-span-3">{d.role}</dd></>}
@@ -44,9 +44,9 @@ const spec = [
   {d.facts.length > 0 && (
     <section class="kb-wrap pb-10 lg:pb-14" aria-label="At a glance">
       <div class="kb-grid"><div class="kb-main">
-        <dl class="kb-facts grid grid-cols-2 border-t border-rule md:grid-cols-4">
+        <dl class="kb-facts grid grid-cols-2 gap-3 md:grid-cols-4">
           {d.facts.map((f) => (
-            <div class="kb-fact grid content-start border-b border-rule py-4 pr-4">
+            <div class="kb-fact kb-glass grid content-start p-5" data-reveal>
               <dt class="kb-meta order-2 mt-2 text-ink-2">{f.label}</dt>
               <dd class="order-1 text-[clamp(1.5rem,1.2rem+1vw,2.125rem)] leading-none font-[560] tracking-[-0.03em]">{f.value}</dd>
               {f.note && <dd class="kb-meta order-3 mt-1 text-ink-3">{f.note}</dd>}
@@ -93,14 +93,14 @@ const spec = [
     </div>
   </div>
   {neighbours && (
-    <nav class="kb-wrap kb-rule pb-16 pt-10 lg:pb-24" aria-label="More work">
+    <nav class="kb-wrap pb-16 pt-10 lg:pb-24" aria-label="More work">
       <div class="kb-grid gap-y-6">
         <p class="kb-rail kb-meta text-ink-2">More work</p>
-        <div class="kb-main grid gap-px md:grid-cols-2 md:gap-[var(--kb-gutter)]">
+        <div class="kb-main grid gap-3 md:grid-cols-2 md:gap-[var(--kb-gutter)]">
           {[['Previous', neighbours.prev, '←'], ['Next', neighbours.next, '→']].filter(([, w]) => w).map(([label, w, arrow]) => {
             const e = w as typeof neighbours.next;
             return (
-              <a href={`/work/${e.id}/`} class="kb-next group grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2 border-t border-rule py-5 no-underline" rel={label === 'Next' ? 'next' : 'prev'}>
+              <a href={`/work/${e.id}/`} class="kb-next kb-glass group grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2 p-6 no-underline" rel={label === 'Next' ? 'next' : 'prev'}>
                 <span class="kb-meta col-span-2 flex justify-between text-ink-2"><span>{label as string} · {code(e.data.number)}</span><span class="kb-next-arrow" aria-hidden="true">{arrow as string}</span></span>
                 <span class="grid content-start gap-2">
                   <span class="kb-next-title text-h3 font-medium leading-tight tracking-[-0.025em]" style={`view-transition-name:kb-t-${e.data.number};view-transition-class:kb-title`}>{e.data.title}</span>
@@ -146,7 +146,7 @@ const spec = [
   .kb-next-title, .kb-next-arrow { transition: transform var(--kb-dur-ui) var(--kb-ease-out); }
   @media (hover: hover) { .kb-next:hover .kb-next-title { transform: translateX(10px); } .kb-next:hover .kb-next-arrow { transform: translateX(6px); } }
   .kb-next:focus-visible { outline-offset: -2px; }
-  .kb-next-shot { display: block; width: clamp(4.5rem, 3rem + 4vw, 7rem); aspect-ratio: 9 / 16; overflow: clip; border: 1px solid var(--kb-rule); background: var(--kb-raised); transition: transform var(--kb-dur-ui) var(--kb-ease-out), border-color var(--kb-dur-ui) var(--kb-ease-out); }
+  .kb-next-shot { display: block; width: clamp(4.5rem, 3rem + 4vw, 7rem); aspect-ratio: 9 / 16; overflow: clip; border: 1px solid var(--kb-rule-2); border-radius: 14px; background: var(--kb-raised); transition: transform var(--kb-dur-ui) var(--kb-ease-out), border-color var(--kb-dur-ui) var(--kb-ease-out); }
   .kb-next-shot :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; filter: grayscale(0.35) brightness(0.86); transition: filter var(--kb-dur-ui) var(--kb-ease-out); }
   @media (hover: hover) { .kb-next:hover .kb-next-shot { transform: translateY(-4px); border-color: var(--kb-rule-2); } .kb-next:hover .kb-next-shot :global(img) { filter: none; } }
   .kb-next:focus-visible .kb-next-shot :global(img) { filter: none; }

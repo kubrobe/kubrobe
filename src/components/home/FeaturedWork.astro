@@ -1,116 +1,99 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { Image } from 'astro:assets';
-import Section from '@/components/Section.astro';
 import StatusGlyph from '@/components/StatusGlyph.astro';
 import { workTypeLabel, pad, code } from '@/lib/entries';
 interface Props { featured: CollectionEntry<'work'>[]; total: number }
 const { featured, total } = Astro.props;
 ---
-<Section marker="03" label="Selected work" id="work" heading="Selected *work*">
-  <!--
-    Each project is one link: name, what it is, my part, its stack, and three of its real screens
-    set side by side like a contact sheet. Everything that matters is visible without hover.
-  -->
-  <ol class="kb-ix">
-    {featured.map((w, i) => {
-      const d = w.data;
-      const shots = d.gallery.slice(0, 3);
-      return (
-        <li class="kb-ix-li">
-          <a href={`/work/${w.id}/`} class="kb-ix-a group" aria-describedby={`kb-ix-${d.number}-d`}>
-            <span class="kb-ix-n kb-meta"><span class="text-ink">{pad(i + 1)}</span><span class="kb-ix-code">{code(d.number)}</span></span>
-            <span class="kb-ix-body">
-              <span data-reveal="mask" class="block">
-                <span class="kb-ix-title" style={`view-transition-name:kb-t-${d.number};view-transition-class:kb-title`}>{d.title}</span>
+<section id="work" class="kb-wrap kb-section" aria-labelledby="work-h">
+  <div class="mx-auto grid max-w-[84rem] gap-[var(--kb-space-block)]">
+    <div class="grid justify-items-center gap-4 text-center">
+      <p class="kb-meta text-jade" aria-hidden="true">03 · Selected work</p>
+      <h2 id="work-h" data-reveal="mask" class="text-h1 font-semibold leading-[0.95] tracking-[-0.05em]">Selected <em class="kb-em">work</em></h2>
+    </div>
+    <!-- Each project is one card and one link: name, what it is, my part, its stack, and two of its real screens. -->
+    <ol class="kb-pj-list">
+      {featured.map((w, i) => {
+        const d = w.data;
+        const shots = [d.gallery[0], d.gallery[2] ?? d.gallery[1]].filter((g) => g !== undefined);
+        return (
+          <li data-reveal="card" style={`--side:${i % 2 ? 1 : -1}`}>
+            <a href={`/work/${w.id}/`} class="kb-pj kb-glass group" aria-describedby={`kb-pj-${d.number}-d`}>
+              <span class="kb-pj-top kb-meta">
+                <span class="text-jade">{code(d.number)}</span>
+                <span class="flex items-center gap-2 text-ink-2"><StatusGlyph kind="work" status={d.status} /> · {d.year}</span>
               </span>
+              <span class="kb-pj-title" style={`view-transition-name:kb-t-${d.number};view-transition-class:kb-title`}>{d.title}</span>
               {d.placeholder && <span class="kb-ph-tag w-fit">Placeholder</span>}
-              <span id={`kb-ix-${d.number}-d`} class="kb-ix-sum" data-reveal>{d.summary}</span>
-              <span class="kb-ix-meta kb-meta" data-reveal>
-                <span class="kb-ix-kv"><span class="kb-ix-k">Type</span>{workTypeLabel[d.type]} · {d.year}</span>
-                <span class="kb-ix-kv"><span class="kb-ix-k">Status</span><StatusGlyph kind="work" status={d.status} /></span>
-                {d.role && <span class="kb-ix-kv kb-ix-wide"><span class="kb-ix-k">Role</span>{d.role}</span>}
-                {d.stack.length > 0 && <span class="kb-ix-kv kb-ix-wide"><span class="kb-ix-k">Stack</span>{d.stack.slice(0, 4).join(' · ')}{d.stack.length > 4 && ` +${d.stack.length - 4}`}</span>}
+              <span id={`kb-pj-${d.number}-d`} class="kb-pj-sum">{d.summary}</span>
+              <span class="kb-pj-meta kb-meta">
+                <span><span class="kb-pj-k">Type</span>{workTypeLabel[d.type]}</span>
+                {d.role && <span><span class="kb-pj-k">Role</span>{d.role}</span>}
+                {d.stack.length > 0 && <span><span class="kb-pj-k">Stack</span>{d.stack.slice(0, 4).join(' · ')}{d.stack.length > 4 && ` +${d.stack.length - 4}`}</span>}
               </span>
-              <span class="kb-ix-cta kb-meta">Read the case study <span class="kb-arrow" data-dir="e" aria-hidden="true">→</span></span>
-            </span>
-            {shots.length > 0 && (
-              <span class="kb-ix-sheet" aria-hidden="true">
-                {shots.map((g, j) => (
-                  <span class="kb-ix-shot" style={`--j:${j}`}>
-                    <Image src={g.src} alt="" widths={[160, 240, 360]} sizes="(min-width: 60rem) 8rem, 30vw" loading="lazy" decoding="async" />
-                  </span>
-                ))}
-              </span>
-            )}
-          </a>
-        </li>
-      );
-    })}
-  </ol>
-  {total > featured.length && (
-    <a href="/work/" class="kb-draw kb-meta mt-8 inline-flex min-h-11 items-center text-ink-2 hover:text-ink">All {pad(total)} entries →</a>
-  )}
-</Section>
+              <span class="kb-pj-cta kb-meta">Read the case study <span class="kb-arrow" data-dir="e" aria-hidden="true">→</span></span>
+              {shots.length > 0 && (
+                <span class="kb-pj-stage" aria-hidden="true">
+                  {shots.map((g, j) => (
+                    <span class={`kb-pj-shot kb-pj-shot--${j}`}>
+                      <Image src={g.src} alt="" widths={[240, 360, 480]} sizes="(min-width: 60rem) 15rem, 46vw" loading="lazy" decoding="async" />
+                    </span>
+                  ))}
+                </span>
+              )}
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+    {total > featured.length && (
+      <a href="/work/" class="kb-btn justify-self-center px-5 no-underline">All {pad(total)} entries →</a>
+    )}
+  </div>
+</section>
 <style>
-  .kb-ix { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--kb-rule); }
-  .kb-ix-li { border-bottom: 1px solid var(--kb-rule); }
-  .kb-ix-a {
-    position: relative; display: grid; gap: 16px 24px; text-decoration: none; color: inherit;
-    grid-template-columns: minmax(0, 1fr); grid-template-areas: 'n' 'body' 'sheet';
-    padding: 24px 0 32px;
-  }
-  .kb-ix-n { grid-area: n; display: flex; gap: 14px; color: var(--kb-ink-3); }
-  .kb-ix-body { grid-area: body; display: grid; gap: 16px; align-content: start; min-width: 0; }
-  .kb-ix-title {
-    display: inline-block; font-size: clamp(2.75rem, 1.4rem + 5.6vw, 6rem); line-height: 0.94; font-weight: 560; letter-spacing: -0.045em;
-    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 2px; padding-bottom: 0.08em;
-    transition: transform var(--kb-dur-ui) var(--kb-ease-out), background-size var(--kb-dur-ui) var(--kb-ease-mask);
-  }
-  .kb-ix-sum { max-width: 46ch; font-size: var(--text-lg); line-height: 1.5; color: var(--kb-ink-2); text-wrap: pretty; transition: color var(--kb-dur-micro) var(--kb-ease-out); }
-  .kb-ix-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; max-width: 46rem; border-top: 1px solid var(--kb-rule); padding-top: 12px; color: var(--kb-ink-2); }
-  .kb-ix-kv { display: grid; gap: 2px; min-width: 0; }
-  .kb-ix-wide { grid-column: 1 / -1; }
-  .kb-ix-k { color: var(--kb-ink-3); font-size: 0.75rem; letter-spacing: 0.07em; text-transform: uppercase; }
-  .kb-ix-cta { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; width: fit-content; color: var(--kb-ink); }
+  .kb-pj-list { display: grid; gap: var(--kb-gutter); margin: 0; padding: 0; list-style: none; perspective: 1400px; }
+  .kb-pj-list > li { display: grid; min-width: 0; }
+  @media (min-width: 60rem) { .kb-pj-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kb-pj { display: flex; flex-direction: column; gap: 18px; overflow: clip; padding: clamp(22px, 2.8vw, 40px) clamp(22px, 2.8vw, 40px) 0; color: inherit; text-decoration: none; }
+  .kb-pj-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+  .kb-pj-title { width: fit-content; font-size: clamp(3rem, 1.8rem + 4vw, 6rem); line-height: 0.95; font-weight: 600; letter-spacing: -0.055em; transition: translate var(--kb-dur-ui) var(--kb-ease-spring); }
+  .kb-pj-sum { max-width: 46ch; font-size: var(--text-lg); line-height: 1.5; color: var(--kb-ink-2); text-wrap: pretty; }
+  .kb-pj-meta { display: grid; gap: 10px; border-top: 1px solid var(--kb-rule); padding-top: 14px; color: var(--kb-ink-2); }
+  .kb-pj-meta > span { display: grid; gap: 2px; }
+  .kb-pj-k { color: var(--kb-ink-3); font-size: 0.75rem; letter-spacing: 0.07em; text-transform: uppercase; }
+  .kb-pj-cta { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; width: fit-content; color: var(--kb-jade); }
 
-  /* Contact sheet: three real screens, shown whole on desktop and cropped from the top on phones. */
-  .kb-ix-sheet { grid-area: sheet; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-self: start; }
-  .kb-ix-shot { display: block; aspect-ratio: 9 / 16; overflow: clip; background: var(--kb-raised); border: 1px solid var(--kb-rule); }
-  .kb-ix-shot :global(img) {
-    display: block; width: 100%; height: 100%; object-fit: cover; object-position: top;
-    filter: grayscale(0.35) brightness(0.86);
-    transition: filter var(--kb-dur-ui) var(--kb-ease-out), transform 640ms var(--kb-ease-out);
-    transition-delay: calc(var(--j) * 50ms);
-  }
-  .kb-ix-shot { transition: transform var(--kb-dur-ui) var(--kb-ease-out), border-color var(--kb-dur-ui) var(--kb-ease-out); transition-delay: calc(var(--j) * 50ms); }
-  .kb-ix-a:focus-visible { outline: 2px solid var(--kb-jade); outline-offset: 6px; }
+  /* Two real screens fanned out of the card's lower edge. */
+  .kb-pj-stage { display: flex; justify-content: center; align-items: flex-start; height: clamp(300px, 24rem + 2vw, 460px); margin-top: auto; padding-top: 32px; overflow: clip; }
+  .kb-pj-shot { display: block; width: min(46%, 15rem); aspect-ratio: 9 / 19; overflow: clip; border: 1px solid var(--kb-rule-2); border-radius: 26px; background: var(--kb-raised); box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.85); transition: translate var(--kb-dur-ui) var(--kb-ease-spring); }
+  .kb-pj-shot--0 { transform: rotate(-7deg); margin-right: -2%; }
+  .kb-pj-shot--1 { transform: rotate(7deg); margin-top: 36px; }
+  .kb-pj-shot :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 
-  @media (min-width: 48rem) {
-    .kb-ix-a { grid-template-columns: 6rem minmax(0, 1fr); grid-template-areas: 'n body' '. sheet'; }
-    .kb-ix-n { flex-direction: column; gap: 2px; padding-top: 0.9rem; }
-    .kb-ix-sheet { max-width: 30rem; }
-  }
-  /* Three columns only once the title has room beside the sheet; below this the two-row plate holds. */
-  @media (min-width: 80rem) {
-    .kb-ix-a { grid-template-columns: 6rem minmax(0, 1fr) minmax(18rem, 24rem); grid-template-areas: 'n body sheet'; padding: 56px 0 64px; gap: 0 clamp(24px, 3vw, 56px); }
-    /* Alternate the composition, so consecutive projects read as separate plates rather than a list. */
-    .kb-ix-li:nth-child(even) .kb-ix-a { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr) 6rem; grid-template-areas: 'sheet body n'; }
-    .kb-ix-li:nth-child(even) .kb-ix-n { align-items: flex-end; text-align: right; }
-    .kb-ix-shot { aspect-ratio: 9 / 19.5; }
-    .kb-ix-shot:nth-child(2) { margin-top: 28px; }
-    .kb-ix-sheet { max-width: none; }
-  }
-
+  .kb-pj:focus-visible { outline: 2px solid var(--kb-jade); outline-offset: 4px; }
   @media (hover: hover) {
-    .kb-ix-a:hover .kb-ix-title { transform: translateX(10px); background-size: 100% 2px; }
-    .kb-ix-a:hover .kb-ix-sum { color: var(--kb-ink); }
-    .kb-ix-a:hover .kb-ix-shot { transform: translateY(-6px); border-color: var(--kb-rule-2); }
-    .kb-ix-a:hover .kb-ix-shot :global(img) { filter: none; transform: scale(1.035); }
-    .kb-ix-a:hover .kb-ix-cta .kb-arrow { transform: translateX(4px); color: var(--kb-jade); }
+    .kb-pj:hover .kb-pj-title { translate: 8px 0; }
+    .kb-pj:hover .kb-pj-shot--0 { translate: -10px -14px; }
+    .kb-pj:hover .kb-pj-shot--1 { translate: 10px -14px; }
   }
-  .kb-ix-a:focus-visible .kb-ix-title { transform: translateX(10px); background-size: 100% 2px; }
-  .kb-ix-a:focus-visible .kb-ix-sum { color: var(--kb-ink); }
-  .kb-ix-a:focus-visible .kb-ix-shot :global(img) { filter: none; }
-  @media (prefers-reduced-motion: reduce) { .kb-ix-title, .kb-ix-shot, .kb-ix-shot :global(img) { transition: none; } }
+
+  /* Cinematic: each card swings up out of depth, then its screens fan open as it is scrolled through. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .kb-pj-list > li[data-reveal] { animation-name: kb-card-in; transform-origin: 50% 100%; }
+      .kb-pj-list > li[data-reveal]:is(li) { animation-range: entry 0% cover 32%; }
+      .kb-pj-stage { view-timeline-name: --kb-pj; }
+      .kb-pj-shot { animation: linear both; }
+      .kb-pj-shot--0 { animation-name: kb-fan-l; }
+      .kb-pj-shot--1 { animation-name: kb-fan-r; }
+      .kb-pj-shot:is(.kb-pj-shot) { animation-timeline: --kb-pj; animation-range: entry 10% cover 55%; }
+    }
+  }
+  @keyframes -global-kb-card-in { from { opacity: 0; transform: translate(calc(var(--side, 1) * 60px), 140px) rotateX(18deg) scale(0.9); } to { opacity: 1; transform: none; } }
+  @keyframes -global-kb-fan-l { from { transform: translate(34%, 30%) rotate(0deg) scale(0.86); } to { transform: rotate(-7deg); } }
+  @keyframes -global-kb-fan-r { from { transform: translate(-34%, 24%) rotate(0deg) scale(0.86); } to { transform: rotate(7deg); } }
+  @media print { .kb-pj-list > li, .kb-pj-shot { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .kb-pj-title, .kb-pj-shot { transition: none; } }
 </style>

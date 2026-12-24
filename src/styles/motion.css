@@ -29,12 +29,18 @@
     [data-reveal] { animation: kb-rise linear both; }
     /* The timeline sits in its own rule: the CSS minifier would otherwise fold it into the
        animation shorthand, which browsers reject, silently disabling the reveal. */
-    [data-reveal]:is([data-reveal]) { animation-timeline: view(); animation-range: entry 0% entry min(55%, 240px); }
+    [data-reveal]:is([data-reveal]) { animation-timeline: view(); animation-range: entry 0% entry min(70%, 320px); }
     [data-reveal='mask'] { animation-name: kb-mask; }
     [data-reveal='clip'] { animation-name: kb-clip; }
     [data-reveal='clip']:is([data-reveal]) { animation-range: entry 0% entry min(70%, 280px); }
     [data-reveal='clip'] img { animation: kb-settle linear both; }
     [data-reveal='clip'] img:is(img) { animation-timeline: view(); animation-range: entry 0% cover 40%; }
+
+    /* Introduction: words light up in reading order as the paragraph is scrolled through. */
+    .kb-scrub { view-timeline-name: --kb-scrub; }
+    .kb-scrub > span { animation: kb-scrub linear both; }
+    .kb-scrub > span:is(span) { animation-timeline: --kb-scrub; animation-range: cover calc(12% + var(--p) * 30%) cover calc(22% + var(--p) * 30%); }
+    @keyframes kb-scrub { from { opacity: 0.14; } to { opacity: 1; } }
 
     /* Case-study prose: section headings rise through a mask; figures and tables rise. Paragraphs stay still. */
     .kb-prose > h2 { animation: kb-mask linear both; }
@@ -50,12 +56,12 @@
     .kb-wordmark { animation: kb-wm-scroll linear both; }
     .kb-wordmark:is(.kb-wordmark) { animation-timeline: view(); animation-range: exit 0% exit 100%; }
 
-    @keyframes kb-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+    @keyframes kb-rise { from { opacity: 0; transform: translateY(56px) scale(0.96); } to { opacity: 1; transform: none; } }
     @keyframes kb-mask { from { clip-path: inset(0 0 100% 0); transform: translateY(0.35em); } to { clip-path: inset(0 0 -10% 0); transform: none; } }
     @keyframes kb-clip { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
     @keyframes kb-settle { from { transform: scale(1.08); } to { transform: none; } }
     @keyframes kb-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    @keyframes kb-wm-scroll { from { --kb-wm-w: 640; transform: none; } to { --kb-wm-w: 440; transform: translateY(-6%); } }
+    @keyframes kb-wm-scroll { from { --kb-wm-w: 640; transform: none; opacity: 1; } to { --kb-wm-w: 300; transform: translateY(46%) scale(1.22); opacity: 0.08; } }
 
     /* Diagram: boxes arrive as the figure scrolls in; connectors draw. Positions stagger them for free. */
     .kb-diagram svg rect, .kb-diagram svg text { animation: kb-fade linear both; }
@@ -68,29 +74,32 @@
 
   /* Printing sees the whole page at once, so nothing may wait on a scroll position. */
   @media print {
-    [data-reveal], [data-reveal] img, .kb-prose > *, .kb-rule::before, .kb-wordmark, .kb-diagram svg * { animation: none !important; }
+    [data-reveal], [data-reveal] img, .kb-scrub > span, .kb-prose > *, .kb-rule::before, .kb-wordmark, .kb-diagram svg * { animation: none !important; }
   }
 
   /* ---------- Intro: first arrival at the home page only ---------- */
-  html[data-intro] .kb-wm-l { animation: kb-wm-in 900ms var(--kb-ease-mask) both; animation-delay: calc(140ms + var(--d) * 70ms); }
-  html[data-intro] .kb-in { animation: kb-hero-in 600ms var(--kb-ease-out) both; animation-delay: calc(var(--i) * 60ms + 240ms); }
+  html[data-intro] .kb-wm-l { animation: kb-wm-rise 1100ms var(--kb-ease-mask) both; animation-delay: calc(100ms + var(--d) * 95ms); }
+  @keyframes kb-wm-rise { from { transform: translateY(108%) rotate(9deg) scale(1.2); } to { transform: none; } }
+  html[data-intro] .kb-in { animation: kb-hero-in 800ms var(--kb-ease-spring) both; animation-delay: calc(var(--i) * 60ms + 240ms); }
   html[data-intro] .kb-header { animation: kb-hdr 600ms var(--kb-ease-out) 450ms both; }
-  html[data-intro] .kb-hero .kb-draw-in::before { animation: kb-rule 900ms var(--kb-ease-mask) both; animation-delay: calc(var(--i, 0) * 90ms + 300ms); }
-  html[data-intro] .kb-wd > span { animation: kb-wm-in 800ms var(--kb-ease-out) both; animation-delay: calc(780ms + var(--n) * 42ms); }
+  html[data-intro] .kb-hero::before { animation: kb-glow-in 2200ms var(--kb-ease-out) both; }
+  @keyframes kb-glow-in { from { opacity: 0; scale: 0.5; } }
+  html[data-intro] .kb-wd > span { animation: kb-wm-in 1000ms var(--kb-ease-out) both; animation-delay: calc(780ms + var(--n) * 42ms); }
   @keyframes kb-wm-in { from { transform: translateY(105%); } to { transform: none; } }
-  @keyframes kb-hero-in { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes kb-hero-in { from { opacity: 0; transform: translateY(36px) scale(0.94); } }
   @keyframes kb-hdr { from { opacity: 0; transform: translateY(-10px); } }
 
   /* ---------- Cross-document page transitions (no JavaScript) ---------- */
   @view-transition { navigation: auto; }
-  ::view-transition-group(kb-nav-ind), ::view-transition-group(kb-nav-ind-m) { animation-duration: var(--kb-dur-ui); animation-timing-function: var(--kb-ease-mask); }
-  /* Route change: the old page settles up and fades quickly; the new one rises into place. Under 0.7 s in total. */
-  ::view-transition-old(root) { animation: 220ms var(--kb-ease-mask) both kb-vt-out; }
-  ::view-transition-new(root) { animation: 520ms var(--kb-ease-out) 60ms both kb-vt-in; }
+  ::view-transition-group(kb-nav-ind), ::view-transition-group(kb-nav-ind-m) { animation-duration: var(--kb-dur-ui); animation-timing-function: var(--kb-ease-spring); }
+  /* Route change: the old page falls back into the dark and the new one is drawn up over it like a curtain. */
+  ::view-transition-old(root) { animation: 420ms var(--kb-ease-mask) both kb-vt-out; transform-origin: 50% 30%; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: 700ms var(--kb-ease-mask) 80ms both kb-vt-in; mix-blend-mode: normal; }
+  ::view-transition { background: var(--kb-surface); }
   /* A project title travels from the list to its case study. */
-  ::view-transition-group(*.kb-title) { animation-duration: 520ms; animation-timing-function: var(--kb-ease-mask); }
-  @keyframes kb-vt-out { to { opacity: 0; transform: translateY(-8px); } }
-  @keyframes kb-vt-in { from { opacity: 0; transform: translateY(16px); } }
+  ::view-transition-group(*.kb-title) { animation-duration: 700ms; animation-timing-function: var(--kb-ease-mask); }
+  @keyframes kb-vt-out { to { opacity: 0; transform: scale(0.9) translateY(-24px); } }
+  @keyframes kb-vt-in { from { clip-path: inset(100% 0 0 0 round 32px); transform: translateY(80px); } to { clip-path: inset(0 0 0 0 round 0); transform: none; } }
 
   /* Theme switch: the new theme opens as a circle from the toggle (the O of the status glyph).
      ThemeToggle sets --kb-vt-x/--kb-vt-y and the kb-vt-theme class for the length of the switch. */
@@ -124,7 +133,7 @@
 
 /* ---------- Reading progress on long case studies ---------- */
 /* A 2px jade line under the header that fills with the page's scroll. Without scroll timelines it stays hidden. */
-.kb-progress { position: fixed; z-index: 51; left: 0; right: 0; top: calc(var(--kb-bar-h) + env(safe-area-inset-top)); height: 2px; pointer-events: none; transform-origin: left center; transform: scaleX(0); background: var(--kb-jade); opacity: 0; }
+.kb-progress { position: fixed; z-index: 51; left: 0; right: 0; top: env(safe-area-inset-top); height: 2px; pointer-events: none; transform-origin: left center; transform: scaleX(0); background: var(--kb-jade); opacity: 0; }
 @supports (animation-timeline: scroll()) {
   .kb-progress { opacity: 1; animation: kb-progress linear both; }
   .kb-progress:is(.kb-progress) { animation-timeline: scroll(root block); }
@@ -141,3 +150,10 @@
   }
   @media print { .kb-ix-shot { animation: none !important; } }
 }
+
+/* ---------- Fallback reveals where scroll timelines are missing (see Base.astro) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal].kb-wait { opacity: 0; transform: translateY(40px); }
+  [data-reveal].kb-wait.kb-seen { opacity: 1; transform: none; transition: opacity 700ms var(--kb-ease-out), transform 800ms var(--kb-ease-spring); }
+}
+@media print { [data-reveal].kb-wait { opacity: 1; transform: none; } }

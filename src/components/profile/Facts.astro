@@ -17,7 +17,7 @@ const facts = [
 ---
 <dl class:list={['kb-facts kb-meta', cls]}>
   {facts.map(([k, v]) => (
-    <div class="kb-fact">
+    <div class="kb-fact" data-reveal>
       <dt>{k}</dt>
       <dd>{v}</dd>
     </div>
@@ -31,4 +31,9 @@ const facts = [
   }
   .kb-fact dt { color: var(--kb-ink-3); }
   .kb-fact dd { color: var(--kb-ink); text-wrap: pretty; }
+  /* Tiles: the same facts as a bento of glass cards. */
+  .kb-facts--tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; border: 0; }
+  .kb-facts--tiles .kb-fact { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; padding: 20px; background: var(--kb-glass); border: 1px solid var(--kb-glass-line); border-radius: 18px; box-shadow: inset 0 1px 0 var(--kb-glass-shine); }
+  .kb-facts--tiles dd { font-size: var(--text-lg); line-height: 1.35; }
+  @media (min-width: 48rem) { .kb-facts--tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .kb-facts--tiles .kb-fact { padding: 28px; } }
 </style>

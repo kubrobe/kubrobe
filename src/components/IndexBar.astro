@@ -7,8 +7,8 @@ const { nav } = Astro.props;
 const path = Astro.url.pathname;
 const isActive = (href: string) => path === href || path.startsWith(href) || path === href.replace(/\/$/, '');
 ---
-<header class="kb-header sticky top-0 z-50 border-b border-rule bg-surface pt-[env(safe-area-inset-top)]">
-  <div class="kb-wrap flex h-[var(--kb-bar-h)] items-center gap-6">
+<header class="kb-header sticky top-0 z-50 pt-[env(safe-area-inset-top)]">
+  <div class="kb-wrap py-2"><div class="kb-bar kb-glass flex h-[calc(var(--kb-bar-h)-16px)] items-center gap-6 px-4 lg:px-6">
     <a href="/" class="kb-meta inline-flex min-h-11 min-w-11 items-center font-semibold tracking-[0.06em] text-ink no-underline"><span class="kb-home-k">KB</span><span class="kb-home-name hidden text-ink-2 xl:inline">&nbsp;· Najmiddin Kurganov</span><span class="sr-only">, home</span></a>
     {nav.length > 0 && (
       <nav aria-label="Primary" class="mx-auto hidden lg:block">
@@ -29,10 +29,11 @@ const isActive = (href: string) => path === href || path.startsWith(href) || pat
       </nav>
     )}
     <ThemeToggle class="ml-auto lg:ml-0" />
-  </div>
+  </div></div>
 </header>
 <style>
   .kb-header { view-transition-name: kb-header; }
+  .kb-bar { border-radius: 16px; background: var(--kb-bar-glass); -webkit-backdrop-filter: blur(28px) saturate(140%); backdrop-filter: blur(28px) saturate(140%); }
   /* Active underline travels between items across page loads (cross-document view transition). */
   .kb-nav-ind { view-transition-name: kb-nav-ind; }
   .kb-draw-nav::after {

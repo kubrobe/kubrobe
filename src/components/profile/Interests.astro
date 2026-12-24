@@ -7,7 +7,7 @@ const H = `h${level}` as 'h3' | 'h4';
 ---
 <div class:list={['kb-int grid gap-y-10 md:grid-cols-3 md:gap-x-[var(--kb-gutter)]', cls]}>
   {profile.interests.map((g) => (
-    <section data-reveal class="kb-glass kb-panel" aria-label={g.label}>
+    <section data-reveal class="kb-sheet kb-panel" aria-label={g.label}>
       <H class="kb-label mb-3">{g.label}</H>
       <ul class="border-t border-rule">
         {g.items.map((i) => (

@@ -5,7 +5,7 @@ const { class: cls = '' } = Astro.props;
 ---
 <button
   type="button"
-  class:list={['kb-theme-toggle inline-grid size-11 place-items-center -mr-2.5 rounded-[10px] text-ink text-[1.05rem] leading-none cursor-pointer hover:bg-raised transition-colors active:scale-95', cls]}
+  class:list={['kb-theme-toggle inline-grid size-11 place-items-center -mr-2.5 text-ink text-[1.05rem] leading-none cursor-pointer hover:bg-raised transition-colors active:scale-95', cls]}
   data-theme-toggle
   aria-label="Switch to light theme"
 >
@@ -18,7 +18,7 @@ const { class: cls = '' } = Astro.props;
     document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((b) => {
       b.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
     });
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f7f4ee' : '#000000');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f3f1ec' : '#080808');
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   sync();

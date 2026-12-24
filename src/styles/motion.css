@@ -78,13 +78,12 @@
   }
 
   /* ---------- Intro: first arrival at the home page only ---------- */
-  html[data-intro] .kb-wm-l { animation: kb-wm-rise 1100ms var(--kb-ease-mask) both; animation-delay: calc(100ms + var(--d) * 95ms); }
+  .kb-wm-l { animation: kb-wm-rise 1100ms var(--kb-ease-mask) both; animation-delay: calc(var(--kb-film, 0ms) + 100ms + var(--d) * 95ms); }
+  html[data-film] { --kb-film: 1250ms; }
   @keyframes kb-wm-rise { from { transform: translateY(108%) rotate(9deg) scale(1.2); } to { transform: none; } }
-  html[data-intro] .kb-in { animation: kb-hero-in 800ms var(--kb-ease-spring) both; animation-delay: calc(var(--i) * 60ms + 240ms); }
+  html[data-intro] .kb-in { animation: kb-hero-in 800ms var(--kb-ease-spring) both; animation-delay: calc(var(--kb-film, 0ms) + var(--i) * 60ms + 240ms); }
   html[data-intro] .kb-header { animation: kb-hdr 600ms var(--kb-ease-out) 450ms both; }
-  html[data-intro] .kb-hero::before { animation: kb-glow-in 2200ms var(--kb-ease-out) both; }
-  @keyframes kb-glow-in { from { opacity: 0; scale: 0.5; } }
-  html[data-intro] .kb-wd > span { animation: kb-wm-in 1000ms var(--kb-ease-out) both; animation-delay: calc(780ms + var(--n) * 42ms); }
+  html[data-intro] .kb-wd > span { animation: kb-wm-in 1000ms var(--kb-ease-out) both; animation-delay: calc(var(--kb-film, 0ms) + 780ms + var(--n) * 42ms); }
   @keyframes kb-wm-in { from { transform: translateY(105%); } to { transform: none; } }
   @keyframes kb-hero-in { from { opacity: 0; transform: translateY(36px) scale(0.94); } }
   @keyframes kb-hdr { from { opacity: 0; transform: translateY(-10px); } }
@@ -99,7 +98,7 @@
   /* A project title travels from the list to its case study. */
   ::view-transition-group(*.kb-title) { animation-duration: 700ms; animation-timing-function: var(--kb-ease-mask); }
   @keyframes kb-vt-out { to { opacity: 0; transform: scale(0.9) translateY(-24px); } }
-  @keyframes kb-vt-in { from { clip-path: inset(100% 0 0 0 round 32px); transform: translateY(80px); } to { clip-path: inset(0 0 0 0 round 0); transform: none; } }
+  @keyframes kb-vt-in { from { clip-path: inset(100% 0 0 0); transform: translateY(80px); } to { clip-path: inset(0 0 0 0); transform: none; } }
 
   /* Theme switch: the new theme opens as a circle from the toggle (the O of the status glyph).
      ThemeToggle sets --kb-vt-x/--kb-vt-y and the kb-vt-theme class for the length of the switch. */

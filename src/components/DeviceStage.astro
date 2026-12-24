@@ -62,7 +62,7 @@ const n = shots.length;
   .kb-stage:has(.kb-stage-r:nth-of-type(5):checked) { --sel: 4; }
   .kb-stage:has(.kb-stage-r:nth-of-type(6):checked) { --sel: 5; }
 
-  .kb-stage-view { position: relative; overflow: clip; height: calc(var(--dw) * 2.222 + 56px); background: radial-gradient(closest-side, var(--kb-glow), transparent) var(--kb-glass); border: 1px solid var(--kb-glass-line); border-radius: var(--kb-radius); }
+  .kb-stage-view { position: relative; overflow: clip; height: calc(var(--dw) * 2.222 + 56px); background: var(--kb-raised); border: 1px solid var(--kb-rule); }
   .kb-dev {
     --o: calc(var(--j) - var(--sel));
     position: absolute; top: 28px; left: 50%; width: var(--dw); margin-left: calc(var(--dw) / -2); cursor: pointer;

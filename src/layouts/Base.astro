@@ -4,6 +4,8 @@ import Seo from '@/components/Seo.astro';
 import IndexBar from '@/components/IndexBar.astro';
 import MobileBar from '@/components/MobileBar.astro';
 import Footer from '@/components/Footer.astro';
+import JumpMenu from '@/components/JumpMenu.astro';
+import Cursor from '@/components/Cursor.astro';
 import { getNav } from '@/lib/nav';
 import { showPlaceholders } from '@/data/profile';
 import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
@@ -23,12 +25,14 @@ const nav = await getNav();
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#080808" />
     <meta name="color-scheme" content="dark light" />
     <script is:inline>
-      try { var t = localStorage.getItem('kb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f7f4ee'); } catch (e) {}
+      try { var t = localStorage.getItem('kb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f1ec'); } catch (e) {}
       /* The home-page entrance plays on a fresh arrival (direct, reload, external link), not when moving around inside the site. */
       try { if (location.pathname === '/' && !(document.referrer && new URL(document.referrer).origin === location.origin)) document.documentElement.dataset.intro = ''; } catch (e) {}
+      /* The title sequence: once per visit, never for people who asked for less motion. */
+      try { if ('intro' in document.documentElement.dataset && !sessionStorage.getItem('kb-film') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.dataset.film = ''; sessionStorage.setItem('kb-film', '1'); } } catch (e) {}
     </script>
     <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -50,6 +54,8 @@ const nav = await getNav();
     </main>
     <Footer />
     <MobileBar nav={nav} />
+    <JumpMenu nav={nav} />
+    <Cursor />
     <script>
       // Browsers without scroll timelines (CSS in motion.css) still get the reveals, once, as blocks arrive.
       if (!CSS.supports('animation-timeline: view()') && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -67,6 +73,6 @@ const nav = await getNav();
 </html>
 <style is:global>
   @media (max-width: 59.99rem) {
-    html.has-mobile-bar { --kb-mobile-bar-h: calc(76px + env(safe-area-inset-bottom)); }
+    html.has-mobile-bar { --kb-mobile-bar-h: calc(57px + env(safe-area-inset-bottom)); }
   }
 </style>

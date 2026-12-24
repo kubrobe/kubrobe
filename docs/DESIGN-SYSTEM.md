@@ -1,28 +1,40 @@
 # KUBROBE design system
 
-Cream type on black, one grey-sage accent, frosted glass and film grain. The source of truth is
-`src/styles/global.css` (tokens, surfaces) and `src/styles/motion.css` (motion). This file explains them.
+The "Cinematic catalogue" look: white type on near-black, one green accent, hairline rules and very large type.
+The source of truth is `src/styles/global.css` (tokens, surfaces) and `src/styles/motion.css` (motion).
+This file explains them. Where a section below differs from the code, the code wins.
 
 ## 1. Colour and surface tokens
 
 | Token | Dark (default) | Light | Use |
 | --- | --- | --- | --- |
-| `bg` | `#000000` | `#F7F4EE` | page |
-| `bg-2` | `#11100E` | `#ECE8DF` | raised areas |
-| `ink` | `#EDE3CF` | `#141414` | headings, body |
-| `ink-2` | `#A89F8E` | `#4C4943` | secondary text, metadata |
-| `ink-3` | `#8A8173` | `#66625A` | IDs, quiet labels |
-| `jade` (grey sage) | `#9AAA94` | `#54634E` | the one accent: labels, hover borders, focus rings; never large fills |
+| `bg` | `#080808` | `#F3F1EC` | page |
+| `bg-2` | `#141414` | `#E8E5DE` | raised areas, device stages |
+| `ink` | `#F2F2F0` | `#0B0B0B` | headings, body |
+| `ink-2` | `#A8A8A4` | `#4A4844` | secondary text, metadata |
+| `ink-3` | `#8F8E8A` | `#64625D` | IDs, quiet labels |
+| `jade` | `#63B393` | `#17694F` | the one accent: labels, rules, focus rings, the cursor |
 
-- **Glass:** `.kb-glass` (with `.kb-panel` for padding) is the card surface; `--kb-glass-*` tokens set fill, hairline and highlight.
-- **Grain:** a fixed `body::after` layer (`--kb-grain`), hidden in print.
-- **Glow:** `.kb-glow` puts one soft sage light behind a header.
+- **Surfaces** are flat. `.kb-sheet` is a top hairline, `.kb-panel` its vertical padding. No glass, no card radius.
+- **Huge numbers** (`--kb-ghost`) sit behind plates and page titles. They are drawn by CSS from `data-n`, so they are not read as text.
+- **Grain:** a faint fixed `body::after` layer (`--kb-grain`), hidden in print.
 
 ## Motion
 
 Scroll-driven CSS animations behind `@supports`, with an IntersectionObserver fallback for `[data-reveal]`.
 Keep `animation-timeline` in its own higher-specificity rule, or Lightning CSS folds it into the shorthand
-and breaks it. Everything respects `prefers-reduced-motion`.
+and breaks it. Do not use `@keyframes -global-name` in component styles: this build keeps the prefix
+literally and the animation never runs. Everything respects `prefers-reduced-motion`.
+
+| Moment | Where | Notes |
+| --- | --- | --- |
+| Film intro (1.6 s title sequence) | `FilmIntro.astro` | home only, once per browser session, skipped by any key, tap or scroll |
+| Spotlight on KUBROBE | `Wordmark.astro`, `Hero.astro` | follows the mouse or a finger |
+| Live Tashkent clock | `Hero.astro` | hidden without JavaScript |
+| Pinned project scenes | `FeaturedWork.astro` | needs scroll timelines, at least 360 x 620; otherwise the plate scrolls normally |
+| Word bands | `Band.astro` | decorative, hidden from screen readers; still where scroll timelines are missing |
+| Quick jump menu (Ctrl or Cmd + K) | `JumpMenu.astro` | native `dialog` |
+| Custom cursor | `Cursor.astro` | mouse only; the real cursor stays |
 
 ## 2. Typography
 
@@ -76,43 +88,20 @@ Full-width moments (wordmark, contact) ignore the rail.
 
 ## 5. Borders and surfaces
 
-- Hairlines only: 1 px `rule`. Sections are separated by space first and a rule second.
-- No radius anywhere (0). No shadows. No blur.
-- Raised surfaces (`bg-2`) are used for previews and pressed states only.
-- Dashed borders are reserved for placeholder markers.
+- Hairlines separate things: 1 px `rule`. Sections are separated by space first and a rule second.
+- Square corners on buttons, sheets and pills. The phone frames are the exception.
+- Raised surfaces (`bg-2`) are used for device stages and pressed states.
 
-## 6. Motion
-
-**Principle: things are filed, not flown in.** Motion moves along the grid, resolves from coarse to fine,
-or follows the pointer. Nothing loops. Nothing hijacks scroll.
+## 6. Motion values
 
 | Token | Value |
 | --- | --- |
 | `--kb-ease-out` | cubic-bezier(.2, .7, 0, 1): entrances, hovers |
 | `--kb-ease-mask` | cubic-bezier(.76, 0, .24, 1): masks, page transitions |
-| `--kb-dur-instant` | 120 ms: press, toggle |
-| `--kb-dur-micro` | 240 ms: hover, focus |
-| `--kb-dur-ui` | 420 ms: row shift, preview |
-| `--kb-dur-reveal` | 900 ms: wordmark, headings |
-| stagger | 50 ms, at most 8 items |
+| `--kb-dur-micro` | hover, focus |
+| `--kb-dur-ui` | row shift |
 
-| Moment | Technique | JS | Reduced motion |
-| --- | --- | --- | --- |
-| Wordmark intro: letters rise through a mask, from the O outward | CSS keyframes | 0 | static |
-| Wordmark weight follows the pointer (desktop, fine pointer only) | rAF + variable font axis | ~0.6 KB | off |
-| Section headings and rows reveal as they enter | CSS scroll-driven animations (`animation-timeline: view()`) with `@supports` fallback to static | 0 | static |
-| Project hover preview: 1-bit pattern seeded by the entry ID, revealed by a clip-path mask | canvas, desktop only | ~1 KB | shown without the mask animation |
-| Page transitions | cross-document View Transitions (`@view-transition`) | 0 | off |
-| Interactive navigation: underline draws from the left; active item inverted on phones | CSS | 0 | instant |
-
-**Why no GSAP yet.** GSAP plus ScrollTrigger is about 45 KB gzipped, which is almost the whole
-50 KB homepage budget. It would mostly be doing things that modern CSS now does without JavaScript
-(scroll-linked reveals, staggered keyframes, view transitions). It earns its place only for
-choreography CSS cannot express, such as a shared-element transition from a project row into a case
-study with interruptible timelines. If that is wanted in Milestone 4, GSAP will be loaded dynamically,
-only on the pages that use it.
-
-**No custom cursor.** It would replace a native affordance without adding meaning.
+No animation library. Scroll is never hijacked: pinned scenes use `position: sticky`.
 
 ## 7. Breakpoints
 
@@ -131,6 +120,6 @@ Small Android (360 px) is the baseline test width.
 2. **Keyboard parity**: anything shown on hover is shown on focus.
 3. **Touch first**: targets at least 44 px tall on phones; nothing depends on hover.
 4. **Information over decoration**: counts, IDs and dates are real data or absent.
-5. **No scroll hijacking**, no smooth-scroll library, no custom cursor.
+5. **No scroll hijacking** and no smooth-scroll library.
 6. **Empty means hidden**: no section, nav item or count renders without real content.
 7. **Motion is optional**: the page is complete and readable with motion off and with JavaScript off.

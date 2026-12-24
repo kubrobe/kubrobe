@@ -5,26 +5,28 @@ interface Props { number?: number | undefined; /** Structural index instead of a
 const { number, marker, label, title, lede, vtName, crumb } = Astro.props;
 const mark = marker ?? (number !== undefined ? code(number) : undefined);
 ---
-<header class="kb-head kb-wrap kb-glow pt-10 pb-12 text-center lg:pt-24 lg:pb-20">
-  <div class="mx-auto grid max-w-[76rem] justify-items-center gap-6">
+<header class="kb-head kb-wrap pt-10 pb-10 lg:pt-20 lg:pb-16">
+  {number !== undefined && <span class="kb-ghost" aria-hidden="true" data-n={number}></span>}
+  <div class="relative grid justify-items-start gap-6">
     {crumb && <a href={crumb.href} class="kb-btn kb-crumb gap-2 no-underline"><span class="kb-crumb-a" aria-hidden="true">←</span> <span>{crumb.label}</span></a>}
     <p class="kb-meta flex gap-2 text-jade">{mark && <span>{mark}</span>}{mark && <span aria-hidden="true">·</span>}<span>{label}</span></p>
-    <div class="relative grid justify-items-center">
-      {number !== undefined && <span class="kb-ghost" aria-hidden="true">{number}</span>}
-      {/* A title that travels in from a card is left whole; any other rises word by word. */}
-      {vtName
-        ? <h1 class="kb-head-title relative" style={`view-transition-name:${vtName};view-transition-class:kb-title`}><Fragment set:html={emphasize(title)} /></h1>
-        : <h1 class="kb-head-title kb-head-title--rise relative"><Fragment set:html={revealWords(title)} /></h1>}
+    {/* A title that travels in from a plate is left whole; any other rises word by word. */}
+    {vtName
+      ? <h1 class="kb-head-title" style={`view-transition-name:${vtName};view-transition-class:kb-title`}><Fragment set:html={emphasize(title)} /></h1>
+      : <h1 class="kb-head-title kb-head-title--rise"><Fragment set:html={revealWords(title)} /></h1>}
+    <div class="kb-head-foot grid w-full justify-items-start gap-4">
+      {lede && <p class="kb-head-in max-w-[60ch] text-lg text-pretty text-ink-2">{lede}</p>}
+      <slot />
     </div>
-    {lede && <p class="kb-head-in max-w-[60ch] text-lg text-balance text-ink-2">{lede}</p>}
-    <slot />
   </div>
 </header>
 <style>
-  .kb-head { overflow-x: clip; }
-  .kb-head-title { font-size: clamp(3.25rem, 1.4rem + 7.6vw, 9rem); line-height: 0.95; font-weight: 600; letter-spacing: -0.055em; overflow-wrap: break-word; max-width: 100%; }
-  /* The catalogue number, huge and faint, behind a project's name. */
-  .kb-ghost { position: absolute; top: 50%; left: 50%; translate: -50% -55%; font-family: var(--font-mono); font-size: clamp(9rem, 30vw, 22rem); line-height: 1; letter-spacing: -0.06em; color: var(--kb-ink); opacity: 0.045; pointer-events: none; user-select: none; }
+  .kb-head { position: relative; overflow: clip; }
+  .kb-head-title { font-size: clamp(3.5rem, 1rem + 11vw, 12rem); line-height: 0.9; font-weight: 640; letter-spacing: -0.058em; overflow-wrap: break-word; max-width: 100%; margin-left: -0.04em; }
+  .kb-head-foot { border-top: 1px solid var(--kb-rule-2); padding-top: 24px; }
+  /* The catalogue number, huge and dim, to the right of a project's name. */
+  .kb-ghost { position: absolute; top: 0; right: var(--kb-margin); font-family: var(--font-mono); font-size: clamp(8rem, 28vw, 24rem); line-height: 1; letter-spacing: -0.07em; color: var(--kb-ghost); pointer-events: none; user-select: none; }
+  .kb-ghost::before { content: attr(data-n); }
   .kb-crumb { font-size: var(--text-meta); }
   .kb-crumb-a { display: inline-block; transition: transform var(--kb-dur-ui) var(--kb-ease-out); }
   @media (hover: hover) { .kb-crumb:hover .kb-crumb-a { transform: translateX(-4px); } }
@@ -33,9 +35,11 @@ const mark = marker ?? (number !== undefined ? code(number) : undefined);
     .kb-head-title--rise :global(.kb-wd > span) { animation: kb-head-word 1000ms var(--kb-ease-mask) both; animation-delay: calc(80ms + var(--n) * 90ms); }
     .kb-head-in { animation: kb-head-in 900ms var(--kb-ease-spring) 260ms both; }
     .kb-ghost { animation: kb-ghost-in 1400ms var(--kb-ease-out) both; }
+    .kb-head-foot { animation: kb-rule-in 1100ms var(--kb-ease-mask) 200ms both; }
+    @keyframes kb-rule-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
     @keyframes kb-head-word { from { transform: translateY(110%) rotate(5deg); } }
     @keyframes kb-head-in { from { opacity: 0; transform: translateY(28px); } }
-    @keyframes kb-ghost-in { from { opacity: 0; scale: 1.5; } }
+    @keyframes kb-ghost-in { from { opacity: 0; translate: 30% 0; } }
   }
   @media (prefers-reduced-motion: reduce) { .kb-crumb-a { transition: none; } }
 </style>

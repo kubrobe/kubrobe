@@ -17,7 +17,7 @@ const statuses = [...new Set(work.map((w) => w.data.status))] as Status[];
   <PageHead marker="Archive" label="Work" title="Work">
     <p class="kb-meta kb-head-in text-ink-2">{pad(work.length)} entries</p>
   </PageHead>
-  <div class="kb-wrap pb-20"><div class="kb-cat mx-auto max-w-[76rem]">
+  <div class="kb-wrap pb-20"><div class="kb-cat">
     {work.length ? (
       <>
         <div class="kb-cat-bar flex flex-wrap items-center justify-between gap-x-8 gap-y-3 pb-6">
@@ -61,7 +61,7 @@ const statuses = [...new Set(work.map((w) => w.data.status))] as Status[];
   .kb-f-l {
     display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; cursor: pointer;
     font-family: var(--font-mono); font-size: var(--text-meta); color: var(--kb-ink-2);
-    border: 1px solid var(--kb-glass-line); border-radius: 999px; background: var(--kb-glass); transition: color var(--kb-dur-micro) var(--kb-ease-out), border-color var(--kb-dur-micro) var(--kb-ease-out), background-color var(--kb-dur-micro) var(--kb-ease-out);
+    border: 1px solid var(--kb-rule-2); transition: color var(--kb-dur-micro) var(--kb-ease-out), border-color var(--kb-dur-micro) var(--kb-ease-out), background-color var(--kb-dur-micro) var(--kb-ease-out);
   }
   @media (hover: hover) { .kb-f-l:hover { color: var(--kb-ink); border-color: var(--kb-rule-2); } }
   .kb-f-in:checked + .kb-f-l { color: var(--kb-surface); background: var(--kb-ink); border-color: var(--kb-ink); }

@@ -1,0 +1,106 @@
+---
+/**
+ * Quick jump: Ctrl/⌘ K, or the button in the header, opens a searchable list of every page,
+ * project and contact link. A native modal dialog, so focus stays inside and Esc closes it.
+ * Without JavaScript the button stays hidden and the normal navigation does the job.
+ */
+import type { NavItem } from '@/lib/nav';
+import { contact, externalAttrs } from '@/data/site';
+import { getWork, code } from '@/lib/entries';
+interface Props { nav: NavItem[] }
+const { nav } = Astro.props;
+const work = await getWork();
+const items = [
+  { label: 'Home', kind: 'Page', href: '/', external: false },
+  ...nav.map((n) => ({ label: n.label, kind: 'Page', href: n.href, external: false })),
+  ...work.map((w) => ({ label: w.data.title, kind: code(w.data.number), href: `/work/${w.id}/`, external: false })),
+  ...contact.channels.map((c) => ({ label: c.label, kind: 'Contact', href: c.href, external: c.external })),
+];
+---
+<dialog class="kb-jump" aria-label="Quick jump" data-jump>
+  <div class="kb-jump-top">
+    <label class="sr-only" for="kb-jump-q">Search pages, projects and contact links</label>
+    <input id="kb-jump-q" type="text" placeholder="Jump to…" autocomplete="off" spellcheck="false" autofocus />
+    <button type="button" class="kb-btn" data-jump-close>Esc<span class="sr-only">, close</span></button>
+  </div>
+  <ul class="kb-jump-list">
+    {items.map((it) => (
+      <li data-key={`${it.label} ${it.kind}`.toLowerCase()}>
+        <a href={it.href} {...(it.external ? externalAttrs : {})}>
+          <span>{it.label}</span><span class="kb-meta text-ink-3">{it.kind}{it.external && ' ↗'}</span>
+          {it.external && <span class="sr-only">(opens in a new tab)</span>}
+        </a>
+      </li>
+    ))}
+    <li data-key="switch theme light dark">
+      <button type="button" data-jump-theme><span data-jump-theme-label>Switch theme</span><span class="kb-meta text-ink-3">Action</span></button>
+    </li>
+  </ul>
+  <p class="kb-jump-none kb-meta text-ink-2" hidden>Nothing by that name. Try “work” or “contact”.</p>
+</dialog>
+<style>
+  .kb-jump { margin: 12vh auto auto; width: min(92vw, 34rem); max-height: 72vh; padding: 0; overflow: auto; background: var(--kb-surface); color: var(--kb-ink); border: 1px solid var(--kb-rule-2); }
+  .kb-jump::backdrop { background: rgb(0 0 0 / 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .kb-jump-top { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; padding: 12px; background: var(--kb-surface); border-bottom: 1px solid var(--kb-rule-2); }
+  .kb-jump input { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; background: transparent; color: var(--kb-ink); font-size: 1.25rem; border: 0; }
+  .kb-jump input::placeholder { color: var(--kb-ink-3); }
+  .kb-jump-list { margin: 0; padding: 0; list-style: none; }
+  .kb-jump-list li + li { border-top: 1px solid var(--kb-rule); }
+  .kb-jump-list :is(a, button) { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 0 20px; text-decoration: none; cursor: pointer; text-align: left; }
+  .kb-jump-list :is(a, button):hover, .kb-jump-list :is(a, button):focus-visible, .kb-jump-list [data-first] > * { background: var(--kb-raised); box-shadow: inset 3px 0 0 var(--kb-jade); }
+  .kb-jump-list :is(a, button):focus-visible { outline-offset: -2px; }
+  .kb-jump-none { padding: 20px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .kb-jump[open] { animation: kb-jump-in 320ms var(--kb-ease-spring); }
+    .kb-jump[open] li { animation: kb-jump-row 420ms var(--kb-ease-out) both; }
+    .kb-jump[open] li:nth-child(n + 2) { animation-delay: 30ms; }
+    .kb-jump[open] li:nth-child(n + 4) { animation-delay: 70ms; }
+    .kb-jump[open] li:nth-child(n + 7) { animation-delay: 110ms; }
+    @keyframes kb-jump-in { from { opacity: 0; transform: translateY(-18px) scale(0.97); } }
+    @keyframes kb-jump-row { from { opacity: 0; transform: translateX(-14px); } }
+  }
+</style>
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-jump]');
+  if (dlg && typeof dlg.showModal === 'function') {
+    const q = dlg.querySelector<HTMLInputElement>('input')!;
+    const rows = [...dlg.querySelectorAll<HTMLLIElement>('li')];
+    const none = dlg.querySelector<HTMLElement>('.kb-jump-none')!;
+    const shown = () => rows.filter((r) => !r.hidden).map((r) => r.firstElementChild as HTMLElement);
+    const filter = () => {
+      const v = q.value.trim().toLowerCase();
+      rows.forEach((r) => { r.hidden = !r.dataset['key']!.includes(v); delete r.dataset['first']; });
+      const first = rows.find((r) => !r.hidden);
+      if (first && v) first.dataset['first'] = '';
+      none.hidden = Boolean(first);
+    };
+    const open = () => {
+      if (dlg.open) return;
+      q.value = ''; filter();
+      dlg.querySelector('[data-jump-theme-label]')!.textContent = document.documentElement.dataset['theme'] === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+      dlg.showModal();
+      q.focus();
+    };
+    document.querySelectorAll<HTMLButtonElement>('[data-jump-open]').forEach((b) => { b.hidden = false; b.addEventListener('click', open); });
+    addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); dlg.open ? dlg.close() : open(); }
+    });
+    q.addEventListener('input', filter);
+    dlg.addEventListener('keydown', (e) => {
+      const list = shown();
+      const i = list.indexOf(document.activeElement as HTMLElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); list[Math.min(i + 1, list.length - 1)]?.focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) q.focus(); else list[i - 1]?.focus(); }
+      else if (e.key === 'Enter' && document.activeElement === q) { e.preventDefault(); list[0]?.click(); }
+    });
+    // The theme row presses the real toggle in the header, so the change opens from there.
+    dlg.querySelector('[data-jump-theme]')!.addEventListener('click', () => {
+      setTimeout(() => document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click(), 0);
+    });
+    // Close on a choice, on the close button, or on a click outside the panel.
+    dlg.addEventListener('click', (e) => {
+      const t = e.target as Element;
+      if (t === dlg || t.closest('[data-jump-close], .kb-jump-list :is(a, button)')) dlg.close();
+    });
+  }
+</script>

@@ -1,0 +1,38 @@
+---
+/**
+ * A soft ring that trails the mouse, grows over links and says "Open" over projects.
+ * The real cursor stays. Only for a fine pointer with motion allowed; nothing on touch screens.
+ */
+---
+<div class="kb-cursor" aria-hidden="true" data-cursor><span>Open</span></div>
+<style>
+  .kb-cursor { position: fixed; z-index: 120; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 200ms; }
+  .kb-cursor::before { content: ''; position: absolute; width: 34px; height: 34px; translate: -50% -50%; border: 1px solid var(--kb-jade); border-radius: 50%; transition: width 260ms var(--kb-ease-spring), height 260ms var(--kb-ease-spring), background-color 200ms; }
+  .kb-cursor span { position: absolute; translate: -50% -50%; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--kb-surface); opacity: 0; transition: opacity 150ms; }
+  .kb-cursor[data-on] { opacity: 1; }
+  .kb-cursor[data-state='link']::before { width: 52px; height: 52px; background: var(--kb-jade-dim); }
+  .kb-cursor[data-state='open']::before { width: 80px; height: 80px; background: var(--kb-jade); }
+  .kb-cursor[data-state='open'] span { opacity: 1; }
+  @media print { .kb-cursor { display: none; } }
+</style>
+<script>
+  const el = document.querySelector<HTMLElement>('[data-cursor]');
+  if (el && matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let x = 0, y = 0, cx = 0, cy = 0, raf = 0;
+    // Eases towards the pointer and stops the loop once it has caught up.
+    const step = () => {
+      cx += (x - cx) * 0.22; cy += (y - cy) * 0.22;
+      el.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+      raf = Math.abs(x - cx) + Math.abs(y - cy) > 0.3 ? requestAnimationFrame(step) : 0;
+    };
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      x = e.clientX; y = e.clientY;
+      if (!('on' in el.dataset)) { cx = x; cy = y; el.dataset['on'] = ''; }
+      const t = e.target as Element;
+      el.dataset['state'] = t.closest('a.kb-pj, a.kb-card-a, a.kb-next') ? 'open' : t.closest('a, button, label, summary') ? 'link' : '';
+      if (!raf) raf = requestAnimationFrame(step);
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { delete el.dataset['on']; });
+  }
+</script>

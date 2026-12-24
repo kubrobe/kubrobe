@@ -5,16 +5,18 @@ import { profile } from '@/data/profile';
 const words = profile.intro.split(' ');
 ---
 <section id="about" class="kb-wrap kb-section" aria-labelledby="intro-h">
-  <div class="mx-auto grid max-w-[68rem] justify-items-center gap-[var(--kb-space-block)]">
-    <p class="kb-meta text-jade" aria-hidden="true">02 · Introduction</p>
-    <h2 id="intro-h" class="sr-only">Introduction</h2>
-    <p class="kb-scrub text-center text-balance">
-      {words.map((w, i) => <><span style={`--p:${(i / words.length).toFixed(3)}`}>{w}</span>{' '}</>)}
-    </p>
-    <a href="/about/" class="kb-btn gap-3 px-5 no-underline" data-reveal>More about me <span class="kb-arrow" data-dir="e" aria-hidden="true">→</span></a>
-    <div class="w-full">
-      <h3 class="sr-only">At a glance</h3>
-      <Facts class="kb-facts--tiles" />
+  <div class="kb-grid gap-y-[var(--kb-space-block)]">
+    <p class="kb-rail kb-meta text-jade" aria-hidden="true">02 · Introduction</p>
+    <div class="kb-main grid justify-items-start gap-[var(--kb-space-block)]">
+      <h2 id="intro-h" class="sr-only">Introduction</h2>
+      <p class="kb-scrub text-pretty">
+        {words.map((w, i) => <><span style={`--p:${(i / words.length).toFixed(3)}`}>{w}</span>{' '}</>)}
+      </p>
+      <a href="/about/" class="kb-btn gap-3 px-5 no-underline" data-reveal>More about me <span class="kb-arrow" data-dir="e" aria-hidden="true">→</span></a>
+      <div class="w-full">
+        <h3 class="sr-only">At a glance</h3>
+        <Facts class="kb-facts--tiles" />
+      </div>
     </div>
   </div>
 </section>

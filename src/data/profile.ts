@@ -122,8 +122,8 @@ export const profile = {
 
   /** IANA zone, used for the optional local clock. */
   timeZone: 'Asia/Tashkent',
-  /** The live clock is off unless turned on. */
-  showLocalTime: false,
+  /** The live clock in the home opening screen. */
+  showLocalTime: true,
 };
 
 export type Profile = typeof profile;

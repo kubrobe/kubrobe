@@ -32,7 +32,7 @@ const spec = [
   </PageHead>
   <section class="kb-wrap pb-8 lg:pb-10" aria-label="Project summary">
     <div class="kb-grid"><div class="kb-main">
-      <dl class="kb-meta kb-glass kb-panel grid gap-x-8 gap-y-2 sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto_1fr]" data-reveal>
+      <dl class="kb-meta kb-sheet kb-panel grid gap-x-8 gap-y-2 sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto_1fr]" data-reveal>
         <dt class="text-ink-3">Status</dt><dd><StatusGlyph kind="work" status={d.status} /></dd>
         {d.timeline && <><dt class="text-ink-3">Timeline</dt><dd class="text-ink-2">{d.timeline}</dd></>}
         {d.role && <><dt class="text-ink-3">Role</dt><dd class="text-ink-2 lg:col-span-3">{d.role}</dd></>}
@@ -46,7 +46,7 @@ const spec = [
       <div class="kb-grid"><div class="kb-main">
         <dl class="kb-facts grid grid-cols-2 gap-3 md:grid-cols-4">
           {d.facts.map((f) => (
-            <div class="kb-fact kb-glass grid content-start p-5" data-reveal>
+            <div class="kb-fact kb-sheet grid content-start py-5" data-reveal>
               <dt class="kb-meta order-2 mt-2 text-ink-2">{f.label}</dt>
               <dd class="order-1 text-[clamp(1.5rem,1.2rem+1vw,2.125rem)] leading-none font-[560] tracking-[-0.03em]">{f.value}</dd>
               {f.note && <dd class="kb-meta order-3 mt-1 text-ink-3">{f.note}</dd>}
@@ -100,7 +100,7 @@ const spec = [
           {[['Previous', neighbours.prev, '←'], ['Next', neighbours.next, '→']].filter(([, w]) => w).map(([label, w, arrow]) => {
             const e = w as typeof neighbours.next;
             return (
-              <a href={`/work/${e.id}/`} class="kb-next kb-glass group grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2 p-6 no-underline" rel={label === 'Next' ? 'next' : 'prev'}>
+              <a href={`/work/${e.id}/`} class="kb-next kb-sheet group grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2 py-6 no-underline" rel={label === 'Next' ? 'next' : 'prev'}>
                 <span class="kb-meta col-span-2 flex justify-between text-ink-2"><span>{label as string} · {code(e.data.number)}</span><span class="kb-next-arrow" aria-hidden="true">{arrow as string}</span></span>
                 <span class="grid content-start gap-2">
                   <span class="kb-next-title text-h3 font-medium leading-tight tracking-[-0.025em]" style={`view-transition-name:kb-t-${e.data.number};view-transition-class:kb-title`}>{e.data.title}</span>

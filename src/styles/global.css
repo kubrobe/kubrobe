@@ -9,26 +9,22 @@
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
 
 :root {
-  /* Dark (default): pure black, cream ink, one grey-sage accent. */
-  --kb-surface: #000000;
-  --kb-raised: #11100e;
-  --kb-ink: #ede3cf;      /* 16.6:1 */
-  --kb-ink-2: #a89f8e;    /* 8:1 */
-  --kb-ink-3: #8a8173;    /* 5.5:1 */
-  --kb-mute: #6e675b;     /* 3.7:1, large headline text only */
-  --kb-rule: rgb(237 227 207 / 0.11);
-  --kb-rule-2: rgb(237 227 207 / 0.22);
-  /* Sage: the one accent. Text, lines, dots and focus; never large fills. (Token keeps its old name.) */
-  --kb-jade: #9aaa94;     /* 8.4:1 */
-  --kb-jade-dim: rgb(154 170 148 / 0.14);
-  --kb-jade-line: rgb(154 170 148 / 0.5);
-  --kb-glass: rgb(255 255 255 / 0.055);
-  --kb-glass-2: rgb(255 255 255 / 0.09);
-  --kb-glass-line: rgb(255 255 255 / 0.11);
-  --kb-glass-shine: rgb(255 255 255 / 0.07);
-  --kb-bar-glass: rgb(16 15 13 / 0.62);
-  --kb-glow: rgb(154 170 148 / 0.24);
-  --kb-grain: 0.085;
+  /* Cinematic catalogue (dark, default): near black, white type, one green accent, hairline rules. */
+  --kb-surface: #080808;
+  --kb-raised: #141414;
+  --kb-ink: #f2f2f0;      /* 17.9:1 */
+  --kb-ink-2: #a8a8a4;    /* 8.4:1 */
+  --kb-ink-3: #8f8e8a;    /* 6.2:1 */
+  --kb-mute: #6f6e6a;     /* 3.9:1, large headline text only */
+  --kb-rule: #242424;
+  --kb-rule-2: #3a3a3a;
+  /* The one accent: text, lines, dots and focus; never large fills. (Token keeps its old name.) */
+  --kb-jade: #63b393;     /* 8.4:1 */
+  --kb-jade-dim: rgb(99 179 147 / 0.14);
+  --kb-jade-line: rgb(99 179 147 / 0.55);
+  --kb-bar-glass: rgb(8 8 8 / 0.86);
+  --kb-ghost: #141414;    /* huge catalogue numbers behind titles */
+  --kb-grain: 0.05;
   color-scheme: dark;
 
   --kb-ease-out: cubic-bezier(0.2, 0.7, 0, 1);
@@ -41,7 +37,6 @@
 
   --kb-stagger: 50ms;
 
-  --kb-radius: 24px;
   --kb-margin: max(16px, 4vw);
   --kb-gutter: clamp(16px, 1.6vw, 24px);
   --kb-space-section: clamp(72px, 9vw, 144px);
@@ -51,24 +46,20 @@
 }
 
 :root[data-theme='light'] {
-  --kb-surface: #f7f4ee;
-  --kb-raised: #ece8df;
-  --kb-ink: #141414;      /* 16.7:1 */
-  --kb-ink-2: #4c4943;    /* 8.2:1 */
-  --kb-ink-3: #66625a;    /* 5.5:1 */
-  --kb-mute: #868177;     /* 3.5:1, large headline text only */
-  --kb-rule: #e2dcd0;
-  --kb-rule-2: #c6bfb0;
-  --kb-jade: #54634e;     /* 5.9:1 */
-  --kb-jade-dim: rgb(84 99 78 / 0.1);
-  --kb-jade-line: rgb(84 99 78 / 0.45);
-  --kb-glass: rgb(255 255 255 / 0.55);
-  --kb-glass-2: rgb(255 255 255 / 0.85);
-  --kb-glass-line: rgb(20 20 20 / 0.09);
-  --kb-glass-shine: rgb(255 255 255 / 0.8);
-  --kb-bar-glass: rgb(247 244 238 / 0.72);
-  --kb-glow: rgb(102 117 95 / 0.2);
-  --kb-grain: 0.035;
+  --kb-surface: #f3f1ec;
+  --kb-raised: #e8e5de;
+  --kb-ink: #0b0b0b;      /* 17.4:1 */
+  --kb-ink-2: #4a4844;    /* 8.1:1 */
+  --kb-ink-3: #64625d;    /* 5.4:1 */
+  --kb-mute: #85827b;     /* 3.4:1, large headline text only */
+  --kb-rule: #d8d4cb;
+  --kb-rule-2: #b9b4aa;
+  --kb-jade: #17694f;     /* 5.9:1 */
+  --kb-jade-dim: rgb(23 105 79 / 0.1);
+  --kb-jade-line: rgb(23 105 79 / 0.5);
+  --kb-bar-glass: rgb(243 241 236 / 0.9);
+  --kb-ghost: #e6e2da;
+  --kb-grain: 0.03;
   color-scheme: light;
 }
 
@@ -166,25 +157,12 @@
   }
   .kb-section { padding-block: var(--kb-space-section); }
 
-  /* Frosted surface used by cards and panels. Blur is reserved for the bars and viewer, where content passes behind. */
-  .kb-glass {
-    background: var(--kb-glass);
-    border: 1px solid var(--kb-glass-line);
-    border-radius: var(--kb-radius);
-    box-shadow: inset 0 1px 0 var(--kb-glass-shine);
-  }
-  .kb-panel { padding: clamp(20px, 2.6vw, 36px); }
-  a.kb-glass, .kb-glass-hover { transition: border-color var(--kb-dur-micro) var(--kb-ease-out), box-shadow var(--kb-dur-micro) var(--kb-ease-out), background-color var(--kb-dur-micro) var(--kb-ease-out); }
-  @media (hover: hover) { a.kb-glass:hover, .kb-glass-hover:hover { border-color: var(--kb-jade-line); background: var(--kb-glass-2); box-shadow: inset 0 1px 0 var(--kb-glass-shine), 0 0 32px var(--kb-glow); } }
-  a.kb-glass:focus-visible { border-color: var(--kb-jade); }
-
-  /* Soft sage light behind a hero. */
-  .kb-glow { position: relative; isolation: isolate; }
-  .kb-glow::before {
-    content: ''; position: absolute; z-index: -1; pointer-events: none;
-    left: 50%; top: 42%; width: min(1100px, 100%); height: min(640px, 100%); translate: -50% -50%;
-    background: radial-gradient(closest-side, var(--kb-glow), transparent);
-  }
+  /* Catalogue surfaces: no boxes, only a hairline on top, like a ledger entry. */
+  .kb-sheet { border-top: 1px solid var(--kb-rule-2); }
+  .kb-panel { padding-block: clamp(20px, 2.6vw, 36px); }
+  a.kb-sheet { transition: border-color var(--kb-dur-micro) var(--kb-ease-out); }
+  @media (hover: hover) { a.kb-sheet:hover { border-color: var(--kb-jade); } }
+  a.kb-sheet:focus-visible { border-color: var(--kb-jade); }
 
   .kb-meta {
     font-family: var(--font-mono);
@@ -275,7 +253,7 @@
     .kb-prose :where(td:nth-child(2):not(:last-child))::before { content: 'Status · '; color: var(--kb-ink-3); }
     .kb-prose :where(td:last-child:not(:first-child):not(:nth-child(2))), .kb-prose :where(td:nth-child(2):last-child) { color: var(--kb-ink-2); }
   }
-  .kb-prose :where(.kb-diagram) { margin-block: 0.5em; border: 1px solid var(--kb-rule); background: var(--kb-raised); padding: 16px; border-radius: 16px; color: var(--kb-ink); overflow-x: auto; }
+  .kb-prose :where(.kb-diagram) { margin-block: 0.5em; border: 1px solid var(--kb-rule); background: var(--kb-raised); padding: 16px; color: var(--kb-ink); overflow-x: auto; }
   .kb-prose :where(.kb-diagram svg) { display: block; width: 100%; height: auto; }
   .kb-prose :where(.kb-diagram .d-tall) { display: none; max-width: 380px; margin-inline: auto; }
   @media (max-width: 39.99rem) {
@@ -289,15 +267,14 @@
   /* Shared button for small actions: square, mono, same easing everywhere. */
   .kb-btn {
     display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px;
-    border: 1px solid var(--kb-glass-line); border-radius: 10px; color: var(--kb-jade); background: var(--kb-glass); cursor: pointer;
-    box-shadow: inset 0 1px 0 var(--kb-glass-shine);
+    border: 1px solid var(--kb-rule-2); color: var(--kb-ink); background: transparent; cursor: pointer;
     font-family: var(--font-mono); font-size: var(--text-meta); letter-spacing: 0.02em;
     transition: background-color var(--kb-dur-micro) var(--kb-ease-out), color var(--kb-dur-micro) var(--kb-ease-out), border-color var(--kb-dur-micro) var(--kb-ease-out);
   }
   /* Hover and focus light the border sage. */
-  @media (hover: hover) { .kb-btn:hover { border-color: var(--kb-jade-line); background: var(--kb-glass-2); box-shadow: inset 0 1px 0 var(--kb-glass-shine), 0 0 24px var(--kb-glow); } }
-  .kb-btn:focus-visible { border-color: var(--kb-jade); background: var(--kb-glass-2); outline-offset: 2px; }
-  .kb-btn { transition-property: background-color, color, border-color, box-shadow, transform; }
+  @media (hover: hover) { .kb-btn:hover { border-color: var(--kb-jade); color: var(--kb-jade); } }
+  .kb-btn:focus-visible { border-color: var(--kb-jade); color: var(--kb-jade); outline-offset: 2px; }
+  .kb-btn { transition-property: background-color, color, border-color, transform; }
   .kb-btn:active { transform: scale(0.97); transition-duration: var(--kb-dur-instant); }
   .kb-btn--line { color: var(--kb-ink); }
   .kb-btn--jade { border-color: var(--kb-jade-line); gap: 10px; }
@@ -321,7 +298,7 @@
   @media (prefers-reduced-motion: reduce) { .kb-arrow { transition: none; } }
 
   /* Enlarged screen viewer (see Lightbox.astro). */
-  .kb-lightbox { margin: auto; max-width: min(94vw, 520px); max-height: 96dvh; overflow: auto; padding: 16px; border: 1px solid var(--kb-glass-line); border-radius: var(--kb-radius); background: var(--kb-bar-glass); -webkit-backdrop-filter: blur(28px) saturate(140%); backdrop-filter: blur(28px) saturate(140%); color: var(--kb-ink); }
+  .kb-lightbox { margin: auto; max-width: min(94vw, 520px); max-height: 96dvh; overflow: auto; padding: 16px; border: 1px solid var(--kb-rule-2); background: var(--kb-surface); color: var(--kb-ink); }
   .kb-lightbox::backdrop { background: rgb(0 0 0 / 0.8); }
   @media (prefers-reduced-motion: no-preference) {
     .kb-lightbox { transition: opacity 240ms var(--kb-ease-out), transform 240ms var(--kb-ease-out), display 240ms allow-discrete, overlay 240ms allow-discrete; opacity: 0; transform: translateY(10px); }

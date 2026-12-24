@@ -23,8 +23,8 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
 <Base title="About" description={profile.intro}>
   <PageHead marker="About" label="Profile" title={`${profile.givenName} *${profile.familyName}*`} lede={profile.intro}>
     <nav aria-label="On this page" class="kb-about-toc kb-meta kb-head-in">
-      <ol class="flex flex-wrap justify-center gap-2">
-        {sections.map((s) => <li><a href={`#${s.id}`} class="kb-btn kb-btn--line gap-2 rounded-full no-underline"><span class="text-jade">{s.n}</span>{s.label}</a></li>)}
+      <ol class="flex flex-wrap gap-2">
+        {sections.map((s) => <li><a href={`#${s.id}`} class="kb-btn kb-btn--line gap-2 no-underline"><span class="text-jade">{s.n}</span>{s.label}</a></li>)}
       </ol>
     </nav>
   </PageHead>
@@ -34,10 +34,10 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
     <div class="kb-grid mx-auto max-w-[84rem] gap-y-8">
       <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('bio').n}</span><span>{rail('bio').label}</span></div>
       <h2 id="bio-h" class="sr-only">Biography</h2>
-      <div class="kb-glass kb-panel grid min-w-0 content-start gap-5 text-lg md:col-span-6 lg:col-[3/9]">
+      <div class="kb-sheet kb-panel grid min-w-0 content-start gap-5 text-lg md:col-span-6 lg:col-[3/9]">
         {profile.about.map((p, i) => <p data-reveal class:list={[i === 0 ? 'kb-bio-lead text-ink' : 'text-ink-2', 'max-w-[58ch] text-pretty']}>{p}</p>)}
       </div>
-      <div class="kb-glass kb-panel md:col-span-6 lg:col-[9/13] lg:sticky lg:top-[calc(var(--kb-bar-h)+28px)] lg:self-start">
+      <div class="kb-sheet kb-panel md:col-span-6 lg:col-[9/13] lg:sticky lg:top-[calc(var(--kb-bar-h)+28px)] lg:self-start">
         <p class="kb-label mb-3">At a glance</p>
         <Facts only={['Name', 'Age', 'Based']} />
         {contact.channels.length > 0 && (
@@ -60,7 +60,7 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
   <section id="education" class="kb-wrap kb-about-sec" aria-labelledby="edu-h">
     <div class="kb-grid mx-auto max-w-[84rem] gap-y-6">
       <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('education').n}</span><span>{rail('education').label}</span></div>
-      <div class="kb-main kb-glass kb-panel grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)] lg:gap-x-[var(--kb-gutter)]">
+      <div class="kb-main kb-sheet kb-panel grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)] lg:gap-x-[var(--kb-gutter)]">
         <h2 id="edu-h" data-reveal="mask" class="text-h2 font-[560] leading-[0.98] tracking-[-0.035em]">{e.institution}</h2>
         <dl data-reveal class="kb-meta grid content-start grid-cols-[7rem_minmax(0,1fr)] border-t border-rule lg:mt-3">
           {[['Degree', e.degree], ['Programme', e.major], ['Year', yearLabel(e.year)], ['Expected', e.expectedGraduation && `Graduation, ${e.expectedGraduation}`], ['City', profile.location.studyCity]]
@@ -88,7 +88,7 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
       <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('work').n}</span><span>{rail('work').label}</span></div>
       <div class="kb-main grid gap-10">
         <h2 id="work-h" data-reveal="mask" class="text-h3 font-[560] tracking-[-0.02em]">Projects and <em class="kb-em">my part</em> in them</h2>
-        <ul class="kb-glass px-6 lg:px-9">
+        <ul class="kb-sheet">
           {work.map((w) => (
             <li data-reveal class="border-b border-rule last:border-b-0">
               <a href={`/work/${w.id}/`} class="kb-about-w group grid gap-x-[var(--kb-gutter)] gap-y-1 py-4 no-underline md:grid-cols-[7rem_minmax(0,1fr)_auto]">
@@ -102,7 +102,7 @@ const rail = (id: string) => sections.find((s) => s.id === id)!;
             </li>
           ))}
         </ul>
-        <div class="kb-glass kb-panel">
+        <div class="kb-sheet kb-panel">
           <h3 class="kb-label mb-1">Tools in the repositories</h3>
           <p class="kb-meta mb-4 text-ink-3">Where each tool was used. Not a rating of skill.</p>
           <dl class="border-t border-rule">

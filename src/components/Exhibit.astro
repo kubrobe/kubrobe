@@ -100,7 +100,7 @@ shots.forEach((s, i) => {
 </script>
 <style is:global>
   .kb-ex-grid { display: grid; gap: 20px; }
-  .kb-ex-stage { position: relative; display: grid; place-items: center; background: radial-gradient(closest-side, var(--kb-glow), transparent) var(--kb-glass); border: 1px solid var(--kb-glass-line); border-radius: var(--kb-radius); min-height: 420px; padding: 28px 16px 72px; perspective: 1200px; }
+  .kb-ex-stage { position: relative; display: grid; place-items: center; background: var(--kb-raised); border: 1px solid var(--kb-rule); min-height: 420px; padding: 28px 16px 72px; perspective: 1200px; }
   .kb-ex-p { display: none; margin: 0; }
   .kb-ex-img { display: block; height: auto; width: auto; max-width: min(72vw, 300px); max-height: min(66vh, 560px); border: 1px solid var(--kb-rule-2); border-radius: 26px; box-shadow: 0 24px 60px -30px rgb(0 0 0 / .55); }
   .kb-ex-step { position: absolute; inset: auto 12px 12px 12px; display: flex; justify-content: space-between; pointer-events: none; }
@@ -108,7 +108,7 @@ shots.forEach((s, i) => {
   .kb-ex-c { display: none; }
   .kb-ex-index { display: grid; gap: 16px; margin-top: 24px; }
   .kb-ex-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .kb-ex-t { display: block; position: relative; width: 56px; height: 88px; min-width: 44px; overflow: hidden; border: 1px solid var(--kb-rule-2); border-radius: 10px; cursor: pointer; opacity: .7; transition: opacity var(--kb-dur-micro) var(--kb-ease-out), border-color var(--kb-dur-micro) var(--kb-ease-out); }
+  .kb-ex-t { display: block; position: relative; width: 56px; height: 88px; min-width: 44px; overflow: hidden; border: 1px solid var(--kb-rule-2); border-radius: 6px; cursor: pointer; opacity: .7; transition: opacity var(--kb-dur-micro) var(--kb-ease-out), border-color var(--kb-dur-micro) var(--kb-ease-out); }
   @media (hover: hover) { .kb-ex-t:hover { opacity: 1; } }
   @media (min-width: 60rem) {
     .kb-ex-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--kb-gutter); align-items: stretch; }

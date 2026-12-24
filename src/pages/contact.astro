@@ -10,6 +10,6 @@ const description = `How to reach ${profile.name} (${profile.brand}): ${ways.sli
 <Base title="Contact" description={description}>
   <PageHead marker="@" label="Contact" title="Get in *touch*" lede={`${profile.name}. ${profile.location.display}.`} />
   <section class="kb-wrap pb-[clamp(56px,9vw,128px)]" aria-label="Contact details">
-    <div class="kb-glass kb-panel mx-auto max-w-[76rem]" data-reveal><ContactBlock heading={false} rail={false} /></div>
+    <div class="kb-sheet kb-panel" data-reveal><ContactBlock heading={false} rail={false} /></div>
   </section>
 </Base>

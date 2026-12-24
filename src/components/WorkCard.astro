@@ -19,8 +19,9 @@ const spec: [string, string][] = [
 ];
 ---
 <li class="kb-card" data-type={d.type} data-status={d.status} data-reveal>
-  <a href={`/work/${entry.id}/`} class="kb-card-a kb-glass group" aria-describedby={`kb-card-${d.number}-d`}>
+  <a href={`/work/${entry.id}/`} class="kb-card-a kb-sheet group" aria-describedby={`kb-card-${d.number}-d`}>
     <span class="kb-card-code" aria-hidden="true">{code(d.number)}</span>
+    <span class="kb-card-num" aria-hidden="true" data-n={d.number}></span>
     <span class="kb-card-body">
       <span class="kb-card-top kb-meta"><span class="sr-only">Entry {code(d.number)}, </span><StatusGlyph kind="work" status={d.status} /></span>
       <span class="kb-card-title" style={`view-transition-name:kb-t-${d.number};view-transition-class:kb-title`}>{d.title}</span>
@@ -42,7 +43,7 @@ const spec: [string, string][] = [
 </li>
 <style>
   .kb-card-a {
-    display: grid; gap: 18px 24px; padding: clamp(20px, 3vw, 40px); color: inherit; text-decoration: none;
+    position: relative; isolation: isolate; overflow: clip; display: grid; gap: 18px 24px; padding-block: clamp(24px, 4vw, 56px); color: inherit; text-decoration: none;
     grid-template-columns: minmax(0, 1fr); grid-template-areas: 'code' 'body' 'strip';
   }
   .kb-card-code {
@@ -50,10 +51,12 @@ const spec: [string, string][] = [
     letter-spacing: -0.02em; line-height: 1; color: var(--kb-jade);
     transition: color var(--kb-dur-micro) var(--kb-ease-out);
   }
+  .kb-card-num { position: absolute; z-index: -1; top: 0; right: 0; font-family: var(--font-mono); font-size: clamp(7rem, 22vw, 18rem); line-height: 1; letter-spacing: -0.07em; color: var(--kb-ghost); user-select: none; }
+  .kb-card-num::before { content: attr(data-n); }
   .kb-card-body { grid-area: body; display: grid; gap: 14px; align-content: start; min-width: 0; }
   .kb-card-top { display: flex; gap: 12px; }
   .kb-card-title {
-    width: fit-content; font-size: var(--text-h2); line-height: 0.95; font-weight: 560; letter-spacing: -0.04em;
+    width: fit-content; font-size: clamp(3.25rem, 1.4rem + 6vw, 7rem); line-height: 0.92; font-weight: 640; letter-spacing: -0.055em;
     transition: transform var(--kb-dur-ui) var(--kb-ease-out);
   }
   .kb-card-sum { max-width: 52ch; font-size: var(--text-lg); line-height: 1.5; color: var(--kb-ink-2); text-wrap: pretty; }
@@ -86,7 +89,7 @@ const spec: [string, string][] = [
   }
   /* Three columns only once the title has room beside the strip. */
   @media (min-width: 80rem) {
-    .kb-card-a { grid-template-columns: 9rem minmax(0, 1fr) minmax(18rem, 24rem); grid-template-areas: 'code body strip'; padding: 56px; gap: 0 clamp(24px, 3vw, 56px); }
+    .kb-card-a { grid-template-columns: 9rem minmax(0, 1fr) minmax(18rem, 24rem); grid-template-areas: 'code body strip'; padding-block: 72px; gap: 0 clamp(24px, 3vw, 56px); }
     .kb-card-strip { max-width: none; align-self: start; }
     .kb-card-shot:nth-child(2) { margin-top: 32px; }
     .kb-card-shot:nth-child(3) { margin-top: 16px; }

@@ -8,39 +8,35 @@ import type { NavItem } from '@/lib/nav';
 interface Props { entries: number; nav: NavItem[] }
 const { entries, nav } = Astro.props;
 const clock = profile.showLocalTime && profile.timeZone ? profile.timeZone : undefined;
-// The statement is set in two tones, split at its first comma: ink first, muted second.
-const comma = profile.statement.indexOf(', ');
-const lead = comma > 0 ? profile.statement.slice(0, comma + 1) : profile.statement;
-const tail = comma > 0 ? profile.statement.slice(comma + 2) : '';
+const building = profile.now.filter((n) => n.href?.startsWith('/work/') && n.status === 'in-progress').map((n) => n.label);
 const study = [profile.education.major, yearLabel(profile.education.year)].filter(Boolean).join(' · ');
 // Hero navigation: only destinations that exist, with real counts.
 const links = nav.map((n) => ({ href: n.href, label: n.label, count: n.count }));
 ---
-<section class="kb-hero kb-glow kb-wrap flex flex-col items-center justify-center gap-[clamp(28px,4.5vh,48px)] py-10 text-center lg:py-14" aria-labelledby="kb-wordmark">
-  <p class="kb-meta kb-in flex max-w-full flex-wrap justify-center gap-x-6 gap-y-1 text-ink-2" style="--i:0">
-    <span class="text-ink">{profile.name}</span>
-    <span>{profile.location.display}{clock && <> · <time data-clock={clock}>--:--</time></>}</span>
-    {study && <span class="whitespace-nowrap">{study}</span>}
-    {entries > 0 && <span class="whitespace-nowrap text-jade">Entries {pad(entries, 3)}</span>}
-  </p>
+<section class="kb-hero kb-wrap flex flex-col justify-center gap-[clamp(24px,4.5vh,56px)] py-10 lg:py-14" aria-labelledby="kb-wordmark">
+  <Wordmark />
 
-  <div class="w-full">
-    <Wordmark />
-  </div>
-
-  <div class="grid justify-items-center gap-5">
-    <p class="kb-statement max-w-[22ch] text-balance">
-      <Fragment set:html={revealWords(lead)} />
-      {tail && <span class="kb-statement-tail"> <Fragment set:html={revealWords(tail, lead.split(' ').length)} /></span>}
-    </p>
-    <p class="kb-in kb-hero-id max-w-[46ch] text-balance text-ink-2" style="--i:9">
-      <span class="text-ink">{profile.name}</span>, {profile.education.major} student at {profile.education.institution}.
+  <div class="kb-hero-row grid gap-x-12 gap-y-8 pt-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-9">
+    <div class="grid justify-items-start gap-5">
+      <p class="kb-statement max-w-[18ch] text-balance">
+        <Fragment set:html={revealWords(profile.statement)} />
+      </p>
+      <p class="kb-in kb-hero-id max-w-[46ch] text-pretty text-ink-2" style="--i:9">
+        <span class="text-ink">{profile.name}</span>, {profile.education.major} student at {profile.education.institution}.
+      </p>
+    </div>
+    <p class="kb-meta kb-in grid content-start gap-1 text-ink-2 lg:justify-items-end lg:text-right" style="--i:6">
+      {study && <span>{study}</span>}
+      <span>{profile.location.display}</span>
+      {clock && <span class="kb-clock" hidden>Tashkent time <time class="text-ink" data-clock={clock}></time></span>}
+      {building.length > 0 && <span>Now building <span class="text-ink">{building.join(' and ')}</span></span>}
+      {entries > 0 && <span class="kb-live text-jade"><span class="kb-live-dot" aria-hidden="true"></span>Entries {pad(entries, 3)}</span>}
     </p>
   </div>
 
   {links.length > 0 && (
     <nav aria-label="Contents">
-      <ul class="flex flex-wrap justify-center gap-3">
+      <ul class="flex flex-wrap gap-3">
         {links.map((l, i) => (
           <li class="kb-in" style={`--i:${10 + i}`}>
             <a href={l.href} class="kb-btn kb-hero-link group min-h-12 gap-3 px-5 no-underline">
@@ -54,6 +50,36 @@ const links = nav.map((n) => ({ href: n.href, label: n.label, count: n.count }))
     </nav>
   )}
 </section>
+<script>
+  // The local clock ticks once a second, only while the tab is visible.
+  const el = document.querySelector<HTMLTimeElement>('[data-clock]');
+  if (el) {
+    const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: el.dataset['clock'], hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    const tick = () => { if (!document.hidden) el.textContent = fmt.format(new Date()); };
+    tick();
+    el.parentElement!.hidden = false;
+    setInterval(tick, 1000);
+  }
+  // The spotlight: the pointer, or a finger, carries a torch across KUBROBE.
+  const hero = document.querySelector<HTMLElement>('.kb-hero');
+  const wm = document.querySelector<HTMLElement>('[data-wordmark]');
+  if (hero && wm && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let raf = 0, x = 0, y = 0;
+    const paint = () => {
+      raf = 0;
+      const r = wm.getBoundingClientRect();
+      wm.style.setProperty('--mx', `${x - r.left}px`);
+      wm.style.setProperty('--my', `${y - r.top}px`);
+    };
+    const move = (cx: number, cy: number) => { x = cx; y = cy; wm.dataset['lit'] = ''; if (!raf) raf = requestAnimationFrame(paint); };
+    const off = () => { delete wm.dataset['lit']; };
+    hero.addEventListener('pointermove', (e) => move(e.clientX, e.clientY), { passive: true });
+    hero.addEventListener('pointerleave', off);
+    hero.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: true });
+    hero.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: true });
+    hero.addEventListener('touchend', () => setTimeout(off, 900), { passive: true });
+  }
+</script>
 <style>
   /* The hero fills the first screen, so the wordmark and statement play as one opening shot. */
   .kb-hero { overflow-x: clip; }
@@ -61,12 +87,14 @@ const links = nav.map((n) => ({ href: n.href, label: n.label, count: n.count }))
     .kb-hero { min-height: calc(100svh - var(--kb-bar-h) - var(--kb-mobile-bar-h) - env(safe-area-inset-top)); }
   }
   .kb-hero-id { font-size: var(--text-lg); line-height: 1.45; }
-  .kb-statement {
-    font-size: clamp(2rem, 1.2rem + 3.4vw, 4.25rem);
-    line-height: 1.06;
-    font-weight: 500;
-    letter-spacing: -0.04em;
+  .kb-statement { font-size: clamp(2.25rem, 1.2rem + 3.8vw, 4.75rem); line-height: 1.04; font-weight: 500; letter-spacing: -0.042em; }
+  .kb-hero-row { border-top: 1px solid var(--kb-rule-2); }
+  .kb-live { display: inline-flex; align-items: center; gap: 8px; }
+  .kb-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--kb-jade); }
+  @media (prefers-reduced-motion: no-preference) {
+    .kb-live-dot { animation: kb-pulse 2.4s ease-in-out infinite; }
+    .kb-hero-row { animation: kb-line-in 1100ms var(--kb-ease-mask) 500ms both; }
+    @keyframes kb-pulse { 50% { opacity: 0.25; scale: 0.7; } }
+    @keyframes kb-line-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 -20% 0); } }
   }
-  .kb-statement-tail { color: var(--kb-mute); }
-  .kb-statement-tail :global(.kb-em) { color: var(--kb-jade); }
 </style>

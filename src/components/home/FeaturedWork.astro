@@ -157,6 +157,8 @@ const { featured, total } = Astro.props;
   @media (min-width: 60rem) and (min-height: 620px) and (max-height: 760px) and (prefers-reduced-motion: no-preference) {
     .kb-plate--scene .kb-pj-shot { --pw: min(14rem, calc((100svh - 240px) * 0.47)); }
   }
+  /* A phone held sideways: smaller screens, so one fits the height. */
+  @media (max-height: 500px) { .kb-pj-shot { --pw: 8rem; } }
   @keyframes kb-float { 50% { translate: 0 -14px; } }
   @keyframes kb-swing { from { transform: translateY(90px) rotateY(-48deg) rotateX(14deg) scale(0.86); } 45% { transform: rotateY(-18deg) rotateX(6deg); } to { transform: translateY(-30px) rotateY(6deg) rotateX(0deg); } }
   @keyframes kb-swing-r { from { transform: translateY(90px) rotateY(48deg) rotateX(14deg) scale(0.86); } 45% { transform: rotateY(18deg) rotateX(6deg); } to { transform: translateY(-30px) rotateY(-6deg) rotateX(0deg); } }

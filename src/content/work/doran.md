@@ -26,8 +26,8 @@ gallery:
     alt: Doran exercise asking the learner to tap matching pairs of Korean vowels and their romanisation.
     caption: Match pairs
   - src: ../../assets/work/doran/build-korean.png
-    alt: Doran exercise where the learner builds a Korean sentence from a word bank.
-    caption: Build the sentence
+    alt: Doran exercise asking what sound a Hangul syllable makes, with four answers and the correct one marked.
+    caption: Name the sound
 presentation: devices
 gallerySource: Screenshots captured automatically by the project's Android 14 emulator test run.
 facts:

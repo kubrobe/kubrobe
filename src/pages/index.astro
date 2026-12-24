@@ -5,6 +5,7 @@ import FilmIntro from '@/components/home/FilmIntro.astro';
 import Band from '@/components/home/Band.astro';
 import Intro from '@/components/home/Intro.astro';
 import FeaturedWork from '@/components/home/FeaturedWork.astro';
+import Journey from '@/components/home/Journey.astro';
 import NowPreview from '@/components/home/NowPreview.astro';
 import CertPreview from '@/components/home/CertPreview.astro';
 import WritingPreview from '@/components/home/WritingPreview.astro';
@@ -28,6 +29,7 @@ const interests = profile.interests.flatMap((g) => g.items.map((i) => i.title));
   {names.length > 0 && <Band rows={[names, tools]} />}
   {featured.length > 0 && <FeaturedWork featured={featured} total={work.length} />}
   {tools.length > 0 && <Band rows={[interests]} reverse />}
+  <Journey />
   {profile.now.length > 0 && <NowPreview />}
   {certs.length > 0 && <CertPreview certs={certs} />}
   {latest.length > 0 && <WritingPreview posts={latest} />}

@@ -1,0 +1,138 @@
+---
+/**
+ * A phone the visitor can use. Tap the glowing spots, swipe, or pick a screen underneath.
+ * With `tour`, scrolling walks through a few screens until the visitor touches the phone.
+ * Without JavaScript the first screen is shown and the controls stay hidden.
+ */
+import { Image } from 'astro:assets';
+import { apps } from '@/data/apps';
+interface Props { app: string; tour?: boolean }
+const { app, tour = false } = Astro.props;
+const a = apps[app];
+const first = a?.modes[0]?.screens[0]?.id;
+---
+{a && (
+  <div class="kb-play" data-play data-tour={tour ? a.tour.join(' ') : undefined} style={`--ratio:${a.ratio}`} role="group" aria-label={`${a.name} screens you can tap through`}>
+    {a.modes.length > 1 && (
+      <div class="kb-play-modes kb-meta" data-controls>
+        {a.modes.map((m, i) => <button type="button" data-mode={m.id} data-first={m.screens[0]!.id} aria-pressed={i === 0 ? 'true' : 'false'}>{m.label}</button>)}
+      </div>
+    )}
+    <div class="kb-play-phone">
+      <div class="kb-play-glass" data-glass>
+        {a.modes.flatMap((m) => m.screens.map((s) => (
+          <div class="kb-play-screen" data-screen={s.id} data-in={m.id} data-label={`${m.label}: ${s.label}`} data-on={s.id === first ? '' : undefined}>
+            <Image src={s.src} alt={s.alt} widths={[360, 640]} sizes="(min-width: 60rem) 19rem, 62vw" loading="lazy" decoding="async" />
+            {s.spots.filter((p) => p.to !== s.id).map((p) => (
+              <button type="button" class:list={['kb-play-spot', { 'kb-play-spot--bar': p.y > 85 && p.w < 30 }]} data-to={p.to} style={`left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%`} data-controls><span class="sr-only">{p.label}</span></button>
+            ))}
+          </div>
+        )))}
+      </div>
+    </div>
+    {a.modes.map((m, i) => (
+      <div class="kb-play-chips kb-meta" data-chips={m.id} data-controls hidden={i > 0}>
+        {m.screens.map((s) => <button type="button" data-to={s.id} aria-pressed={s.id === first ? 'true' : 'false'}>{s.label}</button>)}
+      </div>
+    ))}
+    <p class="kb-play-hint kb-meta" data-controls>Tap the glowing spots. Demo data.</p>
+    <p class="sr-only" aria-live="polite" data-say></p>
+  </div>
+)}
+<style>
+  .kb-play { display: grid; justify-items: center; gap: 12px; width: 100%; min-width: 0; }
+  .kb-play-phone { width: var(--pw, min(62vw, 17rem)); padding: 7px; border: 1px solid var(--kb-rule-2); border-radius: 34px; background: #000; box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.85); }
+  .kb-play-glass { position: relative; aspect-ratio: var(--ratio); overflow: clip; border-radius: 27px; background: #0b0b0b; touch-action: pan-y; }
+  .kb-play-screen { position: absolute; inset: 0; visibility: hidden; }
+  .kb-play-screen[data-on] { visibility: visible; }
+  .kb-play-screen :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+  .kb-play-spot { position: absolute; cursor: pointer; border: 1px solid transparent; border-radius: 12px; background: transparent; -webkit-tap-highlight-color: transparent; }
+  .kb-play-spot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%; background: #63b393; box-shadow: 0 0 0 4px rgb(99 179 147 / 0.35); }
+  /* On the app's own bottom bar the dot sits above the icon, so the label stays readable. */
+  .kb-play-spot--bar::after { top: 0; width: 8px; height: 8px; }
+  .kb-play-spot:focus-visible { outline: 2px solid #63b393; outline-offset: 0; }
+  .kb-play [data-hint] .kb-play-spot { border-color: #63b393; background: rgb(99 179 147 / 0.2); }
+  @media (hover: hover) { .kb-play-spot:hover { border-color: #63b393; background: rgb(99 179 147 / 0.18); } }
+  .kb-play-modes, .kb-play-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .kb-play-chips[hidden] { display: none; }
+  .kb-play :is(.kb-play-modes, .kb-play-chips) button { min-height: 36px; padding: 0 12px; cursor: pointer; border: 1px solid var(--kb-rule-2); color: var(--kb-ink-2); background: var(--kb-surface); }
+  .kb-play :is(.kb-play-modes, .kb-play-chips) button[aria-pressed='true'] { background: var(--kb-ink); border-color: var(--kb-ink); color: var(--kb-surface); }
+  .kb-play-hint { color: var(--kb-ink-3); }
+  .kb-play:not([data-ready]) [data-controls] { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .kb-play-screen[data-on] { animation: kb-screen-in 420ms var(--kb-ease-out); }
+    .kb-play-spot::after { animation: kb-ping 1.8s ease-out infinite; }
+    @keyframes kb-screen-in { from { opacity: 0; transform: translateX(8%) scale(1.04); } }
+    @keyframes kb-ping { from { box-shadow: 0 0 0 0 rgb(99 179 147 / 0.7); } to { box-shadow: 0 0 0 14px rgb(99 179 147 / 0); } }
+  }
+  /* A phone held sideways: smaller, so it fits the height. */
+  @media (max-height: 500px) { .kb-play-phone { width: 9.5rem; } }
+  @media print { .kb-play [data-controls] { display: none !important; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-play]').forEach((root) => {
+    const screens = [...root.querySelectorAll<HTMLElement>('[data-screen]')];
+    const say = root.querySelector<HTMLElement>('[data-say]')!;
+    const glass = root.querySelector<HTMLElement>('[data-glass]')!;
+    let held = false, hintTimer = 0;
+    const current = () => screens.find((s) => 'on' in s.dataset)!;
+    const show = (id: string) => {
+      const next = screens.find((s) => s.dataset['screen'] === id);
+      if (!next || next === current()) return;
+      delete current().dataset['on'];
+      next.dataset['on'] = '';
+      const mode = next.dataset['in']!;
+      root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset['mode'] === mode)));
+      root.querySelectorAll<HTMLElement>('[data-chips]').forEach((c) => { c.hidden = c.dataset['chips'] !== mode; });
+      root.querySelectorAll<HTMLButtonElement>('[data-chips] [data-to]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset['to'] === id)));
+    };
+    const pick = (id: string) => { held = true; show(id); say.textContent = current().dataset['label'] ?? ''; };
+    root.addEventListener('click', (e) => {
+      const t = e.target as Element;
+      const to = t.closest<HTMLElement>('[data-to]');
+      const mode = t.closest<HTMLElement>('[data-mode]');
+      if (to) {
+        const fromSpot = to.classList.contains('kb-play-spot') && document.activeElement === to;
+        pick(to.dataset['to']!);
+        // Keep a keyboard user inside the phone after the screen they were on is gone.
+        if (fromSpot) current().querySelector<HTMLElement>('.kb-play-spot')?.focus({ preventScroll: true });
+      } else if (mode) pick(mode.dataset['first']!);
+      else if (t.closest('[data-glass]')) {
+        // A tap that missed: light up what can be tapped.
+        held = true;
+        glass.dataset['hint'] = '';
+        clearTimeout(hintTimer);
+        hintTimer = window.setTimeout(() => delete glass.dataset['hint'], 700);
+      }
+    });
+    let x0: number | null = null;
+    glass.addEventListener('touchstart', (e) => { x0 = e.touches[0]?.clientX ?? null; }, { passive: true });
+    glass.addEventListener('touchend', (e) => {
+      const x1 = e.changedTouches[0]?.clientX;
+      if (x0 !== null && x1 !== undefined && Math.abs(x1 - x0) > 48) {
+        const group = screens.filter((s) => s.dataset['in'] === current().dataset['in']);
+        const i = group.indexOf(current());
+        pick(group[(i + (x1 < x0 ? 1 : -1) + group.length) % group.length]!.dataset['screen']!);
+      }
+      x0 = null;
+    }, { passive: true });
+    root.dataset['ready'] = '';
+
+    // Scrolling gives a short tour until the visitor takes over.
+    const tour = root.dataset['tour']?.split(' ');
+    const plate = root.closest<HTMLElement>('.kb-plate');
+    if (tour && plate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let queued = false;
+      const update = () => {
+        queued = false;
+        if (held) return;
+        const r = plate.getBoundingClientRect();
+        const pinned = r.height > innerHeight * 1.6;
+        const p = pinned ? -r.top / (r.height - innerHeight) : (innerHeight - r.top) / (innerHeight + r.height);
+        show(tour[Math.min(tour.length - 1, Math.max(0, Math.floor(p * tour.length)))]!);
+      };
+      addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+      update();
+    }
+  });
+</script>

@@ -32,6 +32,9 @@ const items = [
         </a>
       </li>
     ))}
+    <li data-key="terminal mode command line console">
+      <button type="button" data-jump-term><span>Terminal mode</span><span class="kb-meta text-ink-3">Action</span></button>
+    </li>
     <li data-key="switch theme light dark">
       <button type="button" data-jump-theme><span data-jump-theme-label>Switch theme</span><span class="kb-meta text-ink-3">Action</span></button>
     </li>
@@ -93,6 +96,7 @@ const items = [
       else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) q.focus(); else list[i - 1]?.focus(); }
       else if (e.key === 'Enter' && document.activeElement === q) { e.preventDefault(); list[0]?.click(); }
     });
+    dlg.querySelector('[data-jump-term]')!.addEventListener('click', () => setTimeout(() => dispatchEvent(new CustomEvent('kb:terminal')), 0));
     // The theme row presses the real toggle in the header, so the change opens from there.
     dlg.querySelector('[data-jump-theme]')!.addEventListener('click', () => {
       setTimeout(() => document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click(), 0);

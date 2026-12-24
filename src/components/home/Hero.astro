@@ -1,5 +1,6 @@
 ---
 import Wordmark from '@/components/Wordmark.astro';
+import Particles from '@/components/home/Particles.astro';
 import { profile, yearLabel } from '@/data/profile';
 import { pad } from '@/lib/entries';
 import { revealWords } from '@/lib/text';
@@ -14,6 +15,7 @@ const study = [profile.education.major, yearLabel(profile.education.year)].filte
 const links = nav.map((n) => ({ href: n.href, label: n.label, count: n.count }));
 ---
 <section class="kb-hero kb-wrap flex flex-col justify-center gap-[clamp(24px,4.5vh,56px)] py-10 lg:py-14" aria-labelledby="kb-wordmark">
+  <Particles />
   <Wordmark />
 
   <div class="kb-hero-row grid gap-x-12 gap-y-8 pt-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-9">
@@ -60,29 +62,10 @@ const links = nav.map((n) => ({ href: n.href, label: n.label, count: n.count }))
     el.parentElement!.hidden = false;
     setInterval(tick, 1000);
   }
-  // The spotlight: the pointer, or a finger, carries a torch across KUBROBE.
-  const hero = document.querySelector<HTMLElement>('.kb-hero');
-  const wm = document.querySelector<HTMLElement>('[data-wordmark]');
-  if (hero && wm && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    let raf = 0, x = 0, y = 0;
-    const paint = () => {
-      raf = 0;
-      const r = wm.getBoundingClientRect();
-      wm.style.setProperty('--mx', `${x - r.left}px`);
-      wm.style.setProperty('--my', `${y - r.top}px`);
-    };
-    const move = (cx: number, cy: number) => { x = cx; y = cy; wm.dataset['lit'] = ''; if (!raf) raf = requestAnimationFrame(paint); };
-    const off = () => { delete wm.dataset['lit']; };
-    hero.addEventListener('pointermove', (e) => move(e.clientX, e.clientY), { passive: true });
-    hero.addEventListener('pointerleave', off);
-    hero.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: true });
-    hero.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: true });
-    hero.addEventListener('touchend', () => setTimeout(off, 900), { passive: true });
-  }
 </script>
 <style>
   /* The hero fills the first screen, so the wordmark and statement play as one opening shot. */
-  .kb-hero { overflow-x: clip; }
+  .kb-hero { overflow-x: clip; position: relative; isolation: isolate; }
   @media (min-height: 600px) {
     .kb-hero { min-height: calc(100svh - var(--kb-bar-h) - var(--kb-mobile-bar-h) - env(safe-area-inset-top)); }
   }

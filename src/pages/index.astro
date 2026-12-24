@@ -29,8 +29,8 @@ const interests = profile.interests.flatMap((g) => g.items.map((i) => i.title));
   {names.length > 0 && <Band rows={[names, tools]} />}
   {featured.length > 0 && <FeaturedWork featured={featured} total={work.length} />}
   {tools.length > 0 && <Band rows={[interests]} reverse />}
+  {certs.length > 0 && <CertPreview certs={certs} />}
   <Journey />
   {profile.now.length > 0 && <NowPreview />}
-  {certs.length > 0 && <CertPreview certs={certs} />}
   {latest.length > 0 && <WritingPreview posts={latest} />}
 </Base>

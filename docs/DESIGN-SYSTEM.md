@@ -31,7 +31,9 @@ literally and the animation never runs. Everything respects `prefers-reduced-mot
 | Film intro (1.6 s title sequence) | `FilmIntro.astro` | home only, once per browser session, skipped by any key, tap or scroll |
 | KUBROBE made of particles | `Particles.astro`, `Wordmark.astro` | canvas; scatters from the pointer, bursts on tap; stops drawing when still; plain letters under reduced motion or without JavaScript |
 | Playable phone | `PlayPhone.astro`, `data/apps.ts` | home and case studies; real screenshots with tap spots; a scroll tour runs until the visitor touches it |
-| The route (Bekobod to graduation) | `Journey.astro` | line draws on scroll; drawn in full without JavaScript |
+| The route as a pixel world map | `Journey.astro`, `scripts/world.ts` | a traveller walks as you scroll; on phones the view follows; stops are ordinary text |
+| Certificate game card | `GameCard.astro` | flips, then opens the scan; private numbers are painted into the image file itself |
+| Achievement hunt | `Achievements.astro`, `data/badges.ts` | 8 pixel badges kept in localStorage; parts report finds with a `kb:find` event |
 | Terminal mode | `Terminal.astro` | ` key, jump menu or footer button; dark in both themes |
 | Brick-breaking game | `Game.astro` | type `game` in the terminal or tap the KB logo five times |
 | Live Tashkent clock | `Hero.astro` | hidden without JavaScript |

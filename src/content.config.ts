@@ -70,7 +70,7 @@ const writing = defineCollection({
 
 const certifications = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/certifications' }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     ...base,
     issuer: z.string().min(1),
     /** Date earned (complete) or started (in-progress). Leave out if unknown. */
@@ -79,6 +79,14 @@ const certifications = defineCollection({
     progress: z.number().min(0).max(100).optional(),
     credentialUrl: z.url().optional(),
     note: z.string().optional(),
+    /** A scored test: shown as a game card. Scores are on a 0–9 band scale. */
+    result: z.object({
+      overall: z.string(),
+      level: z.string().optional(),
+      scores: z.array(z.object({ label: z.string(), value: z.number().min(0).max(9) })),
+    }).optional(),
+    /** The certificate itself. Paint out private details in the file before adding it here. */
+    scan: image().optional(),
   }),
 });
 

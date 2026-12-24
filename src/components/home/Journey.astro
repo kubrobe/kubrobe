@@ -1,118 +1,119 @@
 ---
 /**
- * The route so far, drawn as you scroll: Bekobod, Tashkent, Ajou University, and the expected graduation.
- * Every word comes from src/data/profile.ts. It is a sketch of a route, not a map, so it states no distances.
- * Without JavaScript or with reduced motion the whole route is simply drawn.
+ * The route so far as a pixel-art world: a little traveller walks from Bekobod to Tashkent and Ajou
+ * University as you scroll, with the expected graduation ahead. Every word comes from src/data/profile.ts,
+ * and the list of stops is ordinary text, so it reads fine without the picture.
+ * With reduced motion the traveller simply stands where the route has reached today.
  */
 import { profile, yearLabel } from '@/data/profile';
 const { location: loc, education: edu } = profile;
 const stops = [
-  { place: loc.hometown, note: `Where I'm from, in ${loc.region}`, x: 70, y: 320 },
-  { place: loc.studyCity, note: 'Where I study now', x: 440, y: 220 },
-  { place: edu.institution, note: [edu.major, yearLabel(edu.year)?.toLowerCase()].filter(Boolean).join(', '), x: 800, y: 160 },
-  ...(edu.expectedGraduation ? [{ place: edu.expectedGraduation, note: 'Expected graduation', x: 1130, y: 60, ahead: true }] : []),
-] as { place: string; note: string; x: number; y: number; ahead?: boolean }[];
-const road = 'M 70 320 C 220 320, 290 220, 440 220 S 660 160, 800 160';
-const ahead = 'M 800 160 C 940 160, 990 60, 1130 60';
+  { place: loc.hometown, note: `Where I'm from, in ${loc.region}` },
+  { place: loc.studyCity, note: 'Where I study now' },
+  { place: edu.institution, note: [edu.major, yearLabel(edu.year)?.toLowerCase()].filter(Boolean).join(', ') },
+  ...(edu.expectedGraduation ? [{ place: edu.expectedGraduation, note: 'Expected graduation', ahead: true }] : []),
+] as { place: string; note: string; ahead?: boolean }[];
 ---
 <section class="kb-section kb-journey" aria-labelledby="journey-h" data-journey>
   <div class="kb-wrap">
     <div class="flex flex-wrap items-end justify-between gap-4 pb-8">
       <h2 id="journey-h" data-reveal="mask" class="text-h2 font-semibold leading-[0.98] tracking-[-0.045em]">The <em class="kb-em">route</em></h2>
-      <p class="kb-meta text-jade" aria-hidden="true">04 · Journey</p>
+      <p class="kb-meta text-jade" aria-hidden="true">05 · Journey</p>
     </div>
-    <div class="kb-route">
-      <svg viewBox="0 0 1200 380" class="kb-route-map" aria-hidden="true" data-map>
-        <path d={road} class="kb-route-ghost" />
-        <path d={ahead} class="kb-route-ghost kb-route-dashed" />
-        <path d={road} class="kb-route-line" data-road />
-        <path d={ahead} class="kb-route-line kb-route-dashed" data-ahead />
-        {stops.map((s) => <circle cx={s.x} cy={s.y} r="9" class="kb-route-pin" data-pin />)}
-        <circle r="6" cx={stops[0]!.x} cy={stops[0]!.y} class="kb-route-me" data-me />
-      </svg>
-      <ol class="kb-stops">
-        {stops.map((s, i) => (
-          <li class:list={['kb-stop', s.ahead && 'kb-stop--ahead']} style={`--x:${(s.x / 1200) * 100}%; --y:${(s.y / 380) * 100}%`} data-stop>
-            <span class="kb-meta text-jade">{String(i + 1).padStart(2, '0')}</span>
-            <span class="kb-stop-place">{s.place}</span>
-            <span class="kb-meta text-ink-2">{s.note}</span>
-          </li>
-        ))}
-      </ol>
+    <div class="kb-world" data-world aria-hidden="true">
+      <canvas data-world-canvas></canvas>
     </div>
+    <ol class="kb-stops">
+      {stops.map((s, i) => (
+        <li class:list={['kb-stop', s.ahead && 'kb-stop--ahead']} data-stop>
+          <span class="kb-meta text-jade">{String(i + 1).padStart(2, '0')}</span>
+          <span class="kb-stop-place">{s.place}</span>
+          <span class="kb-meta text-ink-2">{s.note}</span>
+        </li>
+      ))}
+    </ol>
   </div>
 </section>
 <style>
-  .kb-route { position: relative; }
-  .kb-route-map { display: none; width: 100%; height: auto; overflow: visible; }
-  .kb-route-map path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
-  .kb-route-ghost { stroke: var(--kb-rule-2); }
-  .kb-route-line { stroke: var(--kb-jade); }
-  .kb-route-dashed { stroke-dasharray: 6 8; }
-  .kb-route-pin { fill: var(--kb-surface); stroke: var(--kb-rule-2); stroke-width: 2; transition: fill 300ms, stroke 300ms; }
-  .kb-route-pin[data-on] { fill: var(--kb-jade); stroke: var(--kb-jade); }
-  .kb-route-me { fill: var(--kb-ink); }
-  .kb-journey:not([data-live]) .kb-route-me { display: none; }
-
-  /* Phones: a line down the left with the stops beside it. */
-  .kb-stops { position: relative; display: grid; gap: 40px; margin: 0; padding: 0 0 0 32px; list-style: none; }
-  .kb-stops::before, .kb-stops::after { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--kb-rule-2); }
-  .kb-stops::after { background: var(--kb-jade); transform-origin: top; transform: scaleY(var(--p, 1)); }
-  .kb-stop { position: relative; display: grid; gap: 4px; transition: opacity 400ms; }
-  .kb-stop::before { content: ''; position: absolute; z-index: 1; left: -32px; top: 3px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--kb-jade); background: var(--kb-jade); transition: background-color 300ms, border-color 300ms; }
-  .kb-journey[data-live] .kb-stop:not([data-on]) { opacity: 0.55; }
-  .kb-journey[data-live] .kb-stop:not([data-on])::before { background: var(--kb-surface); border-color: var(--kb-rule-2); }
-  .kb-stop-place { font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.035em; }
+  /* A game screen: the same night colours in both themes. */
+  .kb-world { display: none; width: 100%; overflow: clip; border: 1px solid var(--kb-rule-2); background: #0a0d14; }
+  .kb-journey[data-live] .kb-world { display: block; }
+  .kb-world canvas { display: block; width: 100%; image-rendering: pixelated; }
+  .kb-stops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 16px 0 0; padding: 0; list-style: none; }
+  .kb-stop { display: grid; gap: 4px; align-content: start; padding: 14px 12px; border-top: 2px solid var(--kb-rule-2); transition: border-color 300ms; }
+  .kb-stop[data-on] { border-top-color: var(--kb-jade); }
+  .kb-stop-place { font-size: clamp(1.25rem, 1rem + 1.4vw, 2.25rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.035em; }
   .kb-stop--ahead .kb-stop-place { color: var(--kb-ink-2); }
-
-  /* Wide screens: the drawn route, with each stop written under its pin. */
-  @media (min-width: 60rem) {
-    .kb-route { margin-bottom: 120px; }
-    .kb-route-map { display: block; }
-    .kb-stops { position: absolute; inset: 0; display: block; padding: 0; }
-    .kb-stops::before, .kb-stops::after, .kb-stop::before { display: none; }
-    .kb-stop { position: absolute; left: var(--x); top: var(--y); width: 17rem; margin: 22px 0 0 -10px; align-content: start; }
-    .kb-stop:nth-child(4) { justify-items: end; text-align: right; margin-left: calc(10px - 17rem); }
-    .kb-stop-place { font-size: clamp(1.5rem, 0.5rem + 1.7vw, 2.25rem); }
-  }
+  @media (min-width: 60rem) { .kb-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
 </style>
 <script>
+  import { MAP, PATH, STOPS, scenery, walker } from '@/scripts/world';
   const root = document.querySelector<HTMLElement>('[data-journey]');
-  if (root && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const route = root.querySelector<HTMLElement>('.kb-route')!;
-    const road = root.querySelector<SVGPathElement>('[data-road]')!;
-    const ahead = root.querySelector<SVGPathElement>('[data-ahead]')!;
-    const me = root.querySelector<SVGCircleElement>('[data-me]')!;
+  const canvas = root?.querySelector<HTMLCanvasElement>('[data-world-canvas]');
+  const ctx = canvas?.getContext('2d');
+  if (root && canvas && ctx) {
+    const world = root.querySelector<HTMLElement>('[data-world]')!;
     const stops = [...root.querySelectorAll<HTMLElement>('[data-stop]')];
-    const pins = [...root.querySelectorAll<SVGCircleElement>('[data-pin]')];
-    const a = road.getTotalLength(), b = ahead.getTotalLength();
-    // Where each stop sits along the whole route, 0 to 1.
-    const marks = [0, 0.375, 0.69, 1];
-    root.dataset['live'] = '';
-    road.style.strokeDasharray = `${a}`;
-    // The future leg stays dashed, so it is revealed with a clip instead of the dash trick.
-    ahead.style.clipPath = 'inset(0 100% 0 0)';
-    let queued = false;
-    const update = () => {
-      queued = false;
-      const r = route.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, (innerHeight * 0.8 - r.top) / (r.height + innerHeight * 0.15)));
-      const d = p * (a + b);
-      road.style.strokeDashoffset = `${a - Math.min(a, d)}`;
-      const beyond = Math.max(0, d - a);
-      const at = beyond > 0 ? ahead.getPointAtLength(beyond) : road.getPointAtLength(d);
-      me.setAttribute('cx', String(at.x));
-      me.setAttribute('cy', String(at.y));
-      ahead.style.clipPath = `inset(-20px ${100 - (beyond / b) * 100}% -20px 0)`;
-      route.style.setProperty('--p', String(p));
-      stops.forEach((s, i) => {
-        const on = p >= (marks[i] ?? 1) - 0.02;
-        s.toggleAttribute('data-on', on);
-        pins[i]?.toggleAttribute('data-on', on);
-      });
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const art = document.createElement('canvas');
+    art.width = MAP.w; art.height = MAP.h;
+    scenery(art.getContext('2d')!);
+    // Distance along the road to every point, to turn scroll progress into a position.
+    const dist = [0];
+    for (let i = 1; i < PATH.length; i++) dist.push(dist[i - 1]! + Math.hypot(PATH[i]![0] - PATH[i - 1]![0], PATH[i]![1] - PATH[i - 1]![1]));
+    const total = dist[dist.length - 1]!;
+    // Today: the traveller has reached the university. The last leg is the future.
+    const today = dist[STOPS[2]!]!;
+    let view = MAP.w, walked = calm ? today : 0, target = walked, raf = 0, left = false, last = 0;
+
+    const draw = () => {
+      let i = 1;
+      while (i < PATH.length - 1 && dist[i]! < walked) i++;
+      const t = Math.min(1, Math.max(0, (walked - dist[i - 1]!) / (dist[i]! - dist[i - 1]! || 1)));
+      const x = PATH[i - 1]![0] + (PATH[i]![0] - PATH[i - 1]![0]) * t;
+      const y = PATH[i - 1]![1] + (PATH[i]![1] - PATH[i - 1]![1]) * t;
+      // On narrow screens the camera follows the traveller.
+      const cam = Math.round(Math.min(MAP.w - view, Math.max(0, x - view / 2)));
+      ctx.drawImage(art, cam, 0, view, MAP.h, 0, 0, view, MAP.h);
+      const moving = Math.abs(target - walked) > 0.5;
+      walker(ctx, x - cam, y + 1, moving ? Math.floor(walked / 4) % 2 : 0, left);
+      stops.forEach((s, n) => s.toggleAttribute('data-on', walked >= dist[STOPS[n] ?? PATH.length - 1]! - 1));
     };
-    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
-    addEventListener('resize', update);
+    const step = (now: number) => {
+      raf = 0;
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      const gap = target - walked;
+      // Walk toward where the scroll is, never faster than a brisk game character.
+      const move = Math.sign(gap) * Math.min(Math.abs(gap), 190 * dt);
+      walked += move;
+      if (move) left = move < 0;
+      draw();
+      if (Math.abs(target - walked) > 0.5) raf = requestAnimationFrame(step);
+      else if (walked >= total - 1) dispatchEvent(new CustomEvent('kb:find', { detail: 'route' }));
+    };
+    const update = () => {
+      const r = world.getBoundingClientRect();
+      if (calm || r.bottom < 0 || r.top > innerHeight) return;
+      const p = Math.min(1, Math.max(0, (innerHeight * 0.82 - r.top) / (innerHeight * 0.62)));
+      target = p * total;
+      if (!raf && Math.abs(target - walked) > 0.5) { last = performance.now(); raf = requestAnimationFrame(step); }
+    };
+    const size = () => {
+      const w = world.clientWidth;
+      // Whole-number zoom steps keep the pixels square and sharp.
+      const zoom = Math.max(3, w / MAP.w);
+      view = Math.min(MAP.w, Math.round(w / zoom));
+      canvas.width = view; canvas.height = MAP.h;
+      ctx.imageSmoothingEnabled = false;
+      draw();
+    };
+    root.dataset['live'] = '';
+    size();
+    new ResizeObserver(size).observe(world);
+    addEventListener('scroll', update, { passive: true });
     update();
+    // Without motion the walk cannot happen, so seeing the map counts as arriving.
+    if (calm) new IntersectionObserver(([e], io) => { if (e?.isIntersecting) { dispatchEvent(new CustomEvent('kb:find', { detail: 'route' })); io.disconnect(); } }, { threshold: 0.8 }).observe(world);
   }
 </script>

@@ -8,8 +8,6 @@ const ways = contact.channels.map((c) => c.label.toLowerCase());
 const description = `How to reach ${profile.name} (${profile.brand}): ${ways.slice(0, -1).join(', ')} and ${ways.at(-1)}.`;
 ---
 <Base title="Contact" description={description}>
-  <PageHead marker="@" label="Contact" title="Get in *touch*" lede={`${profile.name}. ${profile.location.display}.`} />
-  <section class="kb-wrap pb-[clamp(56px,9vw,128px)]" aria-label="Contact details">
-    <div class="kb-sheet kb-panel" data-reveal><ContactBlock heading={false} rail={false} /></div>
-  </section>
+  <PageHead place="seoul" title="Get in *touch*" lede={`${profile.name}. ${profile.location.display}.`} />
+  <section class="kb-wrap kb-sec" aria-label="Contact details"><ContactBlock /></section>
 </Base>

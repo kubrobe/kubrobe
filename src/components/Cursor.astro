@@ -1,18 +1,15 @@
 ---
-/**
- * A soft ring that trails the mouse, grows over links and says "Open" over projects.
- * The real cursor stays. Only for a fine pointer with motion allowed; nothing on touch screens.
- */
+/** A ring with a dot that trails the mouse and opens up over anything you can press. The real cursor stays. */
 ---
-<div class="kb-cursor" aria-hidden="true" data-cursor><span>Open</span></div>
+<div class="kb-cursor" aria-hidden="true" data-cursor></div>
 <style>
-  .kb-cursor { position: fixed; z-index: 120; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 200ms; }
-  .kb-cursor::before { content: ''; position: absolute; width: 34px; height: 34px; translate: -50% -50%; border: 1px solid var(--kb-jade); border-radius: 50%; transition: width 260ms var(--kb-ease-spring), height 260ms var(--kb-ease-spring), background-color 200ms; }
-  .kb-cursor span { position: absolute; translate: -50% -50%; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--kb-surface); opacity: 0; transition: opacity 150ms; }
+  .kb-cursor { position: fixed; z-index: 120; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; mix-blend-mode: difference; transition: opacity 200ms; }
+  .kb-cursor::before, .kb-cursor::after { content: ''; position: absolute; translate: -50% -50%; border-radius: 50%; }
+  .kb-cursor::before { width: 38px; height: 38px; border: 1.5px solid rgb(255 255 255 / 0.8); transition: scale 260ms var(--kb-ease-out); }
+  .kb-cursor::after { width: 4px; height: 4px; background: #fff; transition: opacity 160ms; }
   .kb-cursor[data-on] { opacity: 1; }
-  .kb-cursor[data-state='link']::before { width: 52px; height: 52px; background: var(--kb-jade-dim); }
-  .kb-cursor[data-state='open']::before { width: 80px; height: 80px; background: var(--kb-jade); }
-  .kb-cursor[data-state='open'] span { opacity: 1; }
+  .kb-cursor[data-link]::before { scale: 1.6; }
+  .kb-cursor[data-link]::after { opacity: 0; }
   @media print { .kb-cursor { display: none; } }
 </style>
 <script>
@@ -29,8 +26,7 @@
       if (e.pointerType !== 'mouse') return;
       x = e.clientX; y = e.clientY;
       if (!('on' in el.dataset)) { cx = x; cy = y; el.dataset['on'] = ''; }
-      const t = e.target as Element;
-      el.dataset['state'] = t.closest('a.kb-pj-open, a.kb-pj-cta, a.kb-card-a, a.kb-next') ? 'open' : t.closest('a, button, label, summary') ? 'link' : '';
+      el.toggleAttribute('data-link', Boolean((e.target as Element).closest('a, button, label, summary')));
       if (!raf) raf = requestAnimationFrame(step);
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { delete el.dataset['on']; });

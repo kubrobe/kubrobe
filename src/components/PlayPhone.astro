@@ -54,7 +54,7 @@ const first = a?.modes[0]?.screens[0]?.id;
   @media (hover: hover) { .kb-play-spot:hover { border-color: #63b393; background: rgb(99 179 147 / 0.18); } }
   .kb-play-modes, .kb-play-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .kb-play-chips[hidden] { display: none; }
-  .kb-play :is(.kb-play-modes, .kb-play-chips) button { min-height: 36px; padding: 0 12px; cursor: pointer; border: 1px solid var(--kb-rule-2); color: var(--kb-ink-2); background: var(--kb-surface); }
+  .kb-play :is(.kb-play-modes, .kb-play-chips) button { min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer; border: 1px solid var(--kb-rule-2); color: var(--kb-ink-2); background: var(--kb-surface); }
   .kb-play :is(.kb-play-modes, .kb-play-chips) button[aria-pressed='true'] { background: var(--kb-ink); border-color: var(--kb-ink); color: var(--kb-surface); }
   .kb-play-hint { color: var(--kb-ink-3); }
   .kb-play:not([data-ready]) [data-controls] { display: none; }

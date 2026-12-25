@@ -2,26 +2,23 @@
 import Base from '@/layouts/Base.astro';
 import PageHead from '@/components/PageHead.astro';
 import Empty from '@/components/Empty.astro';
-import { getWriting, isoDate, pad, readingMinutes } from '@/lib/entries';
+import { getWriting, isoDate, readingMinutes } from '@/lib/entries';
 const posts = await getWriting();
 ---
 <Base title="Writing" description="Notes and articles by Kubrobe." noindex={posts.length === 0}>
-  <PageHead marker="Archive" label="Writing" title="Writing">
-    <p class="kb-meta mt-6 text-ink-2">{posts.length ? `${pad(posts.length)} entries` : 'Nothing published yet'}</p>
-  </PageHead>
-  <div class="kb-wrap pb-20"><div class="kb-grid"><div class="kb-main">
+  <PageHead place="city" title="Writing" />
+  <div class="kb-wrap kb-sec">
     {posts.length ? (
       <ol>
         {posts.map((p) => (
-          <li class="border-t border-rule last:border-b">
-            <a href={`/writing/${p.id}/`} class="grid gap-1 py-5 no-underline hover:text-ink lg:grid-cols-[7rem_minmax(0,1fr)_7rem] lg:items-baseline lg:gap-x-4">
-              <time class="kb-meta text-ink-3" datetime={isoDate(p.data.date)}>{isoDate(p.data.date)}</time>
-              <span class="text-h3 font-medium leading-tight tracking-[-0.025em]">{p.data.title}{p.data.placeholder && <span class="kb-ph-tag ml-2 align-middle">Placeholder</span>}</span>
-              <span class="kb-meta text-ink-2 lg:text-right">{readingMinutes(p.body)} min read</span>
+          <li class="border-t border-rule first:border-t-0">
+            <a href={`/writing/${p.id}/`} class="grid gap-1 py-6 no-underline">
+              <span class="kb-h3">{p.data.title}{p.data.placeholder && <span class="kb-ph-tag ml-2 align-middle">Placeholder</span>}</span>
+              <span class="text-ink-2"><time datetime={isoDate(p.data.date)}>{isoDate(p.data.date)}</time>, {readingMinutes(p.body)} min read</span>
             </a>
           </li>
         ))}
       </ol>
     ) : <Empty />}
-  </div></div></div>
+  </div>
 </Base>

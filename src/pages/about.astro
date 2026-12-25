@@ -1,139 +1,86 @@
 ---
 import Base from '@/layouts/Base.astro';
 import PageHead from '@/components/PageHead.astro';
-import Facts from '@/components/profile/Facts.astro';
-import NowList from '@/components/profile/NowList.astro';
-import Interests from '@/components/profile/Interests.astro';
-import StatusGlyph from '@/components/StatusGlyph.astro';
 import { profile, yearLabel } from '@/data/profile';
-import { contact, externalAttrs } from '@/data/site';
-import { getWork, workTypeLabel, code } from '@/lib/entries';
+import { getWork } from '@/lib/entries';
 
 const work = await getWork();
 const e = profile.education;
-const sections = [
-  { id: 'bio', n: '01', label: 'Biography' },
-  { id: 'education', n: '02', label: 'Education' },
-  { id: 'now', n: '03', label: 'Now' },
-  { id: 'work', n: '04', label: 'Work and tools' },
-  { id: 'interests', n: '05', label: 'Interests' },
-];
-const rail = (id: string) => sections.find((s) => s.id === id)!;
+const degree = [
+  ['University', e.institution], ['Degree', e.degree], ['Programme', e.major], ['Year', yearLabel(e.year)],
+  ['Graduating', e.expectedGraduation], ['City', profile.location.studyCity],
+].filter((r): r is [string, string] => Boolean(r[1]));
 ---
 <Base title="About" description={profile.intro}>
-  <PageHead marker="About" label="Profile" title={`${profile.givenName} *${profile.familyName}*`} lede={profile.intro}>
-    <nav aria-label="On this page" class="kb-about-toc kb-meta kb-head-in">
-      <ol class="flex flex-wrap gap-2">
-        {sections.map((s) => <li><a href={`#${s.id}`} class="kb-btn kb-btn--line gap-2 no-underline"><span class="text-jade">{s.n}</span>{s.label}</a></li>)}
-      </ol>
-    </nav>
-  </PageHead>
+  <PageHead place="bekobod" title={`${profile.givenName} *${profile.familyName}*`} lede={profile.intro} />
 
-  <!-- 01 Biography, with the identity card beside it -->
-  <section id="bio" class="kb-wrap kb-about-sec" aria-labelledby="bio-h">
-    <div class="kb-grid mx-auto max-w-[84rem] gap-y-8">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('bio').n}</span><span>{rail('bio').label}</span></div>
-      <h2 id="bio-h" class="sr-only">Biography</h2>
-      <div class="kb-sheet kb-panel grid min-w-0 content-start gap-5 text-lg md:col-span-6 lg:col-[3/9]">
-        {profile.about.map((p, i) => <p data-reveal class:list={[i === 0 ? 'kb-bio-lead text-ink' : 'text-ink-2', 'max-w-[58ch] text-pretty']}>{p}</p>)}
-      </div>
-      <div class="kb-sheet kb-panel md:col-span-6 lg:col-[9/13] lg:sticky lg:top-[calc(var(--kb-bar-h)+28px)] lg:self-start">
-        <p class="kb-label mb-3">At a glance</p>
-        <Facts only={['Name', 'Age', 'Based']} />
-        {contact.channels.length > 0 && (
-          <ul class="kb-meta border-b border-rule">
-            {contact.channels.map((c) => (
-              <li class="border-t border-rule first:border-t-0">
-                <a href={c.href} {...(c.external ? externalAttrs : {})} class="kb-about-ch grid min-h-11 grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 no-underline">
-                  <span class="text-ink-3">{c.label}</span><span class="min-w-0 py-1.5 [overflow-wrap:anywhere]">{c.handle.split(/(?<=.@)/).map((part, i) => <>{i > 0 && <wbr />}{part}</>)}</span><span class="kb-arrow text-ink-2" data-dir={c.external ? 'ne' : 'e'} aria-hidden="true">{c.external ? '↗' : '→'}</span>
-                  <span class="sr-only">{c.action}{c.external && ' (opens in a new tab)'}</span>
-                </a>
-              </li>
-            ))}
+  <section class="kb-wrap kb-sec" aria-label="Biography">
+    <div class="kb-ab-bio">{profile.about.map((p) => <p data-reveal>{p}</p>)}</div>
+  </section>
+
+  <section id="education" class="kb-wrap kb-sec kb-split" aria-labelledby="edu-h">
+    <h2 id="edu-h" class="kb-h2" data-reveal>Education</h2>
+    <dl class="kb-ab-list">
+      {degree.map(([k, v]) => <div data-reveal><dt>{k}</dt><dd>{v}</dd></div>)}
+    </dl>
+  </section>
+
+  <section id="now" class="kb-wrap kb-sec kb-split" aria-labelledby="now-h">
+    <h2 id="now-h" class="kb-h2" data-reveal>Working on now</h2>
+    <ul class="kb-ab-rows">
+      {profile.now.map((n) => {
+        const inner = <><span class="kb-h3">{n.label}{n.href && <span class="kb-ab-ar" aria-hidden="true"> →</span>}</span><span class="text-ink-2">{n.text}</span></>;
+        return <li data-reveal>{n.href ? <a href={n.href}>{inner}</a> : <div>{inner}</div>}</li>;
+      })}
+    </ul>
+  </section>
+
+  <section id="work" class="kb-wrap kb-sec kb-split" aria-labelledby="work-h">
+    <h2 id="work-h" class="kb-h2" data-reveal>My part <span class="kb-em">in the projects</span></h2>
+    <ul class="kb-ab-rows">
+      {work.map((w) => (
+        <li data-reveal><a href={`/work/${w.id}/`}><span class="kb-h3">{w.data.title}<span class="kb-ab-ar" aria-hidden="true"> →</span></span>{w.data.role && <span class="text-ink-2">{w.data.role}</span>}</a></li>
+      ))}
+    </ul>
+  </section>
+
+  <section id="tools" class="kb-wrap kb-sec kb-split" aria-labelledby="tools-h">
+    <h2 id="tools-h" class="kb-h2" data-reveal>Tools <span class="kb-em">and where I used them</span></h2>
+    <dl class="kb-ab-list">
+      {profile.tools.map((t) => (
+        <div data-reveal><dt class="kb-ab-tool">{t.tools.join(', ')}</dt><dd class="flex flex-wrap gap-x-5">{t.where.map((w) => w.href ? <a class="kb-link" href={w.href}>{w.label}</a> : <span>{w.label}</span>)}</dd></div>
+      ))}
+    </dl>
+  </section>
+
+  <section id="interests" class="kb-wrap kb-sec" aria-labelledby="int-h">
+    <h2 id="int-h" class="kb-h2 mb-[clamp(24px,4vw,56px)]" data-reveal>Interests</h2>
+    <div class="grid gap-10 md:grid-cols-3">
+      {profile.interests.map((g) => (
+        <section data-reveal aria-label={g.label}>
+          <h3 class="kb-label mb-4">{g.label}</h3>
+          <ul class="grid gap-5">
+            {g.items.map((i) => <li class="grid gap-1"><span class="text-xl font-[520] tracking-[-0.02em]">{i.href ? <a class="kb-draw" href={i.href}>{i.title}</a> : i.title}</span>{i.note && <span class="text-ink-2">{i.note}</span>}</li>)}
           </ul>
-        )}
-      </div>
-    </div>
-  </section>
-
-  <!-- 02 Education -->
-  <section id="education" class="kb-wrap kb-about-sec" aria-labelledby="edu-h">
-    <div class="kb-grid mx-auto max-w-[84rem] gap-y-6">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('education').n}</span><span>{rail('education').label}</span></div>
-      <div class="kb-main kb-sheet kb-panel grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)] lg:gap-x-[var(--kb-gutter)]">
-        <h2 id="edu-h" data-reveal="mask" class="text-h2 font-[560] leading-[0.98] tracking-[-0.035em]">{e.institution}</h2>
-        <dl data-reveal class="kb-meta grid content-start grid-cols-[7rem_minmax(0,1fr)] border-t border-rule lg:mt-3">
-          {[['Degree', e.degree], ['Programme', e.major], ['Year', yearLabel(e.year)], ['Expected', e.expectedGraduation && `Graduation, ${e.expectedGraduation}`], ['City', profile.location.studyCity]]
-            .filter((r): r is [string, string] => Boolean(r[1]))
-            .map(([k, v]) => <><dt class="border-b border-rule py-2.5 text-ink-3">{k}</dt><dd class="border-b border-rule py-2.5">{v}</dd></>)}
-        </dl>
-      </div>
-    </div>
-  </section>
-
-  <!-- 03 Now -->
-  <section id="now" class="kb-wrap kb-about-sec" aria-labelledby="now-h">
-    <div class="kb-grid mx-auto max-w-[84rem] gap-y-6">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('now').n}</span><span>{rail('now').label}</span></div>
-      <div class="kb-main grid gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-x-[var(--kb-gutter)]">
-        <h2 id="now-h" data-reveal="mask" class="text-h3 font-[560] tracking-[-0.02em]">Currently <em class="kb-em">working on</em></h2>
-        <NowList />
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 Work and tools -->
-  <section id="work" class="kb-wrap kb-about-sec" aria-labelledby="work-h">
-    <div class="kb-grid mx-auto max-w-[84rem] gap-y-6">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('work').n}</span><span>{rail('work').label}</span></div>
-      <div class="kb-main grid gap-10">
-        <h2 id="work-h" data-reveal="mask" class="text-h3 font-[560] tracking-[-0.02em]">Projects and <em class="kb-em">my part</em> in them</h2>
-        <ul class="kb-sheet">
-          {work.map((w) => (
-            <li data-reveal class="border-b border-rule last:border-b-0">
-              <a href={`/work/${w.id}/`} class="kb-about-w group grid gap-x-[var(--kb-gutter)] gap-y-1 py-4 no-underline md:grid-cols-[7rem_minmax(0,1fr)_auto]">
-                <span class="kb-meta text-ink-3">{code(w.data.number)}</span>
-                <span class="grid gap-1">
-                  <span class="kb-about-wt text-xl font-[560] tracking-[-0.02em]">{w.data.title}<span class="kb-arrow ml-2 text-ink-3" data-dir="e" aria-hidden="true">→</span></span>
-                  {w.data.role && <span class="text-ink-2">{w.data.role}</span>}
-                </span>
-                <span class="kb-meta flex items-center gap-3 text-ink-2 md:justify-end"><span>{workTypeLabel[w.data.type]} · {w.data.year}</span><StatusGlyph kind="work" status={w.data.status} /></span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <div class="kb-sheet kb-panel">
-          <h3 class="kb-label mb-1">Tools in the repositories</h3>
-          <p class="kb-meta mb-4 text-ink-3">Where each tool was used. Not a rating of skill.</p>
-          <dl class="border-t border-rule">
-            {profile.tools.map((t) => (
-              <div data-reveal class="grid gap-1 border-b border-rule py-3 last:border-b-0 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] md:gap-x-[var(--kb-gutter)]">
-                <dt>{t.tools.join(', ')}</dt>
-                <dd class="kb-meta flex flex-wrap gap-x-4 text-ink-2">{t.where.map((w) => w.href ? <a class="kb-draw inline-flex min-h-11 items-center md:min-h-0" href={w.href}>{w.label}</a> : <span>{w.label}</span>)}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 05 Interests -->
-  <section id="interests" class="kb-wrap kb-about-sec" aria-labelledby="int-h">
-    <div class="kb-grid mx-auto max-w-[84rem] gap-y-6">
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-3"><span class="text-jade lg:block">{rail('interests').n}</span><span>{rail('interests').label}</span></div>
-      <div class="kb-main grid gap-8">
-        <h2 id="int-h" data-reveal="mask" class="text-h3 font-[560] tracking-[-0.02em]">Interests, in <em class="kb-em">three directions</em></h2>
-        <Interests />
-      </div>
+        </section>
+      ))}
     </div>
   </section>
 </Base>
 <style>
-  .kb-about-sec { padding-block: clamp(36px, 5vw, 80px); }
-  .kb-bio-lead { font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem); line-height: 1.4; letter-spacing: -0.01em; }
-  .kb-about-wt { display: inline-block; transition: transform var(--kb-dur-ui) var(--kb-ease-out); }
-  @media (hover: hover) { .kb-about-w:hover .kb-about-wt { transform: translateX(6px); } .kb-about-ch:hover .kb-arrow { color: var(--kb-jade); } }
-  .kb-about-w:focus-visible .kb-about-wt { transform: translateX(6px); }
-  .kb-about-w:focus-visible, .kb-about-ch:focus-visible { outline-offset: 2px; }
+  .kb-ab-bio { display: grid; gap: 1em; max-width: 34ch; font-size: clamp(1.375rem, 1rem + 1.7vw, 2.5rem); line-height: 1.25; letter-spacing: -0.025em; font-weight: 480; text-wrap: pretty; }
+  .kb-ab-bio p + p { color: var(--kb-ink-2); }
+  @media (min-width: 60rem) { .kb-ab-bio { max-width: 56rem; } }
+  .kb-ab-list > div { display: grid; grid-template-columns: minmax(6.5rem, 2fr) 5fr; gap: 16px; align-items: baseline; padding-block: 16px; font-size: var(--text-lg); }
+  .kb-ab-list > div + div { border-top: 1px solid var(--kb-rule); }
+  .kb-ab-list > div:first-child { padding-top: 4px; }
+  .kb-ab-list dt { color: var(--kb-ink-2); }
+  .kb-ab-list .kb-ab-tool { color: var(--kb-ink); }
+  .kb-ab-list .kb-ab-tool + dd { color: var(--kb-ink-2); }
+  .kb-ab-rows > li + li { border-top: 1px solid var(--kb-rule); }
+  .kb-ab-rows > li > * { display: grid; gap: 8px; padding-block: 24px; text-decoration: none; }
+  .kb-ab-rows > li:first-child > * { padding-top: 0; }
+  .kb-ab-ar { display: inline-block; white-space: pre; color: var(--kb-ink-2); transition: transform var(--kb-dur-ui) var(--kb-ease-out); }
+  .kb-ab-rows a:is(:hover, :focus-visible) .kb-ab-ar { transform: translateX(6px); }
+  @media (prefers-reduced-motion: reduce) { .kb-ab-ar { transition: none; } }
 </style>

@@ -29,6 +29,8 @@ const year = new Date().getFullYear();
 </footer>
 <style>
   .kb-foot { position: relative; z-index: 5; background: var(--kb-surface); color: var(--kb-ink); padding-block: clamp(40px, 6vw, 80px) calc(28px + env(safe-area-inset-bottom)); }
+  /* Not quite solid over the flight: Chromium cut the same strip off the top of the picture behind a solid footer. */
+  :global(html[data-flight]) .kb-foot { background: rgb(8 8 8 / 0.985); }
   .kb-foot-c { display: grid; gap: 14px; padding-bottom: clamp(40px, 5vw, 72px); }
   .kb-foot-c h2 { font-size: var(--text-h2); line-height: 1; font-weight: 560; letter-spacing: -0.045em; }
   .kb-foot-r { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 48px; }

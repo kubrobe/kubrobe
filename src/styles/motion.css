@@ -1,158 +1,63 @@
 /*
- * KUBROBE motion layer. One file, a small vocabulary, shared timing.
+ * Motion for every page except the flight on the home page (that lives in scripts/flight.ts).
  *
- *   rise   (default)        text blocks and rows: lift 24px into place
- *   mask                    headings: rise through a clipping mask
- *   clip                    images: unmask from the bottom while the picture settles
- *   rule                    hairlines draw from the left
- *   intro                   first arrival at the home page only (html[data-intro])
+ *   [data-reveal]         blocks lift into place as they enter
+ *   [data-reveal='clip']  pictures unmask from the top
  *
- * Rules for everything in here:
- *  - transform, opacity and clip-path only (compositor friendly)
- *  - no scroll listeners; reveals use scroll-driven animation where supported
+ *  - transform, opacity and clip-path only
+ *  - scroll-driven animation where supported, a small observer in Base.astro elsewhere
  *  - without support, without JavaScript or with reduced motion, content is simply visible
- *  - never delay access to content; entrance sequences finish in under 1.6 s
  */
-
 :root {
   --kb-ease-out: cubic-bezier(0.2, 0.7, 0, 1);
   --kb-ease-mask: cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-/* Weight of the wordmark is a registered property so scroll can animate it. */
-@property --kb-wm-w { syntax: '<number>'; inherits: true; initial-value: 640; }
-
-/* ---------- Reduced-motion-safe base ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  /* ---------- Scroll-linked reveals (no JavaScript) ---------- */
   @supports (animation-timeline: view()) {
     [data-reveal] { animation: kb-rise linear both; }
     /* The timeline sits in its own rule: the CSS minifier would otherwise fold it into the
        animation shorthand, which browsers reject, silently disabling the reveal. */
-    [data-reveal]:is([data-reveal]) { animation-timeline: view(); animation-range: entry 0% entry min(70%, 320px); }
-    [data-reveal='mask'] { animation-name: kb-mask; }
+    [data-reveal]:is([data-reveal]) { animation-timeline: view(); animation-range: entry 0% entry min(70%, 280px); }
     [data-reveal='clip'] { animation-name: kb-clip; }
-    [data-reveal='clip']:is([data-reveal]) { animation-range: entry 0% entry min(70%, 280px); }
-    [data-reveal='clip'] img { animation: kb-settle linear both; }
-    [data-reveal='clip'] img:is(img) { animation-timeline: view(); animation-range: entry 0% cover 40%; }
-
-    /* Introduction: words light up in reading order as the paragraph is scrolled through. */
-    .kb-scrub { view-timeline-name: --kb-scrub; }
-    .kb-scrub > span { animation: kb-scrub linear both; }
-    .kb-scrub > span:is(span) { animation-timeline: --kb-scrub; animation-range: cover calc(12% + var(--p) * 30%) cover calc(22% + var(--p) * 30%); }
-    @keyframes kb-scrub { from { opacity: 0.14; } to { opacity: 1; } }
-
-    /* Case-study prose: section headings rise through a mask; figures and tables rise. Paragraphs stay still. */
-    .kb-prose > h2 { animation: kb-mask linear both; }
-    .kb-prose > h2:is(h2) { animation-timeline: view(); animation-range: entry 0% entry min(60%, 200px); }
-    .kb-prose > :is(figure, table, .kb-stats) { animation: kb-rise linear both; }
-    .kb-prose > :is(figure, table, .kb-stats):is(figure, table, div) { animation-timeline: view(); animation-range: entry 0% entry min(45%, 240px); }
-
-    /* Hairlines draw in as their section arrives. */
-    .kb-rule::before { animation: kb-rule linear both; }
-    .kb-rule:is(.kb-rule)::before { animation-timeline: view(); animation-range: entry 0% entry min(40%, 160px); }
-
-    /* The wordmark lightens and lifts as it scrolls away. */
-    .kb-wordmark { animation: kb-wm-scroll linear both; }
-    .kb-wordmark:is(.kb-wordmark) { animation-timeline: view(); animation-range: exit 0% exit 100%; }
-
-    @keyframes kb-rise { from { opacity: 0; transform: translateY(56px) scale(0.96); } to { opacity: 1; transform: none; } }
-    @keyframes kb-mask { from { clip-path: inset(0 0 100% 0); transform: translateY(0.35em); } to { clip-path: inset(0 0 -10% 0); transform: none; } }
+    .kb-prose > :is(figure, table) { animation: kb-rise linear both; }
+    .kb-prose > :is(figure, table):is(figure, table) { animation-timeline: view(); animation-range: entry 0% entry min(45%, 240px); }
+    @keyframes kb-rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
     @keyframes kb-clip { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-    @keyframes kb-settle { from { transform: scale(1.08); } to { transform: none; } }
-    @keyframes kb-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    @keyframes kb-wm-scroll { from { --kb-wm-w: 640; transform: none; opacity: 1; } to { --kb-wm-w: 300; transform: translateY(46%) scale(1.22); opacity: 0.08; } }
 
-    /* Diagram: boxes arrive as the figure scrolls in; connectors draw. Positions stagger them for free. */
-    .kb-diagram svg rect, .kb-diagram svg text { animation: kb-fade linear both; }
-    .kb-diagram svg rect:is(rect), .kb-diagram svg text:is(text) { animation-timeline: view(); animation-range: entry 5% entry 75%; }
+    /* Diagram connectors draw as the figure scrolls in. */
     .kb-diagram svg path[pathLength] { animation: kb-trace linear both; stroke-dasharray: 1; }
     .kb-diagram svg path[pathLength]:is(path) { animation-timeline: view(); animation-range: entry 20% entry 85%; }
-    @keyframes kb-fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes kb-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   }
 
   /* Printing sees the whole page at once, so nothing may wait on a scroll position. */
-  @media print {
-    [data-reveal], [data-reveal] img, .kb-scrub > span, .kb-prose > *, .kb-rule::before, .kb-wordmark, .kb-diagram svg * { animation: none !important; }
-  }
+  @media print { [data-reveal], .kb-prose > *, .kb-diagram svg * { animation: none !important; } }
 
-  /* ---------- Intro: first arrival at the home page only ---------- */
-  .kb-wm-l { animation: kb-wm-rise 1100ms var(--kb-ease-mask) both; animation-delay: calc(var(--kb-film, 0ms) + 100ms + var(--d) * 95ms); }
-  html[data-film] { --kb-film: 1250ms; }
-  @keyframes kb-wm-rise { from { transform: translateY(108%) rotate(9deg) scale(1.2); } to { transform: none; } }
-  html[data-intro] .kb-in { animation: kb-hero-in 800ms var(--kb-ease-spring) both; animation-delay: calc(var(--kb-film, 0ms) + var(--i) * 60ms + 240ms); }
-  html[data-intro] .kb-header { animation: kb-hdr 600ms var(--kb-ease-out) 450ms both; }
-  html[data-intro] .kb-wd > span { animation: kb-wm-in 1000ms var(--kb-ease-out) both; animation-delay: calc(var(--kb-film, 0ms) + 780ms + var(--n) * 42ms); }
-  @keyframes kb-wm-in { from { transform: translateY(105%); } to { transform: none; } }
-  @keyframes kb-hero-in { from { opacity: 0; transform: translateY(36px) scale(0.94); } }
-  @keyframes kb-hdr { from { opacity: 0; transform: translateY(-10px); } }
-
-  /* ---------- Cross-document page transitions (no JavaScript) ---------- */
+  /* Between pages: a short dip through the dark, like the long jumps of the flight. No JavaScript. */
   @view-transition { navigation: auto; }
-  ::view-transition-group(kb-nav-ind), ::view-transition-group(kb-nav-ind-m) { animation-duration: var(--kb-dur-ui); animation-timing-function: var(--kb-ease-spring); }
-  /* Route change: the old page falls back into the dark and the new one is drawn up over it like a curtain. */
-  ::view-transition-old(root) { animation: 420ms var(--kb-ease-mask) both kb-vt-out; transform-origin: 50% 30%; mix-blend-mode: normal; }
-  ::view-transition-new(root) { animation: 700ms var(--kb-ease-mask) 80ms both kb-vt-in; mix-blend-mode: normal; }
-  ::view-transition { background: var(--kb-surface); }
-  /* A project title travels from the list to its case study. */
+  ::view-transition { background: #06080c; }
+  ::view-transition-old(root) { animation: 260ms ease-in both kb-vt-out; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: 520ms var(--kb-ease-out) 200ms both kb-vt-in; mix-blend-mode: normal; }
+  /* A project title travels from its card to its page. */
   ::view-transition-group(*.kb-title) { animation-duration: 700ms; animation-timing-function: var(--kb-ease-mask); }
-  @keyframes kb-vt-out { to { opacity: 0; transform: scale(0.9) translateY(-24px); } }
-  @keyframes kb-vt-in { from { clip-path: inset(100% 0 0 0); transform: translateY(80px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+  @keyframes kb-vt-out { to { opacity: 0; } }
+  @keyframes kb-vt-in { from { opacity: 0; } }
 
-  /* Theme switch: the new theme opens as a circle from the toggle (the O of the status glyph).
-     ThemeToggle sets --kb-vt-x/--kb-vt-y and the kb-vt-theme class for the length of the switch. */
-  html.kb-vt-theme * { view-transition-name: none !important; }
-  html.kb-vt-theme::view-transition-old(root) { animation: none; }
-  html.kb-vt-theme::view-transition-new(root) { animation: kb-theme-in 640ms var(--kb-ease-mask) both; }
-  @keyframes kb-theme-in {
-    from { clip-path: circle(0 at var(--kb-vt-x, 100%) var(--kb-vt-y, 0)); }
-    to { clip-path: circle(150vmax at var(--kb-vt-x, 100%) var(--kb-vt-y, 0)); }
-  }
+  /* Where scroll timelines are missing (see Base.astro). */
+  [data-reveal].kb-wait { opacity: 0; transform: translateY(40px); }
+  [data-reveal].kb-wait.kb-seen { opacity: 1; transform: none; transition: opacity 700ms var(--kb-ease-out), transform 800ms var(--kb-ease-out); }
 }
+@media print { [data-reveal].kb-wait { opacity: 1; transform: none; } }
 
-/* ---------- Static pieces of the motion vocabulary ---------- */
-/* Hairline that can draw itself: the element keeps its position, the line is a pseudo-element. */
-.kb-rule, .kb-draw-in { position: relative; }
-.kb-rule::before, .kb-draw-in::before {
-  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px;
-  background: var(--kb-rule); transform-origin: left center; pointer-events: none;
-}
-.kb-draw-in::before { background: var(--kb-rule-2); }
+/* Word-by-word titles: the words are inline blocks so each can move by itself. */
+.kb-wd, .kb-wd > span { display: inline-block; }
 
-/* The hero is a positioning context for its own layers. */
-.kb-hero { position: relative; isolation: isolate; }
-
-/* Word-by-word statement: each word sits in its own mask. */
-.kb-wd { display: inline-block; overflow: clip; padding-block: 0.06em 0.14em; margin-block: -0.06em -0.14em; vertical-align: top; }
-.kb-wd > span { display: inline-block; }
-
-/* Screens inside featured work and galleries drift inside a clipping frame. */
-.kb-frame { overflow: clip; }
-
-/* ---------- Reading progress on long case studies ---------- */
-/* A 2px jade line under the header that fills with the page's scroll. Without scroll timelines it stays hidden. */
-.kb-progress { position: fixed; z-index: 51; left: 0; right: 0; top: env(safe-area-inset-top); height: 2px; pointer-events: none; transform-origin: left center; transform: scaleX(0); background: var(--kb-jade); opacity: 0; }
+/* Reading progress on a project page: the same thin line as on the flight. */
+.kb-progress { position: fixed; z-index: 51; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none; transform-origin: left center; transform: scaleX(0); background: var(--kb-ink); opacity: 0; }
 @supports (animation-timeline: scroll()) {
   .kb-progress { opacity: 1; animation: kb-progress linear both; }
   .kb-progress:is(.kb-progress) { animation-timeline: scroll(root block); }
   @keyframes kb-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 }
 @media print { .kb-progress { display: none; } }
-
-/* ---------- Project screens: each screen unmasks in turn as the row arrives ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .kb-ix-shot { animation: kb-shot linear both; }
-    .kb-ix-shot:is(.kb-ix-shot) { animation-timeline: view(); animation-range: entry calc(var(--j, 0) * 8%) entry calc(55% + var(--j, 0) * 8%); }
-    @keyframes kb-shot { from { clip-path: inset(100% 0 0 0); opacity: 0.4; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
-  }
-  @media print { .kb-ix-shot { animation: none !important; } }
-}
-
-/* ---------- Fallback reveals where scroll timelines are missing (see Base.astro) ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  [data-reveal].kb-wait { opacity: 0; transform: translateY(40px); }
-  [data-reveal].kb-wait.kb-seen { opacity: 1; transform: none; transition: opacity 700ms var(--kb-ease-out), transform 800ms var(--kb-ease-spring); }
-}
-@media print { [data-reveal].kb-wait { opacity: 1; transform: none; } }

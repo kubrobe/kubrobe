@@ -216,6 +216,7 @@ export async function start() {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
     if (a && a.pathname === location.pathname && a.hash && go(a.hash)) { e.preventDefault(); history.replaceState(null, '', a.hash); }
   });
+  addEventListener('hashchange', () => go(location.hash));
   if (location.hash) requestAnimationFrame(() => go(location.hash));
 
   // ---- drag to spin ----
@@ -243,6 +244,8 @@ export async function start() {
     requestAnimationFrame(frame);
     const order: Land[] = cur > 12.9 ? ['kr', 'uz'] : ['uz', 'kr'];
     for (const land of order) {
+      // Korea is several megabytes: fetch it once the visitor has travelled as far as Tashkent.
+      while (land === 'kr' && Math.max(cur, timeAt(scrollY)) < 5) await new Promise((r) => setTimeout(r, 400));
       stage = land; from = progress.bytes; say();
       await world.loadLand(land, PLACES[land]);
       stale = true;

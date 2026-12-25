@@ -11,13 +11,13 @@ const d = entry.data;
 const { Content } = await render(entry);
 ---
 <Base title={d.title} description={d.description} type="article">
-  <PageHead number={d.number} label="Note" title={d.title} lede={d.description}>
-    <p class="kb-meta mt-6 flex flex-wrap gap-x-5 text-ink-2">
+  <PageHead place="city" title={d.title} lede={d.description} crumb={{ href: '/writing/', label: 'Writing' }}>
+    <p class="flex flex-wrap gap-x-5">
       <time datetime={isoDate(d.date)}>{isoDate(d.date)}</time>
       {d.updated && <span>Updated <time datetime={isoDate(d.updated)}>{isoDate(d.updated)}</time></span>}
       <span>{readingMinutes(entry.body)} min read</span>
       {d.placeholder && <span class="kb-ph-tag">Placeholder</span>}
     </p>
   </PageHead>
-  <div class="kb-wrap pb-20"><div class="kb-grid"><article class="kb-main kb-prose"><Content /></article></div></div>
+  <article class="kb-wrap kb-sec"><div class="kb-prose mx-auto"><Content /></div></article>
 </Base>

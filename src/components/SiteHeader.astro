@@ -21,6 +21,12 @@ const isActive = (href: string) => path.startsWith(href) || path === href.replac
 <style>
   .kb-header { position: sticky; top: 0; z-index: 50; padding-top: env(safe-area-inset-top); view-transition-name: kb-header; }
   .kb-bar { background: var(--kb-bar-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  /* Dark theme: the bar is clear over the picture at the top of a page and turns to glass once you scroll. */
+  @supports (animation-timeline: scroll()) {
+    html[data-theme='dark'] .kb-bar { animation: kb-bar-glass linear both; }
+    html[data-theme='dark'] .kb-bar:is(.kb-bar) { animation-timeline: scroll(root block); animation-range: 40px 45svh; }
+    @keyframes kb-bar-glass { from { background: transparent; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+  }
   .kb-header--over { color: #fff; pointer-events: none; }
   .kb-header--over a { pointer-events: auto; }
   .kb-header-in { display: flex; align-items: center; gap: 20px; height: var(--kb-bar-h); padding-inline: max(var(--kb-margin), env(safe-area-inset-left)) max(var(--kb-margin), env(safe-area-inset-right)); }
@@ -31,9 +37,9 @@ const isActive = (href: string) => path.startsWith(href) || path === href.replac
   .kb-km > :last-child { opacity: 0.75; }
   .kb-topnav { display: none; }
   .kb-topnav ul { display: flex; gap: 26px; }
-  .kb-topnav a { display: inline-flex; min-height: 44px; align-items: center; color: var(--kb-ink-2); text-decoration: none; font-size: 0.9375rem; transition: color 160ms; }
-  .kb-topnav a:is(:hover, [aria-current]) { color: var(--kb-ink); }
-  .kb-topnav a[aria-current] { font-weight: 560; }
+  .kb-topnav a { display: inline-flex; min-height: 44px; align-items: center; color: var(--kb-ink); text-decoration: none; font-size: 0.9375rem; transition: opacity 160ms; }
+  .kb-topnav a:not([aria-current]) { opacity: 0.78; }
+  .kb-topnav a:hover { opacity: 1; }
   @media (min-width: 60rem) { .kb-topnav { display: block; } }
   .kb-menu-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--kb-ink); color: var(--kb-surface); font-size: 0.9375rem; font-weight: 520; text-decoration: none; cursor: pointer; }
   .kb-header--over .kb-menu-btn { background: #fff; color: #0a0b0d; }

@@ -3,126 +3,94 @@ import type { GetStaticPaths } from 'astro';
 import { render } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import PageHead from '@/components/PageHead.astro';
-import StatusGlyph from '@/components/StatusGlyph.astro';
+import WorkCard from '@/components/WorkCard.astro';
 import Gallery from '@/components/Gallery.astro';
 import DeviceStage from '@/components/DeviceStage.astro';
 import Exhibit from '@/components/Exhibit.astro';
 import VideoPlayer from '@/components/VideoPlayer.astro';
 import PlayPhone from '@/components/PlayPhone.astro';
 import { apps } from '@/data/apps';
-import { Image } from 'astro:assets';
-import { getWork, workTypeLabel, code } from '@/lib/entries';
+import { getWork, workTypeLabel, statusLabel } from '@/lib/entries';
 
 export const getStaticPaths = (async () => (await getWork()).map((entry) => ({ params: { slug: entry.id }, props: { entry } }))) satisfies GetStaticPaths;
 const { entry } = Astro.props;
 const d = entry.data;
 const { Content, headings } = await render(entry);
 const work = await getWork();
-const at = work.findIndex((w) => w.id === entry.id);
-const neighbours = work.length > 1 ? { prev: work.length > 2 ? work[(at + work.length - 1) % work.length]! : undefined, next: work[(at + 1) % work.length]! } : undefined;
 const toc = headings.filter((h) => h.depth === 2);
+const next = work.length > 1 ? work[(work.findIndex((w) => w.id === entry.id) + 1) % work.length] : undefined;
+const stills = Object.keys(import.meta.glob('@/assets/stills/*.jpg'));
+const place = stills.some((k) => k.endsWith(`/${entry.id}.jpg`)) ? entry.id : 'tashkent';
 const spec = [
-  ['Entry', code(d.number)],
+  ['Status', statusLabel('work', d.status)],
   ['Type', workTypeLabel[d.type]],
   ['Year', String(d.year)],
+  ['Timeline', d.timeline],
+  ['Role', d.role],
+  ['Context', d.context],
+  ['Stack', d.stack.join(', ')],
 ].filter((r): r is [string, string] => Boolean(r[1]));
 ---
 <Base title={d.title} description={d.summary} type="article">
   <div class="kb-progress" aria-hidden="true"></div>
-  <PageHead number={d.number} label={workTypeLabel[d.type]} title={d.title} lede={d.summary} vtName={`kb-t-${d.number}`} crumb={{ href: '/work/', label: `Work · ${String(at + 1).padStart(2, '0')} / ${String(work.length).padStart(2, '0')}` }}>
+  <PageHead place={place} title={d.title} lede={d.summary} vtName={`kb-t-${d.number}`} crumb={{ href: '/work/', label: 'Work' }}>
     {d.placeholder && <span class="kb-ph-tag">Placeholder</span>}
+    {d.links.length > 0 && <p class="flex flex-wrap gap-3">{d.links.map((l) => <a class="kb-btn kb-btn--fill" href={l.href} rel="noopener">{l.label} <span aria-hidden="true">↗</span></a>)}</p>}
   </PageHead>
-  <section class="kb-wrap pb-8 lg:pb-10" aria-label="Project summary">
-    <div class="kb-grid"><div class="kb-main">
-      <dl class="kb-meta kb-sheet kb-panel grid gap-x-8 gap-y-2 sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto_1fr]" data-reveal>
-        <dt class="text-ink-3">Status</dt><dd><StatusGlyph kind="work" status={d.status} /></dd>
-        {d.timeline && <><dt class="text-ink-3">Timeline</dt><dd class="text-ink-2">{d.timeline}</dd></>}
-        {d.role && <><dt class="text-ink-3">Role</dt><dd class="text-ink-2 lg:col-span-3">{d.role}</dd></>}
-        {d.context && <><dt class="text-ink-3">Context</dt><dd class="text-ink-2 lg:col-span-3">{d.context}</dd></>}
-        {d.stack.length > 0 && <><dt class="text-ink-3">Stack</dt><dd class="text-ink-2 lg:col-span-3">{d.stack.join(' · ')}</dd></>}
-      </dl>
-    </div></div>
-  </section>
+
   {d.facts.length > 0 && (
-    <section class="kb-wrap pb-10 lg:pb-14" aria-label="At a glance">
-      <div class="kb-grid"><div class="kb-main">
-        <dl class="kb-facts grid grid-cols-2 gap-3 md:grid-cols-4">
-          {d.facts.map((f) => (
-            <div class="kb-fact kb-sheet grid content-start py-5" data-reveal>
-              <dt class="kb-meta order-2 mt-2 text-ink-2">{f.label}</dt>
-              <dd class="order-1 text-[clamp(1.5rem,1.2rem+1vw,2.125rem)] leading-none font-[560] tracking-[-0.03em]">{f.value}</dd>
-              {f.note && <dd class="kb-meta order-3 mt-1 text-ink-3">{f.note}</dd>}
-            </div>
-          ))}
-        </dl>
-      </div></div>
+    <section class="kb-wrap kb-sec" aria-label="At a glance">
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
+        {d.facts.map((f) => (
+          <div class="grid content-start gap-2" data-reveal>
+            <dt class="order-2 text-ink-2">{f.label}{f.note && <span class="block text-ink-3">{f.note}</span>}</dt>
+            <dd class="order-1 text-[clamp(1.75rem,1.2rem+2.4vw,3.5rem)] leading-none font-[560] tracking-[-0.045em]">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   )}
+
   {apps[entry.id] && (
-    <section class="kb-wrap pb-12 lg:pb-20" aria-labelledby="try-h">
-      <div class="kb-grid"><div class="kb-main">
-        <h2 id="try-h" class="kb-label mb-4">Try it</h2>
-        <div class="kb-sheet py-8"><PlayPhone app={entry.id} /></div>
-      </div></div>
+    <section class="kb-wrap kb-sec kb-split items-center" aria-labelledby="try-h">
+      <div class="grid gap-4">
+        <h2 id="try-h" class="kb-h2">Try it <span class="kb-em">on this phone</span></h2>
+      </div>
+      <PlayPhone app={entry.id} />
     </section>
   )}
   {d.gallery.length > 0 && (
-    <div class="kb-wrap pb-12 lg:pb-20">
-      <div class="kb-grid"><div class="kb-main">{d.presentation === 'devices' ? <DeviceStage id="screens" shots={d.gallery} source={d.gallerySource} /> : d.presentation === 'exhibit' ? <Exhibit id="screens" shots={d.gallery} source={d.gallerySource} /> : <Gallery id="screens" shots={d.gallery} source={d.gallerySource} />}</div></div>
+    <div class="kb-wrap kb-sec">
+      {d.presentation === 'devices' ? <DeviceStage id="screens" shots={d.gallery} source={d.gallerySource} /> : d.presentation === 'exhibit' ? <Exhibit id="screens" shots={d.gallery} source={d.gallerySource} /> : <Gallery id="screens" shots={d.gallery} source={d.gallerySource} />}
     </div>
   )}
   {d.video && <VideoPlayer video={d.video} />}
-  <div class="kb-wrap pb-20">
-    <div class="kb-grid">
-      <aside class="kb-rail kb-meta" aria-label="Spec sheet">
-        <dl class="grid grid-cols-[auto_1fr] gap-x-4 border-t border-rule pt-3 lg:grid-cols-1">
-          {spec.map(([k, v]) => <><dt class="text-ink-3">{k}</dt><dd class="mb-2 text-ink-2">{v}</dd></>)}
-          <dt class="text-ink-3">Status</dt><dd><StatusGlyph kind="work" status={d.status} /></dd>
-        </dl>
-        {d.links.length > 0 && <ul class="mt-2 grid">{d.links.map((l) => <li><a class="kb-link inline-flex min-h-11 items-center" href={l.href} rel="noopener">{l.label} ↗</a></li>)}</ul>}
-        {toc.length > 2 && (
-          <nav class="kb-toc mt-8 hidden lg:sticky lg:top-[calc(var(--kb-bar-h)+24px)] lg:block" aria-label="On this page">
-            <p class="kb-label mb-2">On this page</p>
-            <ol class="kb-toc-list grid border-l border-rule">
-              {toc.map((h, i) => <li><a href={`#${h.slug}`} class="kb-toc-link" data-toc><span class="text-ink-3">{String(i + 1).padStart(2, '0')}</span> {h.text}</a></li>)}
-            </ol>
-          </nav>
-        )}
-      </aside>
-      <article class="kb-main kb-prose mt-8 lg:mt-0">
-        {toc.length > 2 && (
-          <details class="kb-toc-m not-prose lg:hidden">
-            <summary class="kb-meta flex min-h-11 cursor-pointer list-none items-center justify-between border-y border-rule">On this page <span aria-hidden="true" class="kb-toc-m-i">+</span></summary>
-            <ol class="kb-toc-list grid pb-2">
-              {toc.map((h, i) => <li><a href={`#${h.slug}`} class="kb-toc-link kb-toc-link-m" data-toc><span class="text-ink-3">{String(i + 1).padStart(2, '0')}</span> {h.text}</a></li>)}
-            </ol>
-          </details>
-        )}
-        <Content />
-      </article>
-    </div>
+
+  <div class="kb-wrap kb-sec kb-case">
+    <aside class="kb-case-side" aria-label="Project details">
+      <dl class="kb-case-spec">{spec.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {toc.length > 2 && (
+        <nav class="kb-toc" aria-label="On this page">
+          <p class="kb-label mb-2">On this page</p>
+          <ol>{toc.map((h) => <li><a href={`#${h.slug}`} class="kb-toc-link" data-toc>{h.text}</a></li>)}</ol>
+        </nav>
+      )}
+    </aside>
+    <article class="kb-prose">
+      {toc.length > 2 && (
+        <details class="kb-toc-m not-prose">
+          <summary>On this page <span aria-hidden="true" class="kb-toc-m-i">+</span></summary>
+          <ol>{toc.map((h) => <li><a href={`#${h.slug}`} class="kb-toc-link" data-toc>{h.text}</a></li>)}</ol>
+        </details>
+      )}
+      <Content />
+    </article>
   </div>
-  {neighbours && (
-    <nav class="kb-wrap pb-16 pt-10 lg:pb-24" aria-label="More work">
-      <div class="kb-grid gap-y-6">
-        <p class="kb-rail kb-meta text-ink-2">More work</p>
-        <div class="kb-main grid gap-3 md:grid-cols-2 md:gap-[var(--kb-gutter)]">
-          {[['Previous', neighbours.prev, '←'], ['Next', neighbours.next, '→']].filter(([, w]) => w).map(([label, w, arrow]) => {
-            const e = w as typeof neighbours.next;
-            return (
-              <a href={`/work/${e.id}/`} class="kb-next kb-sheet group grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2 py-6 no-underline" rel={label === 'Next' ? 'next' : 'prev'}>
-                <span class="kb-meta col-span-2 flex justify-between text-ink-2"><span>{label as string} · {code(e.data.number)}</span><span class="kb-next-arrow" aria-hidden="true">{arrow as string}</span></span>
-                <span class="grid content-start gap-2">
-                  <span class="kb-next-title text-h3 font-medium leading-tight tracking-[-0.025em]" style={`view-transition-name:kb-t-${e.data.number};view-transition-class:kb-title`}>{e.data.title}</span>
-                  <span class="max-w-[44ch] text-ink-2">{e.data.summary}</span>
-                </span>
-                {e.data.gallery[0] && <span class="kb-next-shot" aria-hidden="true"><Image src={e.data.gallery[0].src} alt="" widths={[120, 240]} sizes="7rem" loading="lazy" decoding="async" /></span>}
-              </a>
-            );
-          })}
-        </div>
-        <a href="/work/" class="kb-draw kb-meta inline-flex min-h-11 items-center justify-self-start text-ink-2 hover:text-ink md:col-start-3">All work →</a>
-      </div>
+
+  {next && (
+    <nav class="kb-wrap kb-sec" aria-labelledby="next-h">
+      <h2 id="next-h" class="kb-h2 mb-8">Next project</h2>
+      <ul><WorkCard entry={next} as="h3" /></ul>
     </nav>
   )}
 </Base>
@@ -144,22 +112,22 @@ const spec = [
   }
 </script>
 <style>
-  .kb-toc-list, .kb-toc-list li { list-style: none; padding-left: 0; margin: 0; }
-  .kb-toc-list li::marker { content: none; }
-  .kb-toc-link { display: flex; gap: 10px; min-height: 28px; align-items: center; padding: 3px 0 3px 12px; margin-left: -1px; border-left: 1px solid transparent; color: var(--kb-ink-2); text-decoration: none; transition: color var(--kb-dur-micro) var(--kb-ease-out), border-color var(--kb-dur-micro) var(--kb-ease-out); }
-  .kb-toc-link-m { min-height: 44px; border-left: 0; padding-left: 0; }
-  @media (hover: hover) { .kb-toc-link:hover { color: var(--kb-ink); } }
-  .kb-toc-link[aria-current] { color: var(--kb-ink); border-left-color: var(--kb-ink); }
-  .kb-toc-link-m[aria-current] { border-left-color: transparent; }
+  .kb-case { display: grid; gap: 48px clamp(32px, 6vw, 112px); }
+  .kb-case-spec > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 12px; padding-block: 10px; }
+  .kb-case-spec dt { color: var(--kb-ink-2); }
+  .kb-toc { display: none; }
+  .kb-toc-link { display: flex; align-items: center; min-height: 32px; color: var(--kb-ink-2); text-decoration: none; transition: color var(--kb-dur-micro) var(--kb-ease-out); }
+  .kb-toc-link:is(:hover, [aria-current]) { color: var(--kb-ink); }
+  .kb-toc-link[aria-current] { font-weight: 540; }
+  .kb-toc-m ol { padding: 0 0 12px; list-style: none; }
+  .kb-toc-m .kb-toc-link { min-height: 44px; }
+  .kb-toc-m summary { display: flex; min-height: 52px; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; border-block: 1px solid var(--kb-rule); }
   .kb-toc-m[open] .kb-toc-m-i { transform: rotate(45deg); }
   .kb-toc-m-i { display: inline-block; transition: transform var(--kb-dur-micro) var(--kb-ease-out); }
-  .kb-next-title, .kb-next-arrow { transition: transform var(--kb-dur-ui) var(--kb-ease-out); }
-  @media (hover: hover) { .kb-next:hover .kb-next-title { transform: translateX(10px); } .kb-next:hover .kb-next-arrow { transform: translateX(6px); } }
-  .kb-next:focus-visible { outline-offset: -2px; }
-  .kb-next-shot { display: block; width: clamp(4.5rem, 3rem + 4vw, 7rem); aspect-ratio: 9 / 16; overflow: clip; border: 1px solid var(--kb-rule-2); border-radius: 14px; background: var(--kb-raised); transition: transform var(--kb-dur-ui) var(--kb-ease-out), border-color var(--kb-dur-ui) var(--kb-ease-out); }
-  .kb-next-shot :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; filter: grayscale(0.35) brightness(0.86); transition: filter var(--kb-dur-ui) var(--kb-ease-out); }
-  @media (hover: hover) { .kb-next:hover .kb-next-shot { transform: translateY(-4px); border-color: var(--kb-rule-2); } .kb-next:hover .kb-next-shot :global(img) { filter: none; } }
-  .kb-next:focus-visible .kb-next-shot :global(img) { filter: none; }
-  .kb-next:focus-visible .kb-next-title { transform: translateX(10px); }
-  @media (prefers-reduced-motion: reduce) { .kb-toc-link, .kb-toc-m-i, .kb-next-title, .kb-next-arrow, .kb-next-shot, .kb-next-shot :global(img) { transition: none; } }
+  @media (min-width: 60rem) {
+    .kb-case { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+    .kb-toc { display: block; position: sticky; top: calc(var(--kb-bar-h) + 24px); margin-top: 48px; }
+    .kb-toc-m { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .kb-toc-link, .kb-toc-m-i { transition: none; } }
 </style>

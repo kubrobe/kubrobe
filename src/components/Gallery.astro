@@ -2,7 +2,6 @@
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import Lightbox from '@/components/Lightbox.astro';
-import { pad } from '@/lib/entries';
 
 interface Shot { src: ImageMetadata; alt: string; caption?: string | undefined }
 interface Props { shots: Shot[]; source?: string | undefined; id: string }
@@ -15,8 +14,8 @@ const n = shots.length;
   with previous/next, arrow keys and swipe (see Lightbox.astro).
 -->
 <section class="kb-gallery-wrap" aria-labelledby={`${id}-h`}>
-  <div class="mb-3 flex items-baseline justify-between gap-4">
-    <h2 id={`${id}-h`} class="kb-label">Screens</h2>
+  <div class="mb-8 flex flex-wrap items-baseline justify-between gap-4">
+    <h2 id={`${id}-h`} class="kb-h2">Screens</h2>
     <p class="kb-meta text-ink-3">{n} screens · <span class="lg:hidden">swipe, then </span>tap to enlarge</p>
   </div>
   <ul class="kb-gallery" role="list" tabindex="0" aria-label="Screens, scroll sideways for more" data-gallery>
@@ -26,7 +25,7 @@ const n = shots.length;
           <button type="button" popovertarget={`${id}-p${i}`} class="kb-shot-btn kb-frame" aria-label={`Enlarge: ${g.caption ?? g.alt}`} data-reveal="clip">
             <Image src={g.src} alt={g.alt} widths={[240, 360, 480]} sizes="(min-width: 60rem) 14vw, 56vw" loading={i < 2 ? 'eager' : 'lazy'} class="block h-auto w-full" />
           </button>
-          {g.caption && <figcaption class="kb-meta mt-2 text-ink-2"><span class="text-ink-3">{pad(i + 1)}</span> {g.caption}</figcaption>}
+          {g.caption && <figcaption class="kb-meta mt-2 text-ink-2">{g.caption}</figcaption>}
         </figure>
       </li>
     ))}

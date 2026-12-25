@@ -5,7 +5,7 @@
  * Approved by the owner on 2026-11-23 (V3 master brief). Rules:
  *  - Only verified facts. Leave a field empty rather than guess; empty fields are hidden.
  *  - `age` is a plain number on purpose. Update it by hand: no birth date is stored.
- *  - Mark one word in `statement` with *asterisks* to set it in Instrument Serif italic.
+ *  - Mark one word in `statement` with *asterisks* to set it dimmer.
  *
  * Contact channels live in `src/data/site.ts`.
  */
@@ -37,7 +37,7 @@ export interface NowItem {
   context?: string;
   text: string;
   href?: string;
-  /** Status glyph shared with work entries. */
+  /** Status shared with work entries. */
   status?: 'in-progress' | 'complete' | 'planned';
 }
 

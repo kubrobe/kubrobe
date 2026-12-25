@@ -1,14 +1,10 @@
 ---
 import '@/styles/global.css';
 import Seo from '@/components/Seo.astro';
-import IndexBar from '@/components/IndexBar.astro';
-import MobileBar from '@/components/MobileBar.astro';
+import SiteHeader from '@/components/SiteHeader.astro';
 import Footer from '@/components/Footer.astro';
-import JumpMenu from '@/components/JumpMenu.astro';
+import Menu from '@/components/Menu.astro';
 import Cursor from '@/components/Cursor.astro';
-import Terminal from '@/components/Terminal.astro';
-import Game from '@/components/Game.astro';
-import Achievements from '@/components/Achievements.astro';
 import { getNav } from '@/lib/nav';
 import { showPlaceholders } from '@/data/profile';
 import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
@@ -19,12 +15,14 @@ interface Props {
   type?: 'website' | 'article' | undefined;
   /** Hide this page from search engines. The placeholder build is always hidden. */
   noindex?: boolean | undefined;
+  /** The home page: the header floats over the picture. */
+  flight?: boolean | undefined;
 }
-const { title, description, type, noindex = false } = Astro.props;
+const { title, description, type, noindex = false, flight = false } = Astro.props;
 const nav = await getNav();
 ---
 <!doctype html>
-<html lang="en" data-theme="dark" class:list={{ 'has-mobile-bar': nav.length > 0 }}>
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -32,10 +30,8 @@ const nav = await getNav();
     <meta name="color-scheme" content="dark light" />
     <script is:inline>
       try { var t = localStorage.getItem('kb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f1ec'); } catch (e) {}
-      /* The home-page entrance plays on a fresh arrival (direct, reload, external link), not when moving around inside the site. */
-      try { if (location.pathname === '/' && !(document.referrer && new URL(document.referrer).origin === location.origin)) document.documentElement.dataset.intro = ''; } catch (e) {}
-      /* The title sequence: once per visit, never for people who asked for less motion. */
-      try { if ('intro' in document.documentElement.dataset && !sessionStorage.getItem('kb-film') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.dataset.film = ''; sessionStorage.setItem('kb-film', '1'); } } catch (e) {}
+      /* The flight on the home page: only when this browser can draw it, and never for people who asked for less motion or less data. */
+      try { if (location.pathname === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData) && 'DecompressionStream' in window && document.createElement('canvas').getContext('webgl2')) document.documentElement.dataset.flight = ''; } catch (e) {}
     </script>
     <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -46,7 +42,7 @@ const nav = await getNav();
   </head>
   <body>
     <a href="#main" class="sr-only z-[60] bg-ink px-3 py-2 text-surface focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
-    <IndexBar nav={nav} />
+    <SiteHeader nav={nav} over={flight} />
     {showPlaceholders && (
       <aside aria-label="Preview notice" class="kb-wrap kb-meta border-b border-dashed border-ink-3 py-2 text-ink-2">
         Placeholder preview. Bracketed items are fixtures, not real content, and this build is not indexed.
@@ -56,11 +52,7 @@ const nav = await getNav();
       <slot />
     </main>
     <Footer />
-    <MobileBar nav={nav} />
-    <JumpMenu nav={nav} />
-    <Terminal />
-    <Game />
-    <Achievements />
+    <Menu nav={nav} />
     <Cursor />
     <script>
       // Browsers without scroll timelines (CSS in motion.css) still get the reveals, once, as blocks arrive.
@@ -77,8 +69,3 @@ const nav = await getNav();
     </script>
   </body>
 </html>
-<style is:global>
-  @media (max-width: 59.99rem) {
-    html.has-mobile-bar { --kb-mobile-bar-h: calc(57px + env(safe-area-inset-bottom)); }
-  }
-</style>

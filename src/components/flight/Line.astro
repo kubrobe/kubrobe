@@ -1,0 +1,9 @@
+---
+/** A caption that arrives word by word. The words stay plain text for screen readers. */
+interface Props { line: readonly [string, string?]; as?: 'h1' | 'h2'; id?: string }
+const { line, as: Tag = 'h2', id } = Astro.props;
+let n = 0;
+---
+<Tag id={id} class="fl-line">
+  {line.filter((p): p is string => Boolean(p)).map((part, i) => <span class={i ? 'fl-dim' : undefined}>{part.split(' ').map((w) => <><span class="fl-w" style={`--n:${n++}`}>{w}</span>{' '}</>)}</span>)}
+</Tag>

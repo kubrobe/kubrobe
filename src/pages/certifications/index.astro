@@ -1,28 +1,35 @@
 ---
 import Base from '@/layouts/Base.astro';
 import PageHead from '@/components/PageHead.astro';
-import EntryHead from '@/components/EntryHead.astro';
-import EntryRow from '@/components/EntryRow.astro';
 import Empty from '@/components/Empty.astro';
-import Glyph from '@/components/Glyph.astro';
-import GameCard from '@/components/GameCard.astro';
-import { getCertifications, pad } from '@/lib/entries';
+import ScoreCard from '@/components/ScoreCard.astro';
+import { getCertifications, statusLabel } from '@/lib/entries';
 const certs = await getCertifications();
+const scored = certs.filter((c) => c.data.result);
+const rest = certs.filter((c) => !c.data.result);
 ---
-<Base title="Certifications" description="Ledger of completed, in-progress and planned certifications." noindex={certs.length === 0}>
-  <PageHead marker="Archive" label="Credentials" title="Certifications">
-    <p class="kb-meta mt-6 text-ink-2">{certs.length ? `${pad(certs.length)} entries` : 'Nothing listed yet'} · <Glyph status="complete" /> completed · <Glyph status="in-progress" /> in progress · <Glyph status="planned" /> planned</p>
-  </PageHead>
-  <div class="kb-wrap pb-20"><div class="kb-grid"><div class="kb-main">
-    {certs.length ? (
-      <>
-        {certs.filter((c) => c.data.result).map((c) => <div class="pb-12"><GameCard cert={c} /></div>)}
-        <EntryHead cols={['ID', 'Title', 'Issuer', 'Year', 'Status']} />
-        <ol>{certs.map((c) => (
-          <EntryRow href={c.data.credentialUrl ?? '/certifications/'} number={c.data.number} title={c.data.title} kind="certifications"
-            status={c.data.status} type={c.data.issuer} year={c.data.date?.getUTCFullYear()} placeholder={c.data.placeholder} />
-        ))}</ol>
-      </>
-    ) : <Empty />}
-  </div></div></div>
+<Base title="Certifications" description="Certificates earned, in progress and planned." noindex={certs.length === 0}>
+  <PageHead place="ielts" title="Certifications" lede={scored.length ? 'Tap the card to turn it over.' : undefined} />
+  <div class="kb-wrap kb-sec grid gap-16">
+    {scored.map((c) => (
+      <section class="kb-split items-center" aria-label={c.data.title}>
+        <div class="grid gap-3">
+          <h2 class="kb-h2">{c.data.title}</h2>
+          <p class="text-lg text-ink-2">{[c.data.issuer, c.data.date?.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })].filter(Boolean).join(', ')}</p>
+        </div>
+        <ScoreCard cert={c} />
+      </section>
+    ))}
+    {rest.length > 0 && (
+      <ol>
+        {rest.map((c) => (
+          <li class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-t border-rule py-5">
+            <span class="kb-h3">{c.data.credentialUrl ? <a class="kb-draw" href={c.data.credentialUrl}>{c.data.title}</a> : c.data.title}{c.data.placeholder && <span class="kb-ph-tag ml-2 align-middle">Placeholder</span>}</span>
+            <span class="text-ink-2">{[c.data.issuer, c.data.date?.getUTCFullYear(), statusLabel('certifications', c.data.status)].filter(Boolean).join(', ')}</span>
+          </li>
+        ))}
+      </ol>
+    )}
+    {certs.length === 0 && <Empty />}
+  </div>
 </Base>

@@ -4,12 +4,6 @@ import { showPlaceholders } from '@/data/profile';
 export type Status = 'complete' | 'in-progress' | 'planned';
 export type Kind = 'work' | 'writing' | 'certifications';
 
-export const glyph: Record<Status, string> = {
-  complete: '●',
-  'in-progress': '◐',
-  planned: '○',
-};
-
 const labels: Record<Kind, Record<Status, string>> = {
   work: { complete: 'Shipped', 'in-progress': 'Ongoing', planned: 'Planned' },
   writing: { complete: 'Published', 'in-progress': 'Drafting', planned: 'Planned' },
@@ -25,9 +19,6 @@ export const workTypeLabel: Record<CollectionEntry<'work'>['data']['type'], stri
   site: 'Site',
   study: 'Study',
 };
-
-/** KB—101 style catalogue code. Em dash is part of the identity. */
-export const code = (n: number) => `KB—${String(n).padStart(3, '0')}`;
 
 const visible = <T extends { data: { draft: boolean; placeholder: boolean } }>(e: T) =>
   !e.data.draft && (showPlaceholders || !e.data.placeholder);
@@ -53,19 +44,7 @@ export async function getCounts() {
   return { work: work.length, writing: writing.length, certifications: certifications.length };
 }
 
-/** Most recent real date across entries, or undefined. Never the build time. */
-export async function getLastUpdated() {
-  const [writing, certs] = await Promise.all([getWriting(), getCertifications()]);
-  const dates = [
-    ...writing.flatMap((e) => [e.data.date, e.data.updated]),
-    ...certs.map((e) => e.data.date),
-  ].filter((d): d is Date => d instanceof Date);
-  if (!dates.length) return undefined;
-  return new Date(Math.max(...dates.map((d) => d.valueOf())));
-}
-
 export const readingMinutes = (body: string | undefined) =>
   Math.max(1, Math.round((body ?? '').trim().split(/\s+/).filter(Boolean).length / 225));
 
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
-export const pad = (n: number, w = 2) => String(n).padStart(w, '0');

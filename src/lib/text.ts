@@ -1,12 +1,11 @@
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 
-/** Escapes text, then sets the first *word* in Instrument Serif italic. */
+/** Escapes text, then sets the first *part* dimmer. */
 export const emphasize = (s: string) => esc(s).replace(/\*([^*]+)\*/, '<em class="kb-em">$1</em>');
 
 /**
- * Splits text into words, each inside its own clipping mask, for the hero statement reveal.
- * Keeps the serif-italic *word*. Plain spaces stay between the words, so screen readers read it normally.
+ * Splits text into words so a title can arrive one word at a time. Keeps the dimmer *part*. Plain spaces stay between the words, so screen readers read it normally.
  */
 export const revealWords = (s: string, start = 0) => {
   let n = start;

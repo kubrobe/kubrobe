@@ -1,15 +1,13 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist/wght.css';
 @import '@fontsource-variable/geist-mono/wght.css';
-@import '@fontsource/instrument-serif/latin-400.css';
-@import '@fontsource/instrument-serif/latin-400-italic.css';
 @import './motion.css';
 
 /* Theme is driven by [data-theme] on <html>. Dark is the default. */
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
 
 :root {
-  /* Cinematic catalogue (dark, default): near black, white type, one green accent, hairline rules. */
+  /* Dark, the default: near black and white type, with one green accent. The pictures bring the colour. */
   --kb-surface: #080808;
   --kb-raised: #141414;
   --kb-ink: #f2f2f0;      /* 17.9:1 */
@@ -23,7 +21,6 @@
   --kb-jade-dim: rgb(99 179 147 / 0.14);
   --kb-jade-line: rgb(99 179 147 / 0.55);
   --kb-bar-glass: rgb(8 8 8 / 0.86);
-  --kb-ghost: #141414;    /* huge catalogue numbers behind titles */
   --kb-grain: 0.05;
   color-scheme: dark;
 
@@ -42,7 +39,6 @@
   --kb-space-section: clamp(72px, 9vw, 144px);
   --kb-space-block: clamp(32px, 5vw, 72px);
   --kb-bar-h: 68px;
-  --kb-mobile-bar-h: 0px;
 }
 
 :root[data-theme='light'] {
@@ -58,7 +54,6 @@
   --kb-jade-dim: rgb(23 105 79 / 0.1);
   --kb-jade-line: rgb(23 105 79 / 0.5);
   --kb-bar-glass: rgb(243 241 236 / 0.9);
-  --kb-ghost: #e6e2da;
   --kb-grain: 0.03;
   color-scheme: light;
 }
@@ -81,7 +76,6 @@
 
   --font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
 
   /* Fluid scale between 375px and 1440px */
   --text-meta: 0.8125rem;
@@ -89,7 +83,6 @@
   --text-sm: 0.875rem;
   --text-body: 1.0625rem;
   --text-body--line-height: 1.6;
-  --text-micro: 0.6875rem;
   --text-lg: clamp(1.0625rem, 0.996rem + 0.282vw, 1.25rem);
   --text-lead: clamp(1.375rem, 1.067rem + 1.315vw, 2.25rem);
   --text-h3: clamp(1.5rem, 1.28rem + 0.939vw, 2.125rem);
@@ -115,7 +108,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    padding-bottom: var(--kb-mobile-bar-h);
   }
   ::selection {
     background: var(--kb-ink);
@@ -134,55 +126,23 @@
 }
 
 @layer components {
-  /* 12-column editorial grid. Columns 1–2 are the metadata rail. */
   .kb-wrap {
     padding-inline: max(var(--kb-margin), env(safe-area-inset-left)) max(var(--kb-margin), env(safe-area-inset-right));
     max-width: 1680px;
     margin-inline: auto;
   }
-  .kb-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: var(--kb-gutter);
-    row-gap: 12px;
-  }
-  .kb-grid > * { grid-column: 1 / -1; }
-  @media (min-width: 48rem) {
-    .kb-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  }
-  @media (min-width: 60rem) {
-    .kb-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-    .kb-grid > .kb-rail { grid-column: 1 / 3; }
-    .kb-grid > .kb-main { grid-column: 3 / 13; }
-  }
-  .kb-section { padding-block: var(--kb-space-section); }
+  /* A section of an inner page, and the split most of them use: heading left, content right. */
+  .kb-sec { padding-block: clamp(48px, 7vw, 112px); }
+  .kb-split { display: grid; gap: 24px clamp(32px, 6vw, 112px); }
+  @media (min-width: 60rem) { .kb-split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+  .kb-h2 { font-size: var(--text-h2); line-height: 1; font-weight: 560; letter-spacing: -0.045em; text-wrap: balance; }
+  .kb-h3 { font-size: var(--text-h3); line-height: 1.1; font-weight: 540; letter-spacing: -0.03em; }
 
-  /* Catalogue surfaces: no boxes, only a hairline on top, like a ledger entry. */
-  .kb-sheet { border-top: 1px solid var(--kb-rule-2); }
-  .kb-panel { padding-block: clamp(20px, 2.6vw, 36px); }
-  a.kb-sheet { transition: border-color var(--kb-dur-micro) var(--kb-ease-out); }
-  @media (hover: hover) { a.kb-sheet:hover { border-color: var(--kb-jade); } }
-  a.kb-sheet:focus-visible { border-color: var(--kb-jade); }
-
-  .kb-meta {
-    font-family: var(--font-mono);
-    font-size: var(--text-meta);
-    line-height: 1.6;
-    letter-spacing: 0.01em;
-    font-variant-numeric: tabular-nums;
-  }
-  .kb-label {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--kb-ink-2);
-  }
-  .kb-serif {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    letter-spacing: -0.01em;
-  }
+  /* Small text and small headings. */
+  .kb-meta { font-size: 0.9375rem; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  .kb-label { font-size: 0.9375rem; font-weight: 500; color: var(--kb-ink-2); }
+  /* The second half of a line, set dimmer. */
+  .kb-em { font-style: normal; color: var(--kb-mute); }
   /* Underline that draws from the left on hover and focus. */
   .kb-draw {
     background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
@@ -190,14 +150,6 @@
     text-decoration: none;
   }
   .kb-draw:hover, .kb-draw:focus-visible, .kb-draw[aria-current='page'] { background-size: 100% 1px; }
-  /* The single serif-italic word: the human voice inside the system. */
-  .kb-em {
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    font-size: 1.08em;
-  }
   .kb-link {
     text-decoration-line: underline;
     text-decoration-color: var(--kb-rule);
@@ -208,29 +160,19 @@
   .kb-link:hover { text-decoration-color: var(--kb-ink); }
 
   /* Visible marker for design-review fixtures. */
-  .kb-ph-tag {
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 1px dashed currentColor;
-    padding: 0 4px;
-    color: var(--kb-ink-2);
-    white-space: nowrap;
-  }
+  .kb-ph-tag { font-size: 0.8125rem; border: 1px dashed currentColor; border-radius: 999px; padding: 0 8px; color: var(--kb-ink-2); white-space: nowrap; }
 
   .kb-prose {
     max-width: 65ch;
     display: grid;
     gap: 1.1em;
   }
-  .kb-prose { counter-reset: kb-sec; }
-  .kb-prose :where(h2)::before { counter-increment: kb-sec; content: counter(kb-sec, decimal-leading-zero); display: block; font-family: var(--font-mono); font-size: var(--text-meta); font-weight: 400; letter-spacing: 0.02em; color: var(--kb-ink-3); margin-bottom: 0.4em; }
-  .kb-prose :where(h2) { font-size: var(--text-h3); font-weight: 550; letter-spacing: -0.02em; margin-top: 1.2em; line-height: 1.25; }
+  .kb-prose :where(h2) { font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem); font-weight: 550; letter-spacing: -0.035em; margin-top: 1.4em; line-height: 1.1; }
+  .kb-prose > :where(h2:first-child, details:first-child + h2) { margin-top: 0; }
   .kb-prose :where(h3) { font-size: var(--text-lg); font-weight: 550; margin-top: 0.8em; }
   .kb-prose :where(a) { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-color: var(--kb-ink-3); }
   .kb-prose :where(ul, ol) { padding-left: 1.2em; }
-  .kb-prose :where(ul) { list-style: square; }
+  .kb-prose :where(ul) { list-style: disc; }
   .kb-prose :where(ol) { list-style: decimal; }
   .kb-prose :where(code) { font-family: var(--font-mono); font-size: 0.88em; }
   .kb-prose :where(pre) { font-family: var(--font-mono); font-size: 0.85rem; background: var(--kb-raised); padding: 16px; overflow-x: auto; border: 1px solid var(--kb-rule); }
@@ -238,7 +180,7 @@
   .kb-prose :where(img) { max-width: 100%; height: auto; }
   .kb-prose :where(table) { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
   .kb-prose :where(th, td) { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--kb-rule); }
-  .kb-prose :where(th) { font-family: var(--font-mono); font-size: var(--text-micro); letter-spacing: 0.08em; text-transform: uppercase; color: var(--kb-ink-2); font-weight: 500; }
+  .kb-prose :where(th) { font-size: 0.9375rem; color: var(--kb-ink-2); font-weight: 500; }
   .kb-prose :where(td:first-child) { color: var(--kb-ink-2); width: 28%; padding-right: 20px; }
   /* A three-column table is a status ledger (Area, Status, Basis): keep the status on one line. */
   .kb-prose :where(td:nth-child(2):not(:last-child)) { white-space: nowrap; padding-right: 20px; color: var(--kb-ink); }
@@ -249,35 +191,31 @@
     .kb-prose :where(tr) { border-bottom: 1px solid var(--kb-rule); padding: 12px 0; }
     .kb-prose :where(td) { border: 0; padding: 0 !important; white-space: normal !important; }
     .kb-prose :where(td:first-child) { color: var(--kb-ink); font-weight: 550; margin-bottom: 4px; width: auto; }
-    .kb-prose :where(td:nth-child(2):not(:last-child)) { font-family: var(--font-mono); font-size: var(--text-meta); margin-bottom: 4px; }
-    .kb-prose :where(td:nth-child(2):not(:last-child))::before { content: 'Status · '; color: var(--kb-ink-3); }
+    .kb-prose :where(td:nth-child(2):not(:last-child)) { font-size: 0.9375rem; margin-bottom: 4px; }
+    .kb-prose :where(td:nth-child(2):not(:last-child))::before { content: 'Status: '; color: var(--kb-ink-3); }
     .kb-prose :where(td:last-child:not(:first-child):not(:nth-child(2))), .kb-prose :where(td:nth-child(2):last-child) { color: var(--kb-ink-2); }
   }
-  .kb-prose :where(.kb-diagram) { margin-block: 0.5em; border: 1px solid var(--kb-rule); background: var(--kb-raised); padding: 16px; color: var(--kb-ink); overflow-x: auto; }
+  .kb-prose :where(.kb-diagram) { margin-block: 0.5em; border: 1px solid var(--kb-rule); border-radius: 20px; background: var(--kb-raised); padding: 20px; color: var(--kb-ink); overflow-x: auto; }
   .kb-prose :where(.kb-diagram svg) { display: block; width: 100%; height: auto; }
   .kb-prose :where(.kb-diagram .d-tall) { display: none; max-width: 380px; margin-inline: auto; }
   @media (max-width: 39.99rem) {
     .kb-prose :where(.kb-diagram .d-wide) { display: none; }
     .kb-prose :where(.kb-diagram .d-tall) { display: block; }
   }
-  .kb-prose :where(.kb-diagram figcaption) { font-family: var(--font-mono); font-size: var(--text-meta); color: var(--kb-ink-2); margin-top: 10px; }
+  .kb-prose :where(.kb-diagram figcaption) { font-size: 0.9375rem; color: var(--kb-ink-2); margin-top: 10px; }
   .kb-prose :where(.kb-diagram:focus-visible) { outline: 2px solid var(--kb-jade); outline-offset: 4px; }
   .kb-gallery:focus-visible { outline: 2px solid var(--kb-jade); outline-offset: 4px; }
 
-  /* Shared button for small actions: square, mono, same easing everywhere. */
+  /* The one button shape: a pill. */
   .kb-btn {
-    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px;
-    border: 1px solid var(--kb-rule-2); color: var(--kb-ink); background: transparent; cursor: pointer;
-    font-family: var(--font-mono); font-size: var(--text-meta); letter-spacing: 0.02em;
-    transition: background-color var(--kb-dur-micro) var(--kb-ease-out), color var(--kb-dur-micro) var(--kb-ease-out), border-color var(--kb-dur-micro) var(--kb-ease-out);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 20px; border-radius: 999px;
+    border: 1px solid var(--kb-rule-2); color: inherit; background: transparent; cursor: pointer; font: inherit; font-size: 0.9375rem; font-weight: 520; line-height: 1; text-decoration: none;
+    transition: background-color var(--kb-dur-micro) var(--kb-ease-out), color var(--kb-dur-micro) var(--kb-ease-out), border-color var(--kb-dur-micro) var(--kb-ease-out), transform var(--kb-dur-micro) var(--kb-ease-out);
   }
-  /* Hover and focus light the border sage. */
-  @media (hover: hover) { .kb-btn:hover { border-color: var(--kb-jade); color: var(--kb-jade); } }
-  .kb-btn:focus-visible { border-color: var(--kb-jade); color: var(--kb-jade); outline-offset: 2px; }
-  .kb-btn { transition-property: background-color, color, border-color, transform; }
-  .kb-btn:active { transform: scale(0.97); transition-duration: var(--kb-dur-instant); }
-  .kb-btn--line { color: var(--kb-ink); }
-  .kb-btn--jade { border-color: var(--kb-jade-line); gap: 10px; }
+  @media (hover: hover) { .kb-btn:hover { border-color: currentColor; } }
+  .kb-btn:active { transform: scale(0.97); }
+  .kb-btn--fill { background: #fff; border-color: #fff; color: #0a0b0d; }
+  @media (hover: hover) { .kb-btn--fill:hover { background: #d8efe5; border-color: #d8efe5; } }
 
   /* Directional arrow: nudges one step the way it points when its link is hovered or focused. */
   .kb-arrow { display: inline-block; transition: transform var(--kb-dur-ui) var(--kb-ease-out); }
@@ -289,16 +227,10 @@
   :is(a, button):focus-visible > .kb-arrow[data-dir='ne'] { transform: translate(2px, -2px); }
   :is(a, button):focus-visible > .kb-arrow[data-dir='n'] { transform: translateY(-3px); }
   :is(a, button):focus-visible > .kb-arrow[data-dir='e'] { transform: translateX(4px); }
-  /* Theme switch: a short cross-fade of colours, added by ThemeToggle for about 360ms. */
-  @media (prefers-reduced-motion: no-preference) {
-    html.kb-theming, html.kb-theming *, html.kb-theming *::before, html.kb-theming *::after { transition: background-color 280ms var(--kb-ease-out), color 280ms var(--kb-ease-out), border-color 280ms var(--kb-ease-out), fill 280ms var(--kb-ease-out), stroke 280ms var(--kb-ease-out) !important; }
-    .kb-theme-toggle > svg { transition: transform 420ms var(--kb-ease-mask); }
-    html[data-theme='light'] .kb-theme-toggle > svg { transform: rotate(180deg); }
-  }
   @media (prefers-reduced-motion: reduce) { .kb-arrow { transition: none; } }
 
   /* Enlarged screen viewer (see Lightbox.astro). */
-  .kb-lightbox { margin: auto; max-width: min(94vw, 520px); max-height: 96dvh; overflow: auto; padding: 16px; border: 1px solid var(--kb-rule-2); background: var(--kb-surface); color: var(--kb-ink); }
+  .kb-lightbox { margin: auto; max-width: min(94vw, 520px); max-height: 96dvh; overflow: auto; padding: 16px; border: 1px solid var(--kb-rule-2); border-radius: 28px; background: var(--kb-surface); color: var(--kb-ink); }
   .kb-lightbox::backdrop { background: rgb(0 0 0 / 0.8); }
   @media (prefers-reduced-motion: no-preference) {
     .kb-lightbox { transition: opacity 240ms var(--kb-ease-out), transform 240ms var(--kb-ease-out), display 240ms allow-discrete, overlay 240ms allow-discrete; opacity: 0; transform: translateY(10px); }

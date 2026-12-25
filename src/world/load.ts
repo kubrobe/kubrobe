@@ -33,6 +33,34 @@ export async function image(name: string, { color = true, aniso = 4 } = {}): Pro
   return t;
 }
 
+/** Square pictures stacked in one tall file become the layers of one texture. `alpha` names a second, grey file for the fourth channel. */
+export async function pictureStack(name: string, layers: number, size: number, { color = true, alpha = '' } = {}): Promise<THREE.DataArrayTexture> {
+  const read = async (file_: string) => {
+    const res = await fetch(file(file_));
+    if (!res.ok) throw new Error(`${file_}: ${res.status}`);
+    const blob = await res.blob();
+    count(blob.size);
+    const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', resizeWidth: size, resizeHeight: size * layers, resizeQuality: 'medium' });
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size * layers;
+    const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(bmp, 0, 0);
+    bmp.close();
+    return new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer);
+  };
+  const data = await read(name);
+  if (alpha) { const a = await read(alpha); for (let i = 0; i < data.length; i += 4) data[i + 3] = a[i]!; }
+  const t = new THREE.DataArrayTexture(data, size, size, layers);
+  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
 async function unzip(name: string): Promise<ArrayBuffer> {
   const res = await fetch(file(name));
   if (!res.ok || !res.body) throw new Error(`${name}: ${res.status}`);
@@ -75,6 +103,12 @@ export async function footprints(id: string): Promise<Footprints> {
 
 /** Tree positions as x, z pairs in quarter metres from the town's centre, best placed first. */
 export const treeSpots = async (id: string) => new Int16Array(await unzip(`${id}.t.gz`));
+
+/** Parked cars and street lamps: x, z in quarter metres from the town's centre, then a heading in 1/256 turns. */
+export async function streetThings(id: string): Promise<{ cars: Int16Array; lamps: Int16Array }> {
+  const buf = await unzip(`${id}.p.gz`), [nc, nl] = new Uint32Array(buf, 0, 2) as unknown as [number, number];
+  return { cars: new Int16Array(buf, 8, nc * 3), lamps: new Int16Array(buf, 8 + nc * 6, nl * 3) };
+}
 
 /** Give the page a chance to breathe between heavy steps. */
 export const breathe = () => new Promise<void>((r) => setTimeout(r, 0));

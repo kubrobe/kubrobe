@@ -3,6 +3,7 @@ import type { Place } from '../world';
 import { HOTEL, SQUARE, TOWER, square, tower } from './tashkent';
 import { SUWON, suwon } from './suwon';
 import { LOTTE, NAMSAN, bridges, lotte, namsan } from './seoul';
+import { HOOD, hood } from './hood';
 import { DAM, WORKS, dam, isHall, works } from './bekobod';
 
 /** The paved base of the Tashkent campus, as in tashkent-campus.js. */
@@ -16,6 +17,8 @@ const onCampus = (x: number, z: number, m: number) => BASE.every(([ax, az], i) =
 /** The hand-made places, by country. Positions are metres in the local map (see atlas.ts). */
 export const PLACES: Record<Land, Place[]> = {
   uz: [
+    // the neighbourhood: nothing built by hand, the camera and the shadows just come here
+    { id: 'hood', at: HOOD, shade: 190, lift: 0.05, pad: { r: 55, blend: 60 }, build: hood, clear: (x, z, tree) => (tree ? Math.abs(x) > 34 || z < -36 || (z > 27 && Math.abs(x) > 17) || z > 80 : Math.abs(x) > 40 || z < -48 || z > 34) },
     { id: 'dam', at: DAM, shade: 700, build: dam, clear: (x, z) => Math.hypot(x, z) > 60 || x + DAM[0] > 500 },
     { id: 'works', at: WORKS, shade: 1300, build: works, clear: (x, z) => !isHall(x + WORKS[0], z + WORKS[1]) },
     { id: 'campus', at: [3219.5, -58747], lift: 0.12, shade: 185, pad: { r: 175, blend: 120 }, clear: (x, z, tree) => !onCampus(x, z, tree ? 4 : 9), build: async (c) => (await import('./tashkent-campus.js')).campus(c) },

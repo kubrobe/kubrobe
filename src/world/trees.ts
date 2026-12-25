@@ -1,77 +1,105 @@
-/** Street trees and woods: clumps of leaf cards, one shape repeated in many places. */
+/**
+ * Street trees and woods. Each tree is one upright picture that turns to the camera, chosen from
+ * eight sides and two heights of a modelled tree, and lit with that side's own surface directions.
+ */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Rect } from './atlas';
+import type { Rect, Land } from './atlas';
+import type { Assets } from './assets';
 
-let leaf: THREE.Texture | undefined;
-function leafCard() {
-  if (leaf) return leaf;
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d')!;
-  let s = 5;
-  const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  for (let i = 0; i < 1500; i++) {
-    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 112, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, l = 55 + rnd() * 75 + (128 - y) * 0.25;
-    g.save(); g.translate(x, y); g.rotate(rnd() * 6.283);
-    g.fillStyle = `rgb(${(l * 0.78) | 0},${l | 0},${(l * 0.46) | 0})`;
-    g.beginPath(); g.ellipse(0, 0, 5 + rnd() * 4, 2.4 + rnd() * 2, 0, 0, 6.283); g.fill(); g.restore();
-  }
-  leaf = new THREE.CanvasTexture(c);
-  leaf.colorSpace = THREE.SRGBColorSpace;
-  leaf.anisotropy = 4;
-  return leaf;
+/** Half the picture's width against the tree's height, per kind: oak, ash, poplar, pine. */
+const SPREAD = [0.564, 0.52, 0.52, 0.52];
+/** How often each kind grows, and how tall against the town's usual tree. */
+const MIX: Record<Land, [kind: number, share: number, tall: number][]> = {
+  uz: [[0, 0.34, 0.9], [1, 0.34, 1], [2, 0.3, 1.35], [3, 0.02, 0.8]],
+  kr: [[0, 0.3, 1], [1, 0.25, 1], [2, 0.08, 1.2], [3, 0.37, 1]],
+};
+
+function material(a: Assets, shadow: boolean) {
+  const m = shadow ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }) : new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  m.side = THREE.DoubleSide;
+  if (!shadow) m.alphaToCoverage = true;
+  m.customProgramCacheKey = () => `tree${shadow ? 's' : ''}`;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uTree: { value: a.trees }, uTreeN: { value: a.treeNormals } });
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', /* glsl */ `#include <common>
+attribute vec4 aTree; attribute vec3 aTint;
+varying vec2 vLeaf; varying vec3 vTint, vRight, vUp; varying float vDepthIn;`)
+      .replace('#include <project_vertex>', /* glsl */ `
+        vec3 foot = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        float tall = aTree.x, kind = aTree.y, turn = aTree.z, half_ = aTree.w * tall;
+        vec3 mid = foot + vec3(0.0, tall * 0.5, 0.0);
+        ${shadow ? 'vec3 to = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);' : 'vec3 to = normalize(cameraPosition - mid);'}
+        vec3 right = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-4, 0.0, 0.0));
+        vec3 upv = normalize(cross(to, right));
+        float side = mod(floor((atan(to.x, to.z) + turn) / 6.2831853 * 8.0 + 0.5), 8.0);
+        float high = step(0.38, asin(clamp(to.y, -1.0, 1.0)));
+        vec3 world = mid + right * position.x * 2.0 * half_ + upv * position.y * 2.0 * half_;
+        world += to * min(half_ * 0.5, 2.0); // stands a little proud, so it does not sink into slopes
+        vLeaf = vec2((side + position.x + 0.5) / 8.0, (kind * 2.0 + high + 0.5 - position.y) / 8.0);
+        vTint = aTint;
+        vRight = (viewMatrix * vec4(right, 0.0)).xyz; vUp = (viewMatrix * vec4(upv, 0.0)).xyz;
+        vDepthIn = position.y + 0.5;
+        vec4 mvPosition = viewMatrix * vec4(world, 1.0);
+        gl_Position = projectionMatrix * mvPosition;`)
+      .replace('#include <worldpos_vertex>', `
+        #if defined( USE_SHADOWMAP )
+          vec4 worldPosition = vec4(mid + right * position.x * half_ + vec3(0.0, position.y * tall * 0.6, 0.0) + to * half_, 1.0);
+        #endif`)
+      // the shadow lookup needs no surface normal offset on a flat card
+      .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace(/inverseTransformDirection\( transformedNormal, viewMatrix \)/g, 'vec3(0.0, 1.0, 0.0)'));
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uTree, uTreeN; varying vec2 vLeaf; varying vec3 vTint, vRight, vUp; varying float vDepthIn;')
+      .replace('#include <map_fragment>', /* glsl */ `
+        vec4 leaf = texture2D(uTree, vLeaf);
+        // distant mip levels thin the crown out, so firm it up again
+        vec2 tx = vLeaf * 2048.0; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx)))));
+        float alpha = leaf.a * (1.0 + lod * 0.22);
+        ${shadow ? 'if (alpha < 0.45) discard;' : 'alpha = clamp((alpha - 0.45) / max(fwidth(alpha), 1e-3) + 0.5, 0.0, 1.0); if (alpha < 0.05) discard; diffuseColor = vec4(leaf.rgb * vTint, alpha);'}`)
+      .replace('#include <normal_fragment_begin>', /* glsl */ `
+        vec3 tn = texture2D(uTreeN, vLeaf).rgb;
+        vec2 nxy = tn.xy * 2.0 - 1.0;
+        vec3 normal = normalize(vRight * nxy.x + vUp * nxy.y + normalize(cross(vRight, vUp)) * sqrt(max(0.05, 1.0 - dot(nxy, nxy))));
+        vec3 nonPerturbedNormal = normal;
+        diffuseColor.rgb *= (0.35 + 0.85 * tn.b) * mix(0.6, 1.0, smoothstep(0.0, 0.6, vDepthIn)); // shade inside the crown and near the ground`)
+      .replace('#include <alphatest_fragment>', '');
+  };
+  return m;
 }
 
-function clump(cards: number, big = 1) {
-  const parts: THREE.BufferGeometry[] = [];
-  const v = new THREE.Vector3(), q = new THREE.Quaternion(), z = new THREE.Vector3(0, 0, 1);
-  for (let i = 0; i < cards; i++) {
-    const y = 1 - (2 * (i + 0.5)) / cards, r = Math.sqrt(1 - y * y), a = i * 2.39996;
-    v.set(Math.cos(a) * r, y, Math.sin(a) * r);
-    const g = new THREE.PlaneGeometry(1.35 * big, 1.35 * big);
-    g.applyQuaternion(q.setFromUnitVectors(z, v.clone().add(new THREE.Vector3(Math.sin(i * 7.1), Math.cos(i * 3.7), Math.sin(i * 5.3)).multiplyScalar(0.7)).normalize()));
-    g.translate(v.x * 0.52, v.y * 0.5 + 0.98, v.z * 0.52);
-    const p = g.attributes.position!, n = g.attributes.normal!;
-    for (let k = 0; k < p.count; k++) { v.set(p.getX(k), p.getY(k) - 0.82, p.getZ(k)).normalize(); n.setXYZ(k, v.x, v.y, v.z); }
-    parts.push(g);
-  }
-  return mergeGeometries(parts)!;
-}
-
-export function plant(cards: number, spots: Int16Array, rect: Rect, count: number, height: (x: number, z: number) => number, size: [number, number], tint: string, skip: (x: number, z: number) => boolean) {
+export function plant(land: Land, assets: Assets, spots: Int16Array, rect: Rect, count: number, height: (x: number, z: number) => number, size: [number, number], tint: string, skip: (x: number, z: number) => boolean) {
   const n = Math.min(count, spots.length / 2), ox = (rect[0] + rect[1]) / 2, oz = (rect[2] + rect[3]) / 2;
-  const mat = new THREE.MeshStandardMaterial({ map: leafCard(), alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.9 });
-  // both faces of a card use the outward normal, so a crown shades like a crown
-  mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
-  // cut into tiles, so what is off screen is skipped and what is far away is drawn with fewer leaves
+  const mat = material(assets, false), depth = material(assets, true);
+  // cut into tiles, so what is off screen is skipped
   const S = 5, w = rect[1] - rect[0], d = rect[3] - rect[2], tiles: number[][] = Array.from({ length: S * S }, () => []);
   for (let i = 0; i < n; i++) {
     const x = spots[i * 2]! / 4, z = spots[i * 2 + 1]! / 4;
     if (!skip(x + ox, z + oz)) tiles[Math.min(S - 1, Math.max(0, ((x / w + 0.5) * S) | 0)) + S * Math.min(S - 1, Math.max(0, ((z / d + 0.5) * S) | 0))]!.push(i);
   }
-  const near = clump(cards), far = clump(5, 1.9), group = new THREE.Group(), pairs: { near: THREE.Mesh; far: THREE.Mesh; x: number; z: number; r: number }[] = [];
-  const m = new THREE.Matrix4(), c = new THREE.Color(), base = new THREE.Color(tint);
-  const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const group = new THREE.Group(), m = new THREE.Matrix4(), c = new THREE.Color(), base = new THREE.Color(tint), card = new THREE.PlaneGeometry(1, 1);
   for (const list of tiles) {
     if (!list.length) continue;
-    const mesh = new THREE.InstancedMesh(near, mat, list.length);
+    const g = card.clone(), info = new Float32Array(list.length * 4), tints = new Float32Array(list.length * 3);
+    const mesh = new THREE.InstancedMesh(g, mat, list.length);
     list.forEach((i, k) => {
-    const x = spots[i * 2]! / 4, z = spots[i * 2 + 1]! / 4;
-    const r = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, r2 = (r * 7.13) % 1, h = size[0] + (size[1] - size[0]) * r;
-    p.set(x, height(x + ox, z + oz) - 0.2, z); q.setFromAxisAngle(up, r2 * 6.283); s.set(h * (0.42 + 0.16 * r2), h * 0.56, h * (0.42 + 0.16 * r));
-    mesh.setMatrixAt(k, m.compose(p, q, s));
-    mesh.setColorAt(k, c.copy(base).offsetHSL((r2 - 0.5) * 0.05, (r - 0.5) * 0.12, (r2 - 0.5) * 0.12));
+      const x = spots[i * 2]! / 4, z = spots[i * 2 + 1]! / 4;
+      const r = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, r2 = (r * 7.13) % 1, r3 = (r * 131.7) % 1;
+      let sum = 0;
+      const [kind, , tall] = MIX[land].find((t) => (sum += t[1]) >= r3) ?? MIX[land][0]!;
+      const h = (size[0] + (size[1] - size[0]) * r) * tall;
+      mesh.setMatrixAt(k, m.makeTranslation(x, height(x + ox, z + oz) - 0.2, z));
+      info.set([h, kind, r2 * 6.283, SPREAD[kind]!], k * 4);
+      c.copy(base).offsetHSL((r2 - 0.5) * 0.07, (r - 0.5) * 0.14, (r2 - 0.5) * 0.14);
+      tints.set([c.r, c.g, c.b], k * 3);
     });
-    const thin = new THREE.InstancedMesh(far, mat, list.length);
-    thin.instanceMatrix = mesh.instanceMatrix; thin.instanceColor = mesh.instanceColor;
-    for (const o of [mesh, thin]) { o.position.set(ox, 0, oz); o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); group.add(o); }
-    const b = mesh.boundingSphere!;
-    pairs.push({ near: mesh, far: thin, x: b.center.x + ox, z: b.center.z + oz, r: b.radius });
+    g.setAttribute('aTree', new THREE.InstancedBufferAttribute(info, 4));
+    g.setAttribute('aTint', new THREE.InstancedBufferAttribute(tints, 3));
+    mesh.position.set(ox, 0, oz);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.customDepthMaterial = depth;
+    mesh.computeBoundingSphere();
+    mesh.boundingSphere!.radius += 20;
+    group.add(mesh);
   }
-  /** Swaps full crowns for thin ones beyond `reach` metres from the camera. */
-  const lod = (cam: THREE.Vector3, reach: number) => {
-    for (const p of pairs) { const close = Math.hypot(cam.x - p.x, cam.y, cam.z - p.z) - p.r < reach; p.near.visible = close; p.far.visible = !close; }
-  };
-  return { group, lod };
+  return group;
 }

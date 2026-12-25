@@ -1,6 +1,12 @@
 /** Air: the sky dome, the haze every surface fades into, and the shared noise texture. */
 import * as THREE from 'three';
-import type { Light } from './moods';
+import type { Light, SkyName } from './moods';
+
+/** The column of each photograph where its sun sits, from the left edge. */
+const SUN_AT: Record<SkyName, number> = { sunrise: 0.54, day: 0.5, sunset: 0.5, dusk: 0.5 };
+/** The photographs cover this band of the sky, in degrees. */
+const LOW = -4, HIGH = 62;
+export type Skies = Record<SkyName, THREE.Texture>;
 
 /** Haze replaces three's fog: it thickens smoothly and glows on the side of the sun. Call once, before any material compiles. */
 export function installHaze() {
@@ -50,34 +56,35 @@ export function noiseTexture(): THREE.DataTexture {
 export class Sky {
   mesh: THREE.Mesh;
   private u;
-  constructor(noise: THREE.Texture) {
+  constructor(noise: THREE.Texture, private skies: Skies) {
     this.u = {
       uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() },
       uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uGlowPower: { value: 1 }, uNight: { value: 0 }, uHigh: { value: 0 }, uDisc: { value: 1 },
       uTime: { value: 0 }, uNoise: { value: noise },
+      uA: { value: skies.day }, uB: { value: skies.day }, uOff: { value: new THREE.Vector2() }, uBlend: { value: 0 }, uGain: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */ `
 varying vec3 vD;
+uniform sampler2D uA, uB; uniform vec2 uOff; uniform float uBlend, uGain;
 uniform vec3 uTop, uHorizon, uGlow, uHaze, uSun, uSunColor; uniform float uGlowPower, uNight, uHigh, uDisc, uTime; uniform sampler2D uNoise;
 void main(){
   vec3 d = normalize(vD);
   float y = d.y, s = max(dot(d, uSun), 0.0);
   float up = pow(clamp(y, 0.0, 1.0), 0.52);
-  vec3 c = mix(uHorizon, uTop, smoothstep(0.0, 0.85, up));
-  c = mix(c, uHaze, exp(-max(y, 0.0) * 14.0) * 0.75);
+  vec3 grad = mix(uHorizon, uTop, smoothstep(0.0, 0.85, up));
+  // the photograph of a real sky, turned so its sun stands where ours does
+  float el = asin(clamp(y, -1.0, 1.0)) * 57.29578, az = atan(d.x, -d.z) - atan(uSun.x, -uSun.z);
+  float u = az / 6.2831853, v = clamp((${HIGH}.0 - el) / (${HIGH}.0 - ${LOW}.0), 0.002, 0.998);
+  // no seam where the picture wraps: keep its mip level steady
+  vec3 pa = textureLod(uA, vec2(fract(u + uOff.x), v), 0.0).rgb, pb = textureLod(uB, vec2(fract(u + uOff.y), v), 0.0).rgb;
+  vec3 photo = mix(pa, pb, uBlend) * uGain;
+  vec3 c = mix(photo, grad, max(smoothstep(40.0, ${HIGH}.0, el), 0.12));
+  c = mix(c, uHaze, exp(-max(y, 0.0) * 22.0) * 0.8);
   float low = exp(-abs(y) * 5.0);
-  c += uGlow * uGlowPower * (0.30 * pow(s, 6.0) * low + 0.16 * pow(s, 40.0) + 0.05 * s * low);
-  // thin high cloud, lit from the sun's side
-  if (y > 0.02 && uHigh < 0.9) {
-    vec2 p = d.xz / (y + 0.16) * 0.085 + uTime * 0.0004;
-    float n = texture2D(uNoise, p).r * 0.62 + texture2D(uNoise, p * vec2(2.3, 5.1)).g * 0.38;
-    float k = smoothstep(0.52, 0.78, n) * smoothstep(0.02, 0.22, y) * (1.0 - uHigh);
-    vec3 cloud = mix(uHorizon * 1.12 + uGlow * uGlowPower * 0.22 * pow(s, 3.0), vec3(1.0), 0.25 * (1.0 - uNight));
-    c = mix(c, cloud * (1.0 - 0.72 * uNight), k * 0.6);
-  }
+  c += uGlow * uGlowPower * (0.20 * pow(s, 6.0) * low + 0.12 * pow(s, 40.0) + 0.04 * s * low);
   // stars
   if (uNight > 0.3 && y > 0.0) {
     vec2 q = vec2(atan(d.z, d.x) * 6.0, y * 14.0);
@@ -99,6 +106,7 @@ void main(){
     const u = this.u;
     u.uTop.value.copy(l.top); u.uHorizon.value.copy(l.horizon); u.uGlow.value.copy(l.glow); u.uHaze.value.copy(l.haze);
     u.uSun.value.copy(l.sunDir); u.uSunColor.value.copy(l.sunColor); u.uGlowPower.value = l.glowPower; u.uNight.value = l.night;
+    u.uA.value = this.skies[l.skyA]; u.uB.value = this.skies[l.skyB]; u.uOff.value.set(SUN_AT[l.skyA], SUN_AT[l.skyB]); u.uBlend.value = l.skyMix; u.uGain.value = l.gain;
     u.uHigh.value = THREE.MathUtils.smoothstep(altitude, 14000, 90000); u.uTime.value = time; u.uDisc.value = disc ? 1 : 0;
   }
 }

@@ -27,7 +27,7 @@ export const LEVELS: Record<Land, Level[]> = {
   uz: [
     { id: 'uz_region', rect: km(-150, 150, -200, 148) },
     { id: 'uz_strip', rect: km(-33, 37, -83, 77) },
-    { id: 'bek', rect: km(-10.1, 3.3, 53.5, 66.7), details: [{ id: 'bek_d', rect: km(-7.2, 2.1, 55.2, 64.0) }] },
+    { id: 'bek', rect: km(-10.1, 3.3, 53.5, 66.7), details: [{ id: 'mah_d', rect: km(-10.0, -7.2, 57.2, 60.0) }, { id: 'bek_d', rect: km(-7.2, 2.1, 55.2, 64.0) }] },
     { id: 'tas', rect: km(-6.6, 8.3, -69.4, -54.1), details: [{ id: 'aut_d', rect: km(1.55, 5.0, -60.3, -57.25) }, { id: 'tas_d', rect: km(-3.45, 0.3, -67.1, -61.05) }] },
   ],
   kr: [
@@ -41,6 +41,7 @@ export const LEVELS: Record<Land, Level[]> = {
 /** Building lists: file, and the rectangle whose centre their coordinates are measured from. */
 export const TOWNS: Record<Land, { id: string; rect: Rect }[]> = {
   uz: [
+    { id: 'mah', rect: km(-10.0, -7.2, 57.2, 60.0) },
     { id: 'bek', rect: km(-7.2, 2.1, 55.2, 64.0) },
     { id: 'aut', rect: km(1.55, 5.0, -60.3, -57.25) },
     { id: 'tas', rect: km(-3.45, 0.3, -67.1, -61.05) },
@@ -52,5 +53,5 @@ export const TOWNS: Record<Land, { id: string; rect: Rect }[]> = {
 };
 
 /** Bump when the files in public/world change, so browsers fetch the new ones. */
-const VERSION = 1;
+const VERSION = 2;
 export const file = (name: string) => `/world/${name}?v=${VERSION}`;

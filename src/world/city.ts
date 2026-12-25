@@ -1,82 +1,145 @@
-/** Every other building in town, raised from its real footprint, with windows drawn by the shader. */
+/**
+ * Every other building in town, raised from its real footprint. Walls are dressed with facade
+ * pictures (windows, balconies, pipes, stains), houses get pitched roofs, and flat roofs get
+ * parapets and the clutter that stands on them.
+ */
 import * as THREE from 'three';
-import type { Land, Rect } from './atlas';
+import type { Land } from './atlas';
+import type { Rect } from './atlas';
 import type { Footprints } from './load';
+import type { Assets } from './assets';
 
-/** Wall, second wall and roof tints (sRGB) per kind: house, flats, offices, works, public. */
-const PALETTE: Record<Land, string[][]> = {
-  uz: [
-    ['#cfc4b0', '#b9a78e', '#d9d2c4', '#a8957c'], ['#cfc5b4', '#c2b39c', '#d8d2c6', '#b9b3a8'], ['#b9b7b2', '#cbc4b6', '#a39c92', '#d5d0c6'],
-    ['#a9a49b', '#8f8a82', '#b7ab98', '#7f8a92'], ['#d2c5ab', '#c7b592', '#dad4c8', '#bca98a'],
-  ],
-  kr: [
-    ['#b08a72', '#c7bfb3', '#9d7a66', '#d2ccc2'], ['#dcd8d0', '#cfcac2', '#e2dfd9', '#c4beb6'], ['#a9b0b6', '#c3c2be', '#8d959c', '#d0cdc6'],
-    ['#a3a7a8', '#8d9294', '#b8b6b0', '#9aa7ad'], ['#a8755c', '#c9c2b6', '#8f6a58', '#d6d1c8'],
-  ],
-};
-const ROOFS: Record<Land, string[]> = {
-  uz: ['#8d8880', '#9b8f80', '#7c4a3c', '#6f7f78', '#a59c8e', '#86705c'],
-  kr: ['#7f8583', '#6f7f72', '#8c8a84', '#787c80', '#93908a', '#667a6c'],
-};
+/** Width, height, bays and floor height of each facade picture, in metres. */
+const WALL = [[19.2, 18, 6, 3], [20.4, 18.6, 6, 3.1], [19.2, 21.6, 6, 3.6], [18, 18, 3, 6], [23.4, 17.4, 6, 2.9], [19.2, 18, 6, 3], [19.2, 22.8, 12, 3.8], [19.2, 21.6, 6, 3.6]] as const;
+/** Facades per kind of building: house, flats, offices, works, public. */
+const FACADE: Record<Land, number[][]> = { uz: [[1], [0], [7, 6], [3], [2]], kr: [[5], [4], [6, 7], [3], [2, 7]] };
+/** Washes of colour over the facades, so neighbours differ. */
+const TINTS = ['#ffffff', '#f1e6d4', '#e4d3bb', '#d9dde0', '#f6efe4', '#cfc4b4', '#ead9c6', '#dfe3da'];
+const PITCHED = [0, 0, 0, 1, 1, 2, 3], FLAT: Record<Land, number[]> = { uz: [4, 5, 5], kr: [4, 5, 2, 2] };
+/** Layer for roof-coloured things: 16 + roof picture. */
+const ROOF = 16;
 
-const linear = (list: string[]) => list.map((c) => new THREE.Color(c));
+type V = [number, number, number];
 
 export class City {
   group = new THREE.Group();
-  constructor(private land: Land, private shared: { uNight: { value: number }; uNoise: { value: THREE.Texture } }) {
-    this.mat = this.material();
-  }
   private mat: THREE.MeshStandardMaterial;
+  constructor(private land: Land, assets: Assets, shared: { uNight: { value: number }; uNoise: { value: THREE.Texture } }, private fine: boolean) {
+    this.mat = material(assets, shared);
+  }
 
   /** Adds one town. `keep` can leave buildings out; `split` cuts it into tiles so what is off screen is skipped. */
   add(fp: Footprints, rect: Rect, height: (x: number, z: number) => number, keep: (x: number, z: number, h: number) => boolean, split = 3) {
     const ox = (rect[0] + rect[1]) / 2, oz = (rect[2] + rect[3]) / 2, w = rect[1] - rect[0], d = rect[3] - rect[2];
-    const tiles = Array.from({ length: split * split }, () => ({ list: [] as [number, number][], v: 0, i: 0 }));
+    const tiles = Array.from({ length: split * split }, () => [] as [number, number][]);
     let at = 0;
     for (let b = 0; b < fp.count; b++) {
       const n = fp.n[b]!, p = at;
       at += n;
       const x = fp.xy[p * 2]! / 4, z = fp.xy[p * 2 + 1]! / 4;
-      if (!keep(x + ox, z + oz, fp.height[b]! / 10)) continue;
-      const t = tiles[Math.min(split - 1, ((x / w + 0.5) * split) | 0) + split * Math.min(split - 1, ((z / d + 0.5) * split) | 0)]!;
-      t.list.push([b, p]); t.v += n * 5; t.i += n * 6 + (n - 2) * 3;
+      if (keep(x + ox, z + oz, fp.height[b]! / 10)) tiles[Math.min(split - 1, ((x / w + 0.5) * split) | 0) + split * Math.min(split - 1, ((z / d + 0.5) * split) | 0)]!.push([b, p]);
     }
-    for (const t of tiles) {
-      if (!t.list.length) continue;
-      const pos = new Float32Array(t.v * 3), nor = new Int8Array(t.v * 4), uv = new Uint16Array(t.v * 2), kin = new Uint8Array(t.v * 4), idx = new Uint32Array(t.i);
-      let v = 0, i = 0;
-      const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, a: number, h: number, seed: number, kind: number, tall: number, roof: number) => {
-        pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
-        nor[v * 4] = nx * 127; nor[v * 4 + 1] = ny * 127; nor[v * 4 + 2] = nz * 127;
-        uv[v * 2] = a * 20; uv[v * 2 + 1] = h * 20;
-        kin[v * 4] = seed; kin[v * 4 + 1] = kind; kin[v * 4 + 2] = tall; kin[v * 4 + 3] = roof;
-        v++;
-      };
-      for (const [b, p] of t.list) {
-        const n = fp.n[b]!, h = fp.height[b]! / 10, kind = fp.kind[b]!, seed = (b * 73 + p * 31) & 255, tall = Math.min(255, h);
-        let lo = Infinity;
-        for (let k = 0; k < n; k++) lo = Math.min(lo, height(fp.xy[(p + k) * 2]! / 4 + ox, fp.xy[(p + k) * 2 + 1]! / 4 + oz));
-        const top = lo + h, X = (k: number) => fp.xy[(p + (k % n)) * 2]! / 4, Z = (k: number) => fp.xy[(p + (k % n)) * 2 + 1]! / 4;
-        for (let k = 0; k < n; k++) {
-          const x0 = X(k), z0 = Z(k), x1 = X(k + 1), z1 = Z(k + 1), l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (z1 - z0) / l, nz = -(x1 - x0) / l, s = v;
-          put(x0, lo - 1.5, z0, nx, 0, nz, 0, 0, seed, kind, tall, 0); put(x1, lo - 1.5, z1, nx, 0, nz, l, 0, seed, kind, tall, 0);
-          put(x1, top, z1, nx, 0, nz, l, h + 1.5, seed, kind, tall, 0); put(x0, top, z0, nx, 0, nz, 0, h + 1.5, seed, kind, tall, 0);
-          idx[i++] = s; idx[i++] = s + 2; idx[i++] = s + 1; idx[i++] = s; idx[i++] = s + 3; idx[i++] = s + 2;
-        }
+    for (const list of tiles) {
+      if (!list.length) continue;
+      const pos: number[] = [], nor: number[] = [], uv: number[] = [], info: number[] = [], idx: number[] = [];
+      let v = 0;
+      let seed = 0, layer = 0;
+      const put = (p: V, n: V, a: number, h: number) => { pos.push(...p); nor.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); uv.push(a, h); info.push(layer, seed); return v++; };
+      /** A flat face with its own normal; `q` runs anticlockwise seen from outside. */
+      const face = (q: V[], t: [number, number][]) => {
+        const [a, b, c] = q as [V, V, V];
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
+        const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz) || 1;
         const s = v;
-        for (let k = 0; k < n; k++) put(X(k), top, Z(k), 0, 1, 0, X(k) + 400, Z(k) + 400, seed, kind, tall, 255);
-        if (n === 4) { idx[i++] = s; idx[i++] = s + 2; idx[i++] = s + 1; idx[i++] = s; idx[i++] = s + 3; idx[i++] = s + 2; }
-        else {
-          const ring = Array.from({ length: n }, (_, k) => new THREE.Vector2(X(k), Z(k)));
-          for (const f of THREE.ShapeUtils.triangulateShape(ring, [])) { idx[i++] = s + f[0]!; idx[i++] = s + f[2]!; idx[i++] = s + f[1]!; }
+        q.forEach((p, i) => put(p, [nx / l, ny / l, nz / l], t[i]![0], t[i]![1]));
+        for (let i = 1; i < q.length - 1; i++) idx.push(s, s + i, s + i + 1);
+      };
+      /** A small box standing on a roof. */
+      const block = (cx: number, y: number, cz: number, ex: number, ez: number, h: number, ux: number, uz: number) => {
+        const c = (i: number, k: number, t: number): V => [cx + ux * ex * i - uz * ez * k, y + t, cz + uz * ex * i + ux * ez * k];
+        const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
+        for (let e = 0; e < 4; e++) { const [i0, k0] = ring[e]!, [i1, k1] = ring[(e + 1) % 4]!; face([c(i0, k0, 0), c(i0, k0, h), c(i1, k1, h), c(i1, k1, 0)], [[0, 0], [0, h], [2 * ex, h], [2 * ex, 0]]); }
+        face([c(-1, -1, h), c(-1, 1, h), c(1, 1, h), c(1, -1, h)], [[0, 0], [0, 2 * ez], [2 * ex, 2 * ez], [2 * ex, 0]]);
+      };
+      for (const [b, p] of list) {
+        const n = fp.n[b]!, h = fp.height[b]! / 10, kind = fp.kind[b]!;
+        seed = (b * 73 + p * 31) & 255;
+        const r1 = (seed * 0.618) % 1, r2 = (seed * 0.3819 + 0.2) % 1;
+        const P = Array.from({ length: n }, (_, k) => [fp.xy[(p + k) * 2]! / 4, fp.xy[(p + k) * 2 + 1]! / 4] as [number, number]);
+        // walls face outward only when the ring runs one way, so make sure it does
+        let area = 0;
+        for (let k = 0; k < n; k++) { const a = P[k]!, c = P[(k + 1) % n]!; area += a[0] * c[1] - c[0] * a[1]; }
+        if (area < 0) P.reverse();
+        area = Math.abs(area) / 2;
+        let lo = Infinity;
+        for (const [x, z] of P) lo = Math.min(lo, height(x + ox, z + oz));
+        const facades = FACADE[this.land][kind]!, wall = facades[(seed >> 3) % facades.length]!, [tw, , bays, floor] = WALL[wall]!;
+        const floors = Math.max(1, Math.round(h / floor)), top = lo + (kind === 3 ? h : floors * floor);
+        const pitched = h < 8.5 && area < 420 && (kind === 0 || (this.land === 'uz' && kind === 4)) && n <= 8;
+        const parapet = pitched ? 0 : 0.6;
+        layer = wall;
+        for (let k = 0; k < n; k++) {
+          const [x0, z0] = P[k]!, [x1, z1] = P[(k + 1) % n]!, l = Math.hypot(x1 - x0, z1 - z0);
+          if (l < 0.2) continue;
+          // whole windows on every wall
+          const a = (Math.max(1, Math.round(l / (tw / bays))) / bays) * tw, y0 = lo - 1.5, y1 = top + parapet;
+          layer = l < 2.4 ? ROOF + 5 : wall;
+          face([[x0, y0, z0], [x0, y1, z0], [x1, y1, z1], [x1, y0, z1]], [[0, -1.5], [0, y1 - lo], [a, y1 - lo], [a, -1.5]]);
+          if (parapet && this.fine) { layer = ROOF + 5; face([[x1, top, z1], [x1, y1, z1], [x0, y1, z0], [x0, top, z0]], [[0, 0], [0, parapet], [l, parapet], [l, 0]]); }
+        }
+        // the longest wall sets which way the roof runs
+        let ux = 1, uz = 0, best = 0;
+        for (let k = 0; k < n; k++) { const [x0, z0] = P[k]!, [x1, z1] = P[(k + 1) % n]!, l = Math.hypot(x1 - x0, z1 - z0); if (l > best) { best = l; ux = (x1 - x0) / l; uz = (z1 - z0) / l; } }
+        const along = (x: number, z: number) => x * ux + z * uz, across = (x: number, z: number) => z * ux - x * uz;
+        const flatUV = (x: number, z: number): [number, number] => [along(x, z), across(x, z)];
+        if (pitched) {
+          layer = ROOF + PITCHED[(seed >> 2) % PITCHED.length]!;
+          let a0 = Infinity, a1 = -Infinity, c0 = Infinity, c1 = -Infinity;
+          for (const [x, z] of P) { a0 = Math.min(a0, along(x, z)); a1 = Math.max(a1, along(x, z)); c0 = Math.min(c0, across(x, z)); c1 = Math.max(c1, across(x, z)); }
+          const O = 0.45, cm = (c0 + c1) / 2, half = (c1 - c0) / 2 + O, rise = Math.min(3.2, half * (0.42 + 0.22 * r2)), eave = top - 0.12;
+          const at3 = (a: number, c: number, y: number): V => [a * ux - c * uz, y, a * uz + c * ux];
+          const hip = r1 > 0.55 ? Math.min(half * 0.8, (a1 - a0) * 0.3) : 0, A0 = a0 - O, A1 = a1 + O;
+          face([at3(A0, cm - half, eave), at3(A0 + hip, cm, eave + rise), at3(A1 - hip, cm, eave + rise), at3(A1, cm - half, eave)], [[A0, 0], [A0 + hip, half], [A1 - hip, half], [A1, 0]]);
+          face([at3(A1, cm + half, eave), at3(A1 - hip, cm, eave + rise), at3(A0 + hip, cm, eave + rise), at3(A0, cm + half, eave)], [[A1, 0], [A1 - hip, half], [A0 + hip, half], [A0, 0]]);
+          if (hip) {
+            face([at3(A0, cm + half, eave), at3(A0 + hip, cm, eave + rise), at3(A0, cm - half, eave)], [[cm + half, 0], [cm, half], [cm - half, 0]]);
+            face([at3(A1, cm - half, eave), at3(A1 - hip, cm, eave + rise), at3(A1, cm + half, eave)], [[cm - half, 0], [cm, half], [cm + half, 0]]);
+          } else {
+            layer = ROOF + 5;
+            face([at3(a0, cm + half - O, top), at3(a0, cm, eave + rise), at3(a0, cm - half + O, top)], [[0, 0], [half, rise], [2 * half, 0]]);
+            face([at3(a1, cm - half + O, top), at3(a1, cm, eave + rise), at3(a1, cm + half - O, top)], [[0, 0], [half, rise], [2 * half, 0]]);
+          }
+          if (this.fine && r2 > 0.4) { layer = ROOF + 5; const c = at3((a0 + a1) / 2 + (r1 - 0.5) * (a1 - a0) * 0.5, cm + half * 0.3, 0); block(c[0], eave + rise * 0.3, c[2], 0.25, 0.25, rise * 0.9, ux, uz); }
+        } else {
+          const roof = FLAT[this.land]![(seed >> 2) % FLAT[this.land]!.length]!;
+          layer = ROOF + (kind === 3 ? 1 + (seed % 2) : roof);
+          const ring = P.map(([x, z]) => new THREE.Vector2(x, z));
+          const s = v;
+          for (const [x, z] of P) { const [a, c] = flatUV(x, z); put([x, top, z], [0, 1, 0], a, c); }
+          for (const f of THREE.ShapeUtils.triangulateShape(ring, [])) {
+            const [i, j, k] = f as [number, number, number], A = P[i]!, B = P[j]!, C = P[k]!;
+            // turn every triangle to face up
+            if ((B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) > 0) idx.push(s + i, s + j, s + k); else idx.push(s + i, s + k, s + j);
+          }
+          if (area > 90 && kind !== 3 && (this.fine || h > 14)) {
+            let cx = 0, cz = 0;
+            for (const [x, z] of P) { cx += x / n; cz += z / n; }
+            const many = Math.min(7, 1 + (area / 160) | 0);
+            layer = ROOF + 5;
+            if (h > 11) block(cx, top, cz, 2.2, 1.8, 2.7, ux, uz); // stair and lift house
+            for (let j = 0; j < many; j++) {
+              const q = P[(j * 2 + seed) % n]!, t = 0.3 + 0.45 * ((seed * (j + 3) * 0.137) % 1);
+              block(cx + (q[0] - cx) * t, top, cz + (q[1] - cz) * t, 0.45 + 0.5 * ((j * 0.37 + r1) % 1), 0.4, 0.55 + 0.5 * ((j * 0.61 + r2) % 1), ux, uz);
+            }
+          }
         }
       }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
-      g.setAttribute('aWall', new THREE.BufferAttribute(uv, 2));
-      g.setAttribute('aKind', new THREE.BufferAttribute(kin, 4));
-      g.setIndex(new THREE.BufferAttribute(idx.subarray(0, i), 1));
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(nor), 4, true));
+      g.setAttribute('aWall', new THREE.Float32BufferAttribute(uv, 2));
+      g.setAttribute('aInfo', new THREE.BufferAttribute(Uint8Array.from(info), 2));
+      g.setIndex(idx);
       const m = new THREE.Mesh(g, this.mat);
       m.position.set(ox, 0, oz);
       m.castShadow = m.receiveShadow = true;
@@ -84,59 +147,62 @@ export class City {
       this.group.add(m);
     }
   }
+}
 
-  private material() {
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 }), land = this.land, shared = this.shared;
-    m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, shared, { uWalls: { value: PALETTE[land].flatMap(linear) }, uRoofs: { value: linear(ROOFS[land]) } });
-      s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 aWall; attribute vec4 aKind; varying vec2 vWall; varying vec4 vKind; varying vec2 vAt;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall / 20.0; vKind = aKind; vAt = position.xz;');
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', /* glsl */ `#include <common>
-varying vec2 vWall, vAt; varying vec4 vKind;
-uniform vec3 uWalls[20], uRoofs[6]; uniform float uNight; uniform sampler2D uNoise;
+function material(a: Assets, shared: { uNight: { value: number }; uNoise: { value: THREE.Texture } }) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
+  m.customProgramCacheKey = () => 'city';
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, shared, {
+      uWalls: { value: a.walls }, uWallN: { value: a.wallNormals }, uRoofs: { value: a.roofs },
+      uTints: { value: TINTS.map((c) => new THREE.Color(c)) },
+      uSize: { value: WALL.map(([w, h, b, f]) => new THREE.Vector4(w, h, b, f)) },
+    });
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aWall; attribute vec2 aInfo; varying vec2 vWall, vInfo, vAt; varying vec3 vN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vInfo = aInfo; vAt = position.xz; vN = normal;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', /* glsl */ `#include <common>
+varying vec2 vWall, vInfo, vAt; varying vec3 vN;
+uniform mediump sampler2DArray uWalls, uWallN, uRoofs; uniform vec3 uTints[8]; uniform vec4 uSize[8]; uniform float uNight; uniform sampler2D uNoise;
 float hash(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float slab(float f, float a, float b, float w){ return mix(clamp((f - a) / w + 0.5, 0.0, 1.0) * clamp((b - f) / w + 0.5, 0.0, 1.0), b - a, smoothstep(0.45, 1.1, w)); }
-float gGlass; vec3 gLit;`)
-        .replace('#include <map_fragment>', /* glsl */ `
-        float seed = floor(vKind.x + 0.5), tall = vKind.z; int kind = int(vKind.y + 0.5);
-        float r1 = fract(seed * 0.618), r2 = fract(seed * 0.3819 + 0.2);
-        gGlass = 0.0; gLit = vec3(0.0);
+float gGlass, gShade; vec3 gLit; vec2 gBump;`)
+      .replace('#include <map_fragment>', /* glsl */ `
+        float layer = floor(vInfo.x + 0.5), seed = floor(vInfo.y + 0.5);
+        gGlass = 0.0; gShade = 1.0; gLit = vec3(0.0); gBump = vec2(0.0);
         vec3 col;
-        if (vKind.w > 127.0) {
-          col = uRoofs[int(r1 * 5.99)] * (0.8 + 0.35 * r2);
-          vec4 n = texture2D(uNoise, vAt / 23.0);
-          col *= 0.72 + 0.56 * n.g;
-          float cell = hash(vec3(floor(vAt / 3.2), seed)); // plant and patches on the big flat roofs
-          if (tall > 11.0) col *= 1.0 - 0.3 * step(0.86, cell) * (1.0 - smoothstep(0.2, 0.9, fwidth(vAt.x)));
+        if (layer > 15.5) {
+          col = texture(uRoofs, vec3(vWall / 4.0, layer - 16.0)).rgb;
+          col *= 0.75 + 0.5 * texture2D(uNoise, vAt / 29.0).g;
+          col *= mix(vec3(1.0), uTints[int(mod(seed, 8.0))], 0.7);
         } else {
-          col = uWalls[kind * 4 + int(r1 * 3.99)] * (0.86 + 0.24 * r2);
-          float fh = kind == 3 ? 5.2 : 3.1, cw = kind == 1 ? 3.3 : kind == 2 ? 1.9 : kind == 3 ? 6.0 : 3.0;
-          vec2 p = vec2(vWall.x / cw, (vWall.y - 1.5) / fh), w = max(fwidth(p), vec2(1e-4)), id = floor(p), f = fract(p);
-          vec4 b = kind == 1 ? vec4(0.16, 0.84, 0.30, 0.86) : kind == 2 ? vec4(0.06, 0.94, 0.16, 0.95) : kind == 3 ? vec4(0.12, 0.88, 0.60, 0.88) : vec4(0.24, 0.76, 0.32, 0.80);
-          float on = step(0.0, p.y) * (1.0 - smoothstep(tall / fh - 0.35, tall / fh - 0.25, p.y));
-          float win = slab(f.x, b.x, b.y, w.x) * slab(f.y, b.z, b.w, w.y) * on;
-          if (kind == 0 && tall < 7.0) win *= 0.55;
-          float h = hash(vec3(id, seed));
-          // floor bands and balcony shade give the flat wall some depth
-          if (kind == 1) col *= 1.0 - 0.22 * slab(f.y, 0.0, 0.12, w.y) - 0.1 * step(0.5, fract(id.x * 0.5));
-          if (kind == 3) col *= 0.9 + 0.1 * slab(fract(vWall.x / 0.8), 0.0, 0.5, fwidth(vWall.x / 0.8));
-          col *= 0.9 + 0.2 * texture2D(uNoise, vWall / 19.0).g;
-          col *= 0.62 + 0.38 * smoothstep(0.0, 9.0, vWall.y); // darker near the street
-          gGlass = win;
-          col = mix(col, vec3(0.030, 0.042, 0.052) * (0.7 + 0.8 * h), win * 0.93);
-          float busy = kind == 3 ? 0.3 : kind == 2 ? mix(0.12, 0.6, r2) : mix(0.1, 0.46, r2);
-          float far = smoothstep(0.5, 1.4, max(w.x, w.y));
+          int i = int(layer);
+          vec4 sz = uSize[i];
+          vec2 uv = vec2(vWall.x / sz.x, 1.0 - vWall.y / sz.y);
+          vec4 t = texture(uWalls, vec3(uv, layer));
+          vec3 nm = texture(uWallN, vec3(uv, layer)).rgb;
+          gBump = nm.xy * 2.0 - 1.0; gShade = nm.z;
+          gGlass = smoothstep(0.35, 0.65, t.a) * step(0.0, vWall.y);
+          col = t.rgb * mix(uTints[int(mod(seed * 3.0, 8.0))], vec3(1.0), max(gGlass, 0.25));
+          col *= 0.8 + 0.4 * texture2D(uNoise, vWall / 23.0 + seed * 0.013).g;
+          col *= mix(0.5, 1.0, smoothstep(-0.3, 3.5, vWall.y)); // grime and shade by the street
+          vec2 cell = floor(vec2(vWall.x / (sz.x / sz.z), vWall.y / sz.w));
+          float h = hash(vec3(cell, seed)), busy = mix(0.12, 0.5, fract(seed * 0.3819 + 0.2));
+          float far = smoothstep(0.6, 2.0, fwidth(vWall.x / (sz.x / sz.z)));
           float lit = mix(step(1.0 - busy, h), busy, far);
-          vec3 tone = mix(vec3(1.0, 0.58, 0.26), kind == 2 ? vec3(0.78, 0.88, 1.0) : vec3(1.0, 0.80, 0.55), fract(h * 7.0 + r1));
-          gLit = tone * lit * win * (0.45 + 0.9 * fract(h * 13.0));
+          gLit = mix(vec3(1.0, 0.55, 0.22), vec3(0.85, 0.9, 1.0), step(0.82, fract(h * 7.0))) * lit * gGlass * (0.4 + 0.9 * fract(h * 13.0));
         }
-        diffuseColor.rgb = col;`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.12, gGlass);')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gGlass * 0.35;')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gLit * uNight * uNight * vec3(1.12, 0.98, 0.8) * (0.9 + 1.6 * fract(vKind.x * 0.173));');
-    };
-    return m;
-  }
+        diffuseColor.rgb = col * gShade;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(layer > 16.5 && layer < 18.5 ? 0.45 : roughness, 0.08, gGlass);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gGlass * 0.55;')
+      .replace('#include <normal_fragment_maps>', /* glsl */ `
+        if (layer < 15.5) {
+          vec3 wn = normalize(vN);
+          vec3 tang = vec3(-wn.z, 0.0, wn.x);
+          vec3 bumped = normalize(tang * gBump.x + vec3(0.0, gBump.y, 0.0) + wn * sqrt(max(0.1, 1.0 - dot(gBump, gBump))));
+          normal = normalize((viewMatrix * vec4(bumped, 0.0)).xyz);
+        }`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gLit * uNight * uNight * (1.0 + 2.0 * fract(vInfo.y * 0.173));');
+  };
+  return m;
 }

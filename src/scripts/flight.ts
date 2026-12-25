@@ -7,9 +7,9 @@ import { toXZ, type Land } from '@/world/atlas';
 import { progress } from '@/world/load';
 import { pins } from '@/data/journey';
 
-const HOME = [69.2705, 40.2105] as const;
+const HOME = [69.1905, 40.2184] as const;
 /** Rough size of what each stage of loading fetches, for the bar only. */
-const STAGE = { globe: 3.3e6, uz: 7.2e6, kr: 6.6e6 };
+const STAGE = { globe: 4.5e6, uz: 8.2e6, kr: 6.7e6 };
 /** Until a country has arrived the camera waits above it. */
 const WAIT = { uz: 1.28, kr: 13.72 };
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));

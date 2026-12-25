@@ -2,7 +2,7 @@
 import type { Land } from './atlas';
 import { Path, type Key } from './rig';
 
-const BEKOBOD = { lon: 69.305233, lat: 40.193493 }, RIVER = { lon: 69.2705, lat: 40.2105 }, WORKS = { lon: 69.29, lat: 40.2375 };
+const BEKOBOD = { lon: 69.305233, lat: 40.193493 }, HOOD = { lon: 69.1905, lat: 40.2184 }, RIVER = { lon: 69.2705, lat: 40.2105 };
 const CAMPUS = { lon: 69.33905, lat: 41.27775 }, SQUARE = { lon: 69.2812, lat: 41.3112 }, TOWER = { lon: 69.2845, lat: 41.3455 };
 const SUWON = { lon: 127.0458, lat: 37.2825 }, NAMSAN = { lon: 126.9882, lat: 37.5512 }, HAN = { lon: 127.015, lat: 37.53 };
 
@@ -13,10 +13,10 @@ export const KEYS: Key[] = [
   { t: 1.35, ...RIVER, dist: 620_000, az: 180, el: 88, mood: 'space' },
   { t: 1.75, ...RIVER, dist: 70_000, az: 196, el: 74, mood: 'morning' },
   // Bekobod
-  { t: 2.2, ...RIVER, dist: 9_000, az: 236, el: 24, mood: 'sunrise' },
-  { t: 2.7, ...BEKOBOD, h: 10, dist: 640, az: 252, el: 13, ox: 0.3, mood: 'sunrise' },
-  { t: 3.7, ...BEKOBOD, h: 12, dist: 560, az: 274, el: 15, ox: 0.3, mood: 'sunrise' },
-  { t: 4.35, ...WORKS, h: 20, dist: 1_250, az: 205, el: 14, ox: 0.12, mood: 'sunrise' },
+  { t: 2.2, ...HOOD, dist: 6_500, az: 228, el: 27, mood: 'sunrise' },
+  { t: 2.7, ...HOOD, h: 4, dist: 230, az: 214, el: 19, ox: 0.3, mood: 'morning' },
+  { t: 3.7, ...HOOD, h: 3.5, dist: 66, az: 166, el: 8, ox: 0.3, mood: 'morning' },
+  { t: 4.3, ...BEKOBOD, h: 14, dist: 900, az: 244, el: 15, ox: 0.12, mood: 'sunrise' },
   { t: 4.8, lon: 69.3, lat: 40.45, dist: 24_000, az: 186, el: 24, mood: 'morning' },
   { t: 5.35, lon: 69.33, lat: 41.05, dist: 26_000, az: 184, el: 26, mood: 'day' },
   // the Tashkent campus

@@ -1,0 +1,228 @@
+---
+/**
+ * The home page: one flight from space to Seoul, moved by scrolling.
+ *
+ * Every stop is an ordinary section with ordinary text. When the browser can draw the world
+ * (`html[data-flight]`, set in Base.astro before the first paint) the sections only give the page
+ * its length and their words are pinned over the picture. Without WebGL or JavaScript, or for
+ * people who asked for less motion, each section shows a still of its place behind the same words.
+ */
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import Line from './Line.astro';
+import PlayPhone from '@/components/PlayPhone.astro';
+import ScoreCard from '@/components/ScoreCard.astro';
+import CopyEmail from '@/components/CopyEmail.astro';
+import { stops, pins } from '@/data/journey';
+import { profile, yearLabel } from '@/data/profile';
+import { contact, externalAttrs } from '@/data/site';
+interface Props { work: CollectionEntry<'work'>[]; certs: CollectionEntry<'certifications'>[] }
+const { work, certs } = Astro.props;
+const stills = import.meta.glob<{ default: ImageMetadata }>('/src/assets/stills/*.jpg', { eager: true });
+const still = (id: string) => stills[`/src/assets/stills/${id}.jpg`]?.default;
+const ielts = certs.find((c) => c.data.result);
+const project = (id: string) => work.find((w) => w.id === id);
+const edu = profile.education;
+const plain = profile.statement.replaceAll('*', '');
+const shown = stops.filter((s) => (s.id === 'ielts' ? ielts : ['skillswap', 'doran'].includes(s.id) ? project(s.id) : true));
+---
+<div class="fl" data-fl>
+  <div class="fl-sky" aria-hidden="true">
+    {still('start') && <Image src={still('start')!} alt="" class="fl-poster" widths={[800, 1280, 1920]} sizes="100vw" loading="eager" fetchpriority="high" quality={72} />}
+    <canvas data-fl-canvas></canvas>
+    <div class="fl-shade" data-fl-shade></div>
+  </div>
+  <div class="fl-pins" data-fl-pins>
+    {pins.map((p, i) => (
+      <button type="button" class="fl-pin" data-pin={p.id} aria-haspopup="dialog" hidden><span class="fl-pin-n" aria-hidden="true">{i + 1}</span><span class="fl-pin-l">{p.title}</span></button>
+    ))}
+  </div>
+  <div class="fl-card" role="dialog" aria-labelledby="fl-card-h" data-fl-card hidden>
+    <h2 id="fl-card-h" tabindex="-1"></h2><p data-fl-note></p>
+    <a href="/" class="fl-pill" data-fl-link hidden></a>
+    <button type="button" class="fl-x" data-fl-close><span aria-hidden="true">×</span><span class="sr-only">Close</span></button>
+  </div>
+
+  {shown.map((s, i) => {
+    const w = project(s.id);
+    const pic = still(s.id);
+    return (
+      <section id={s.id} class:list={['fl-stop', `fl-stop--${s.side}`]} data-t={s.t.join(' ')} style={`--screens:${s.screens}`} aria-labelledby={`${s.id}-h`}>
+        {pic && <Image src={pic} alt="" class="fl-still" widths={[800, 1280, 1920]} sizes="100vw" loading={i ? 'lazy' : 'eager'} quality={72} />}
+        <div class="fl-stage" data-fl-stage>
+          <div class="fl-words">
+            <Line line={s.line} as={i === 0 ? 'h1' : 'h2'} id={`${s.id}-h`} />
+            {s.id === 'start' && (
+              <>
+                <p class="fl-text fl-in">{plain}</p>
+                <a href="#bekobod" class="fl-pill fl-in" data-fl-go>Start the journey <span aria-hidden="true">↓</span></a>
+              </>
+            )}
+            {s.id === 'bekobod' && <p class="fl-text fl-in">{profile.intro}</p>}
+            {s.id === 'tashkent' && (
+              <dl class="fl-facts fl-in">
+                <div><dt>{edu.degree}</dt><dd>{edu.major}</dd></div>
+                {edu.year && <div><dt>Now</dt><dd>{yearLabel(edu.year)}</dd></div>}
+                <div><dt>Graduating</dt><dd>{edu.expectedGraduation}</dd></div>
+              </dl>
+            )}
+            {w && (
+              <>
+                <p class="fl-text fl-in">{w.data.summary}</p>
+                <p class="fl-in"><a href={`/work/${w.id}/`} class="fl-pill">Open the project <span aria-hidden="true">→</span></a></p>
+              </>
+            )}
+            {s.id === 'tools' && (
+              <ul class="fl-tools fl-in">
+                {profile.tools.map((t) => <li><span>{t.tools.join(', ')}</span><small>{t.where.map((x) => x.label).join(', ')}</small></li>)}
+              </ul>
+            )}
+            {s.id === 'ielts' && ielts && <p class="fl-text fl-in">{ielts.data.title}: {ielts.data.note}. Tap the card to turn it over.</p>}
+            {s.id === 'suwon' && <p class="fl-text fl-in"><span class="fl-soon">Coming up</span> My exchange at the main campus in South Korea.</p>}
+            {s.id === 'seoul' && (
+              <div class="fl-contact fl-in">
+                {contact.email && <CopyEmail email={contact.email} compact />}
+                <ul>
+                  {contact.channels.filter((c) => c.kind !== 'email').map((c) => (
+                    <li><a href={c.href} {...(c.external ? externalAttrs : {})} class="kb-draw">{c.kind === 'phone' ? c.handle : c.label}<span class="sr-only">{c.external ? ` (${c.handle}, opens in a new tab)` : ', call'}</span></a></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          {w && <div class="fl-prop fl-in" data-fl-prop><PlayPhone app={s.id} /></div>}
+          {s.id === 'ielts' && ielts && <div class="fl-prop fl-in" data-fl-prop><ScoreCard cert={ielts} /></div>}
+        </div>
+      </section>
+    );
+  })}
+
+  <div class="fl-line-b" aria-hidden="true"><i data-fl-bar></i></div>
+  <p class="fl-load" role="status" data-fl-load hidden><span data-fl-load-t></span><i aria-hidden="true"><b data-fl-load-b></b></i></p>
+</div>
+
+<style is:global>
+  .fl { --kb-ink: #fff; --kb-ink-2: rgb(255 255 255 / 0.82); --kb-ink-3: rgb(255 255 255 / 0.66); --kb-rule: rgb(255 255 255 / 0.16); --kb-rule-2: rgb(255 255 255 / 0.32); --kb-surface: #0a0b0d; --kb-raised: #16181b; --kb-jade: #7fd0b0; color-scheme: dark; position: relative; color: #fff; background: #000; margin-top: calc(-1 * var(--kb-bar-h) - env(safe-area-inset-top)); }
+  .fl-sky, .fl-pins, .fl-line-b, .fl-load { display: none; }
+
+  /* ---- words ---- */
+  .fl-line { font-size: clamp(2.75rem, 1.35rem + 5.6vw, 7rem); line-height: 0.96; font-weight: 560; letter-spacing: -0.045em; text-wrap: balance; }
+  .fl-line > span { display: block; }
+  .fl-dim { color: rgb(255 255 255 / 0.62); }
+  .fl-w { display: inline-block; }
+  .fl-words { display: grid; gap: clamp(16px, 2.2vh, 28px); justify-items: start; max-width: 100%; }
+  .fl-text, .fl-facts, .fl-tools, .fl-contact { text-shadow: 0 0 22px rgb(0 0 0 / 0.55); }
+  .fl-text { max-width: 40ch; font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.3125rem); line-height: 1.5; color: rgb(255 255 255 / 0.9); text-wrap: pretty; }
+  .fl-stop--center .fl-words { justify-items: center; text-align: center; margin-inline: auto; }
+  .fl-pill { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: #fff; color: #0a0b0d; font-weight: 520; font-size: 1rem; text-decoration: none; transition: background-color 200ms, transform 200ms var(--kb-ease-out); }
+  .fl-pill:hover { background: #d8efe5; }
+  .fl-pill:active { transform: scale(0.97); }
+  .fl :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .fl-facts { display: grid; gap: 14px; }
+  .fl-facts dt { font-size: 0.9375rem; color: rgb(255 255 255 / 0.7); }
+  .fl-facts dd { margin: 0; font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.75rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 500; }
+  .fl-tools { display: grid; gap: 12px; }
+  .fl-tools span { display: block; font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem); line-height: 1.25; font-weight: 500; letter-spacing: -0.02em; }
+  .fl-tools small { font-size: 0.9375rem; color: rgb(255 255 255 / 0.72); }
+  .fl-soon { display: inline-block; margin-right: 6px; padding: 2px 12px; border: 1px solid rgb(255 255 255 / 0.6); border-radius: 999px; font-size: 0.9375rem; }
+  .fl-contact { display: grid; gap: 10px; }
+  .fl-contact ul { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .fl-contact ul a { display: inline-flex; min-height: 44px; align-items: center; }
+  .fl .kb-btn { border-radius: 999px; }
+
+  /* ---- without the flight: a page of stills ---- */
+  .fl-stop { position: relative; isolation: isolate; }
+  .fl-still { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+  html:not([data-flight]) .fl-stop::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.2) 60%, rgb(0 0 0 / 0.35)); }
+  html:not([data-flight]) .fl-stage { min-height: 100svh; display: grid; align-content: end; gap: 40px; padding: 120px max(var(--kb-margin), env(safe-area-inset-left)) 72px; }
+  @media (min-width: 60rem) { html:not([data-flight]) .fl-stage { grid-auto-flow: column; justify-content: space-between; align-items: center; align-content: center; } }
+
+  /* ---- the flight ---- */
+  html[data-flight] {
+    .fl-sky { display: block; position: fixed; inset: 0; height: 100lvh; background: #000; }
+    .fl-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .fl-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms; }
+    .fl[data-live] .fl-sky canvas { opacity: 1; }
+    .fl-shade { position: absolute; inset: 0; opacity: 0; transition: opacity 600ms; }
+    .fl-shade::before, .fl-shade::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 600ms; }
+    .fl-shade[data-side] { opacity: 1; }
+    .fl-shade::before { background: linear-gradient(90deg, rgb(4 8 14 / 0.66), rgb(4 8 14 / 0.4) 30%, transparent 56%); }
+    .fl-shade::after { background: linear-gradient(270deg, rgb(4 8 14 / 0.66), rgb(4 8 14 / 0.4) 30%, transparent 56%); }
+    .fl-shade[data-side='left']::before, .fl-shade[data-side='right']::after { opacity: 1; }
+    .fl-shade[data-side='center'] { background: radial-gradient(80% 60% at 50% 50%, rgb(4 8 14 / 0.5), rgb(4 8 14 / 0.12) 70%); }
+    .fl-still { display: none; }
+    .fl-stop { height: calc(var(--screens) * 100svh); touch-action: pan-y; }
+    .fl[data-drag] { cursor: grabbing; user-select: none; }
+
+    .fl-stage { position: fixed; z-index: 2; inset: 0; height: 100svh; pointer-events: none; padding: calc(var(--kb-bar-h) + 12px + env(safe-area-inset-top)) max(var(--kb-margin), env(safe-area-inset-right)) calc(44px + env(safe-area-inset-bottom)) max(var(--kb-margin), env(safe-area-inset-left)); display: grid; align-items: center; }
+    .fl-stage[data-on] .fl-words > *, .fl-stage[data-on] .fl-prop { pointer-events: auto; }
+    .fl-stage[data-on] .fl-line { pointer-events: none; }
+    .fl-stop--left .fl-words { max-width: min(46%, 40rem); }
+    .fl-stop--right .fl-words { max-width: min(46%, 40rem); margin-left: auto; }
+    .fl-stop--center .fl-words { max-width: 72rem; }
+    .fl-stop#start .fl-words { align-self: start; margin-top: 7svh; }
+    .fl-stage:has(.fl-prop) { grid-template-columns: auto auto; justify-content: start; gap: clamp(28px, 4vw, 72px); }
+    .fl-stage:has(.fl-prop) .fl-words { max-width: min(30vw, 28rem); margin: 0; }
+    .fl-stage:has(.fl-prop) .fl-line { font-size: clamp(2.75rem, 1rem + 3.5vw, 5.25rem); }
+    .fl-stop--right .fl-stage:has(.fl-prop) { justify-content: end; }
+    .fl-stop--right .fl-stage .fl-prop { order: -1; }
+
+    /* every word comes out of a blur, one after the other; leaving is quicker */
+    .fl-w { opacity: 0; filter: blur(14px); transform: translateY(0.18em); transition: opacity 260ms, filter 260ms, transform 260ms; will-change: opacity, filter; }
+    .fl-in { opacity: 0; transform: translateY(18px); transition: opacity 240ms, transform 240ms; }
+    .fl-stage[data-on] .fl-w { opacity: 1; filter: none; transform: none; transition: opacity 700ms var(--kb-ease-out), filter 800ms var(--kb-ease-out), transform 900ms var(--kb-ease-out); transition-delay: calc(var(--n) * 90ms); }
+    .fl-stage[data-on] .fl-in { opacity: 1; transform: none; transition: opacity 700ms 320ms, transform 900ms 320ms var(--kb-ease-out); }
+    .fl-stage:not([data-on]) { visibility: hidden; transition: visibility 0s 300ms; }
+
+    .fl-line-b { display: block; position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; height: 2px; background: rgb(255 255 255 / 0.16); }
+    .fl-line-b i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
+
+    .fl-pins { display: block; position: fixed; z-index: 1; inset: 0; height: 100lvh; overflow: clip; pointer-events: none; }
+    .fl-pin { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; height: 44px; margin: -22px 0 0 -22px; padding: 0 10px 0 6px; pointer-events: auto; cursor: pointer; color: #fff; will-change: transform; }
+    .fl-pin[hidden] { display: none; }
+    .fl-pin-n { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #fff; background: rgb(8 12 18 / 0.42); font-size: 0.875rem; font-weight: 550; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 0 rgb(255 255 255 / 0.5); animation: fl-ping 2.6s ease-out infinite; transition: background-color 200ms, color 200ms; }
+    .fl-pin-l { font-size: 0.9375rem; font-weight: 500; white-space: nowrap; text-shadow: 0 1px 8px rgb(0 0 0 / 0.75), 0 0 2px rgb(0 0 0 / 0.6); }
+    .fl-pin:hover .fl-pin-n, .fl-pin:focus-visible .fl-pin-n, .fl-pin[aria-expanded='true'] .fl-pin-n { background: #fff; color: #0a0b0d; }
+    @keyframes fl-ping { 0% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.45); } 70%, 100% { box-shadow: 0 0 0 16px rgb(255 255 255 / 0); } }
+
+    .fl-load { position: fixed; z-index: 3; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); translate: -50% 0; display: grid; gap: 8px; justify-items: center; font-size: 0.9375rem; text-shadow: 0 1px 6px rgb(0 0 0 / 0.8); }
+    .fl-load[hidden] { display: none; }
+    .fl-load i { display: block; width: 160px; height: 2px; background: rgb(255 255 255 / 0.25); }
+    .fl-load b { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform 300ms; }
+
+    @media (max-width: 59.99rem) {
+      .fl-stage { align-items: end; }
+      .fl-stage .fl-words, .fl-stage:has(.fl-prop) .fl-words { max-width: 34rem; }
+      .fl-stop--right .fl-words { margin-left: 0; }
+      .fl-stage:has(.fl-prop) { grid-template-columns: minmax(0, 1fr); }
+      .fl-stop--center:not(#start) .fl-stage { align-items: center; }
+      .fl-stop#start .fl-words { margin-top: 5svh; }
+      .fl-shade::before, .fl-shade::after { background: linear-gradient(0deg, rgb(4 8 14 / 0.82), rgb(4 8 14 / 0.5) 38%, transparent 66%); }
+      /* the words first, then the phone or the card, each with the whole screen */
+      .fl-stage:has(.fl-prop) > * { grid-area: 1 / 1; }
+      .fl-stage .fl-prop { justify-self: center; align-self: center; }
+      .fl-stage[data-part='words'] .fl-prop, .fl-stage[data-part='prop'] .fl-words { visibility: hidden; opacity: 0; transition: opacity 240ms, visibility 0s 240ms; }
+      .fl-pin-l { display: none; }
+    }
+  }
+  .fl-card { position: fixed; z-index: 4; left: 0; top: 0; width: min(20rem, calc(100vw - 32px)); padding: 18px 20px 20px; border-radius: 16px; background: rgb(10 11 13 / 0.94); border: 1px solid rgb(255 255 255 / 0.18); display: grid; gap: 8px; justify-items: start; }
+  .fl-card[hidden] { display: none; }
+  .fl-card h2 { padding-right: 36px; font-size: 1.25rem; line-height: 1.2; font-weight: 560; letter-spacing: -0.02em; outline: none; }
+  .fl-card p { color: rgb(255 255 255 / 0.85); font-size: 1rem; line-height: 1.5; }
+  .fl-card .fl-pill { min-height: 44px; margin-top: 6px; padding: 0 18px; }
+  .fl-x { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  @media (max-width: 59.99rem) { .fl-card { left: 16px !important; right: 16px; top: auto !important; bottom: calc(20px + env(safe-area-inset-bottom)); width: auto; } }
+  @media (prefers-reduced-motion: no-preference) { .fl-card:not([hidden]) { animation: fl-card 320ms var(--kb-ease-out); } @keyframes fl-card { from { opacity: 0; transform: translateY(10px); } } }
+
+  /* phones and the score card inside the flight */
+  .fl .kb-play { --pw: min(17rem, 27svh); }
+  .fl .kb-play-phone { border-color: rgb(255 255 255 / 0.28); }
+  .fl .kb-play :is(.kb-play-modes, .kb-play-chips) button { border-radius: 999px; min-height: 40px; font-family: var(--font-sans); }
+  .fl .kb-play-hint { color: rgb(255 255 255 / 0.8); font-family: var(--font-sans); }
+  @media (max-width: 59.99rem) { .fl .kb-play { --pw: min(17rem, 31svh, 74vw); } }
+  @media print { html[data-flight] :is(.fl-sky, .fl-pins, .fl-line-b) { display: none; } }
+</style>
+
+<script>
+  if ('flight' in document.documentElement.dataset) void import('@/scripts/flight').then((m) => m.start());
+</script>

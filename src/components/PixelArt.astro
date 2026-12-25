@@ -1,7 +1,0 @@
----
-/** A tiny picture from rows of '#' (filled) and '.' (empty), drawn as crisp squares in the text colour. */
-interface Props { art: readonly string[]; class?: string }
-const { art, class: cls } = Astro.props;
-const d = art.flatMap((row, y) => [...row].flatMap((c, x) => (c === '#' ? [`M${x} ${y}h1v1h-1z`] : []))).join('');
----
-<svg class={cls} viewBox={`0 0 ${art[0]!.length} ${art.length}`} shape-rendering="crispEdges" aria-hidden="true"><path d={d} fill="currentColor" /></svg>

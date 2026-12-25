@@ -1,18 +1,17 @@
 ---
 /**
  * A phone the visitor can use. Tap the glowing spots, swipe, or pick a screen underneath.
- * With `tour`, scrolling walks through a few screens until the visitor touches the phone.
  * Without JavaScript the first screen is shown and the controls stay hidden.
  */
 import { Image } from 'astro:assets';
 import { apps } from '@/data/apps';
-interface Props { app: string; tour?: boolean }
-const { app, tour = false } = Astro.props;
+interface Props { app: string }
+const { app } = Astro.props;
 const a = apps[app];
 const first = a?.modes[0]?.screens[0]?.id;
 ---
 {a && (
-  <div class="kb-play" data-play data-tour={tour ? a.tour.join(' ') : undefined} style={`--ratio:${a.ratio}`} role="group" aria-label={`${a.name} screens you can tap through`}>
+  <div class="kb-play" data-play style={`--ratio:${a.ratio}`} role="group" aria-label={`${a.name} screens you can tap through`}>
     {a.modes.length > 1 && (
       <div class="kb-play-modes kb-meta" data-controls>
         {a.modes.map((m, i) => <button type="button" data-mode={m.id} data-first={m.screens[0]!.id} aria-pressed={i === 0 ? 'true' : 'false'}>{m.label}</button>)}
@@ -74,7 +73,7 @@ const first = a?.modes[0]?.screens[0]?.id;
     const screens = [...root.querySelectorAll<HTMLElement>('[data-screen]')];
     const say = root.querySelector<HTMLElement>('[data-say]')!;
     const glass = root.querySelector<HTMLElement>('[data-glass]')!;
-    let held = false, hintTimer = 0;
+    let hintTimer = 0;
     const current = () => screens.find((s) => 'on' in s.dataset)!;
     const show = (id: string) => {
       const next = screens.find((s) => s.dataset['screen'] === id);
@@ -86,7 +85,7 @@ const first = a?.modes[0]?.screens[0]?.id;
       root.querySelectorAll<HTMLElement>('[data-chips]').forEach((c) => { c.hidden = c.dataset['chips'] !== mode; });
       root.querySelectorAll<HTMLButtonElement>('[data-chips] [data-to]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset['to'] === id)));
     };
-    const pick = (id: string) => { held = true; show(id); say.textContent = current().dataset['label'] ?? ''; };
+    const pick = (id: string) => { show(id); say.textContent = current().dataset['label'] ?? ''; };
     root.addEventListener('click', (e) => {
       const t = e.target as Element;
       const to = t.closest<HTMLElement>('[data-to]');
@@ -94,13 +93,11 @@ const first = a?.modes[0]?.screens[0]?.id;
       if (to) {
         const fromSpot = to.classList.contains('kb-play-spot') && document.activeElement === to;
         pick(to.dataset['to']!);
-        if (to.classList.contains('kb-play-spot')) dispatchEvent(new CustomEvent('kb:find', { detail: 'phone' }));
         // Keep a keyboard user inside the phone after the screen they were on is gone.
         if (fromSpot) current().querySelector<HTMLElement>('.kb-play-spot')?.focus({ preventScroll: true });
       } else if (mode) pick(mode.dataset['first']!);
       else if (t.closest('[data-glass]')) {
         // A tap that missed: light up what can be tapped.
-        held = true;
         glass.dataset['hint'] = '';
         clearTimeout(hintTimer);
         hintTimer = window.setTimeout(() => delete glass.dataset['hint'], 700);
@@ -118,22 +115,5 @@ const first = a?.modes[0]?.screens[0]?.id;
       x0 = null;
     }, { passive: true });
     root.dataset['ready'] = '';
-
-    // Scrolling gives a short tour until the visitor takes over.
-    const tour = root.dataset['tour']?.split(' ');
-    const plate = root.closest<HTMLElement>('.kb-plate');
-    if (tour && plate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      let queued = false;
-      const update = () => {
-        queued = false;
-        if (held) return;
-        const r = plate.getBoundingClientRect();
-        const pinned = r.height > innerHeight * 1.6;
-        const p = pinned ? -r.top / (r.height - innerHeight) : (innerHeight - r.top) / (innerHeight + r.height);
-        show(tour[Math.min(tour.length - 1, Math.max(0, Math.floor(p * tour.length)))]!);
-      };
-      addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
-      update();
-    }
   });
 </script>

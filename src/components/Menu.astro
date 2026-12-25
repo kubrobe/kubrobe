@@ -1,0 +1,74 @@
+---
+/**
+ * Everything on the site in one place: the stops of the journey, the pages and the ways to get in touch.
+ * A native modal dialog. Without JavaScript the Menu button leads to the same links in the footer.
+ */
+import type { NavItem } from '@/lib/nav';
+import { stops } from '@/data/journey';
+import { contact, externalAttrs } from '@/data/site';
+interface Props { nav: NavItem[] }
+const { nav } = Astro.props;
+---
+<dialog class="kb-menu" aria-label="Menu" data-menu>
+  <div class="kb-menu-in">
+    <button type="button" class="kb-menu-x" data-menu-close autofocus>Close</button>
+    <nav aria-label="The journey" class="kb-menu-a">
+      <h2>The journey</h2>
+      <ol>{stops.filter((s) => s.menu).map((s) => <li><a href={`/#${s.id}`}>{s.menu}</a></li>)}</ol>
+    </nav>
+    <div class="kb-menu-b">
+      <nav aria-label="Pages">
+        <h2>Pages</h2>
+        <ul>{nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul>
+      </nav>
+      <div>
+        <h2>Elsewhere</h2>
+        <ul>{contact.social.map((c) => <li><a href={c.href} {...externalAttrs}>{c.label}<span class="sr-only"> (opens in a new tab)</span></a></li>)}</ul>
+      </div>
+      <button type="button" class="kb-menu-theme" data-theme-toggle>Light pages</button>
+    </div>
+  </div>
+</dialog>
+<style>
+  .kb-menu { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; overscroll-behavior: contain; background: rgb(9 11 13 / 0.94); color: #fff; }
+  .kb-menu::backdrop { background: transparent; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .kb-menu-in { min-height: 100%; display: grid; gap: 44px; align-content: start; padding: calc(var(--kb-bar-h) + 16px + env(safe-area-inset-top)) var(--kb-margin) 48px; }
+  .kb-menu h2 { margin-bottom: 14px; font-size: 1rem; font-weight: 450; color: rgb(255 255 255 / 0.65); }
+  .kb-menu a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: #fff; transition: opacity 160ms; }
+  .kb-menu-a a { font-size: clamp(1.625rem, 1.2rem + 2vw, 3rem); line-height: 1.1; font-weight: 540; letter-spacing: -0.035em; padding-block: 5px; }
+  .kb-menu-b a { font-size: 1.25rem; letter-spacing: -0.01em; }
+  .kb-menu-b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 24px; align-content: start; }
+  @media (hover: hover) { .kb-menu :is(ol, ul):hover a:not(:hover) { opacity: 0.5; } }
+  .kb-menu :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .kb-menu-x { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: max(var(--kb-margin), env(safe-area-inset-right)); min-height: 44px; padding: 0 20px; border-radius: 999px; background: #fff; color: #0a0b0d; font-size: 0.9375rem; font-weight: 520; cursor: pointer; }
+  .kb-menu-theme { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 0.4); border-radius: 999px; cursor: pointer; font-size: 0.9375rem; }
+  @media (min-width: 60rem) { .kb-menu-in { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .kb-menu[open] { animation: kb-menu-in 260ms var(--kb-ease-out); }
+    .kb-menu[open] .kb-menu-in > :not(button) { animation: kb-menu-up 520ms var(--kb-ease-out) both; }
+    @keyframes kb-menu-in { from { opacity: 0; } }
+    @keyframes kb-menu-up { from { opacity: 0; transform: translateY(28px); } }
+  }
+</style>
+<script>
+  const root = document.documentElement;
+  const dlg = document.querySelector<HTMLDialogElement>('[data-menu]');
+  const theme = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  if (dlg && typeof dlg.showModal === 'function') {
+    const open = (e?: Event) => { e?.preventDefault(); if (!dlg.open) dlg.showModal(); };
+    document.querySelectorAll('[data-menu-open]').forEach((b) => { b.setAttribute('role', 'button'); b.addEventListener('click', open); b.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === ' ') open(e); }); });
+    dlg.addEventListener('click', (e) => { if ((e.target as Element).closest('a, [data-menu-close]')) dlg.close(); });
+  }
+  // The flight is always dark; the choice is for the pages with more to read.
+  const sync = () => {
+    const light = root.dataset['theme'] === 'light';
+    if (theme) theme.textContent = light ? 'Dark pages' : 'Light pages';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light && !document.querySelector('[data-fl]') ? '#f3f1ec' : '#080808');
+  };
+  sync();
+  theme?.addEventListener('click', () => {
+    root.dataset['theme'] = root.dataset['theme'] === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem('kb-theme', root.dataset['theme']); } catch { /* storage unavailable */ }
+    sync();
+  });
+</script>

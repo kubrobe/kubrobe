@@ -1,0 +1,97 @@
+/** From light to picture: bloom, film-like tones, a little grain, and the dissolve between space and ground. */
+import * as THREE from 'three';
+
+const quad = new THREE.BufferGeometry();
+quad.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+const VS = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, extra: Partial<THREE.ShaderMaterialParameters> = {}) =>
+  new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
+
+export class Post {
+  /** The scene is drawn into `a`; while one world dissolves into the other, the second goes into `b`. */
+  a: THREE.WebGLRenderTarget;
+  private bTarget?: THREE.WebGLRenderTarget;
+  private chain: THREE.WebGLRenderTarget[] = [];
+  private mesh = new THREE.Mesh(quad);
+  private scene = new THREE.Scene();
+  private cam = new THREE.Camera();
+  private down; private up; private out;
+
+  constructor(private r: THREE.WebGLRenderer, samples: number, private levels: number) {
+    this.a = this.target(4, 4, samples, true);
+    for (let i = 0; i < levels; i++) this.chain.push(this.target(2, 2, 0, false));
+    this.mesh.frustumCulled = false;
+    this.scene.add(this.mesh);
+    this.down = pass(/* glsl */ `
+varying vec2 vUv; uniform sampler2D tA, tB; uniform vec2 px; uniform float uMix, uFirst;
+vec3 s(vec2 o){ vec2 q = vUv + o * px; vec3 c = texture2D(tA, q).rgb; if (uFirst > 0.5) { if (uMix > 0.0) c = mix(c, texture2D(tB, q).rgb, uMix); c = min(c, vec3(7.0)); float l = max(c.r, max(c.g, c.b)); c *= max(0.0, l - 0.95) / (l + 0.4) + 0.02; } return c; }
+void main(){ gl_FragColor = vec4(s(vec2(0.0)) * 0.25 + (s(vec2(-1.0, -1.0)) + s(vec2(1.0, -1.0)) + s(vec2(-1.0, 1.0)) + s(vec2(1.0, 1.0))) * 0.125 + (s(vec2(-2.0, 0.0)) + s(vec2(2.0, 0.0)) + s(vec2(0.0, -2.0)) + s(vec2(0.0, 2.0))) * 0.0625, 1.0); }`,
+      { tA: { value: null }, tB: { value: null }, px: { value: new THREE.Vector2() }, uMix: { value: 0 }, uFirst: { value: 0 } });
+    this.up = pass(/* glsl */ `
+varying vec2 vUv; uniform sampler2D tA; uniform vec2 px;
+void main(){ vec3 c = texture2D(tA, vUv).rgb * 4.0;
+  c += (texture2D(tA, vUv + px * vec2(1.0, 0.0)).rgb + texture2D(tA, vUv - px * vec2(1.0, 0.0)).rgb + texture2D(tA, vUv + px * vec2(0.0, 1.0)).rgb + texture2D(tA, vUv - px * vec2(0.0, 1.0)).rgb) * 2.0;
+  c += texture2D(tA, vUv + px).rgb + texture2D(tA, vUv - px).rgb + texture2D(tA, vUv + px * vec2(1.0, -1.0)).rgb + texture2D(tA, vUv + px * vec2(-1.0, 1.0)).rgb;
+  gl_FragColor = vec4(c / 16.0 * 0.85, 1.0); }`, { tA: { value: null }, px: { value: new THREE.Vector2() } }, { blending: THREE.AdditiveBlending, transparent: true });
+    this.out = pass(/* glsl */ `
+varying vec2 vUv; uniform sampler2D tA, tB, tBloom; uniform float uMix, uExposure, uBloom, uTime, uAspect, uDim;
+vec3 film(vec3 x){ // ACES fit (Hill)
+  x = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * x;
+  x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081);
+  return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * x, 0.0, 1.0);
+}
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main(){
+  vec3 c = texture2D(tA, vUv).rgb;
+  if (uMix > 0.0) c = mix(c, texture2D(tB, vUv).rgb, uMix);
+  c += texture2D(tBloom, vUv).rgb * uBloom;
+  vec2 q = (vUv - 0.5) * vec2(min(uAspect, 1.4), 1.0);
+  c *= 1.0 - 0.55 * smoothstep(0.35, 1.05, length(q));
+  c = film(c * uExposure * 0.86);
+  c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+  c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.06);
+  c *= 1.0 - uDim;
+  c += (h(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.022;
+  gl_FragColor = vec4(c, 1.0);
+}`, { tA: { value: null }, tB: { value: null }, tBloom: { value: null }, uMix: { value: 0 }, uExposure: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uAspect: { value: 1 }, uDim: { value: 0 } });
+  }
+
+  private target(w: number, h: number, samples: number, depth: boolean) {
+    return new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, depthBuffer: depth, stencilBuffer: false, generateMipmaps: false });
+  }
+  get b() {
+    if (!this.bTarget) this.bTarget = this.target(this.a.width, this.a.height, 0, true);
+    return this.bTarget;
+  }
+  size(w: number, h: number) {
+    this.a.setSize(w, h);
+    this.bTarget?.setSize(w, h);
+    this.chain.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
+    this.out.uniforms.uAspect!.value = w / h;
+  }
+  private draw(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) {
+    this.mesh.material = m;
+    this.r.setRenderTarget(to);
+    this.r.render(this.scene, this.cam);
+  }
+  /** `mix` 0 shows `a`, 1 shows `b`. */
+  finish(mix: number, exposure: number, bloom: number, time: number, dim: number) {
+    const auto = this.r.autoClear;
+    this.r.autoClear = false;
+    const d = this.down.uniforms, u = this.up.uniforms, o = this.out.uniforms, b = mix > 0 ? this.b.texture : null;
+    this.chain.forEach((t, i) => {
+      const src = i ? this.chain[i - 1]! : this.a;
+      d.tA!.value = src.texture; d.tB!.value = b; d.uMix!.value = i ? 0 : mix; d.uFirst!.value = i ? 0 : 1; d.px!.value.set(1 / src.width, 1 / src.height);
+      this.draw(this.down, t);
+    });
+    for (let i = this.levels - 1; i > 0; i--) {
+      const s = this.chain[i]!;
+      u.tA!.value = s.texture; u.px!.value.set(1 / s.width, 1 / s.height);
+      this.draw(this.up, this.chain[i - 1]!);
+    }
+    o.tA!.value = this.a.texture; o.tB!.value = b; o.tBloom!.value = this.chain[0]!.texture; o.uMix!.value = mix; o.uExposure!.value = exposure; o.uBloom!.value = bloom; o.uTime!.value = time; o.uDim!.value = dim;
+    this.draw(this.out, null);
+    this.r.autoClear = auto;
+  }
+}

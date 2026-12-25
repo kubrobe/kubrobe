@@ -1,8 +1,8 @@
 # KUBROBE
 
-Personal site of Kubrobe. A catalogued archive of work: white type on near-black, one green accent, hairline rules, huge type and scroll-driven motion.
+Personal site of Kubrobe. The home page is one scroll-driven 3D flight from space to Bekobod, Tashkent, Suwon and Seoul; the other pages open on stills from it.
 
-Astro 7 (static output) · Tailwind CSS 4 · strict TypeScript · no UI framework · no animation library.
+Astro 7 (static output) · Tailwind CSS 4 · strict TypeScript · no UI framework · three.js on the home page only.
 
 ## Setup
 
@@ -29,10 +29,11 @@ npm run dev        # http://localhost:4321
 - `src/content/{work,writing,certifications}`: markdown entries with a typed schema (`src/content.config.ts`). `draft: true` never publishes; `placeholder: true` shows only in the placeholder build. See `src/content/README.md`.
 - `src/data/apps.ts`: the screens and tap spots of the playable phone.
 - `src/pages`: home, about, work (list and case study), writing, certifications, 404, `robots.txt`.
-- `src/components`: shared pieces. `home/` holds the homepage sections; `Gallery`, `DeviceStage` and `Lightbox` present project screens.
-- `src/styles/global.css`: tokens (dark and light palettes), type, prose. `src/styles/motion.css`: all motion (CSS only; scroll-driven reveals behind `@supports`, first-arrival intro, view transitions).
-- `src/lib`: entry helpers, build-time dither figure, nav, text helpers.
-- Scripts in pages: theme toggle (inline, applied before first paint), copy-email, lightbox stepping, contents scroll-spy. The particle wordmark, playable phone, journey line, terminal and game are also plain scripts with no libraries; homepage JS is about 8 KB gzipped.
+- `src/components`: shared pieces. `flight/` holds the home page; `Gallery`, `DeviceStage` and `Lightbox` present project screens.
+- `src/styles/global.css`: tokens (dark and light palettes), type, prose. `src/styles/motion.css`: all motion of the inner pages (CSS only).
+- `src/world`, `src/data/journey.ts`, `src/scripts/flight.ts`: the 3D world, the words of the journey, and the script that joins them. Map files are in `public/world`, made by `scripts/world`.
+- `src/lib`: entry helpers, nav, text helpers.
+- Scripts in pages: theme toggle (inline, applied before first paint), copy-email, lightbox stepping, contents scroll-spy. The home page starts with about 4 KB of gzipped JS; the 3D flight (about 165 KB gzipped, plus map files) loads after it.
 
 Brand assets (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `og.png`) are generated from the Geist wordmark by `scripts/brand/` (see its README).
 

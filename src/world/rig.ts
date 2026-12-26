@@ -18,6 +18,8 @@ export interface Pose {
   fov: number;
   /** Take the lens and the slide as they are, whatever the shape of the window. */
   free?: boolean;
+  /** How close to the ground the camera may come, in metres. */
+  low?: number;
 }
 
 const RAD = Math.PI / 180;
@@ -28,7 +30,7 @@ export function aimLocal(cam: THREE.PerspectiveCamera, land: Land, p: Pose, grou
   const [x, z] = toXZ(land, p.lon, p.lat), a = p.az * RAD, e = Math.min(p.el, 89.4) * RAD;
   const y = ground + p.h;
   cam.position.set(x + p.dist * Math.sin(a) * Math.cos(e), y + p.dist * Math.sin(e), z - p.dist * Math.cos(a) * Math.cos(e));
-  cam.position.y = Math.max(cam.position.y, floor(cam.position.x, cam.position.z) + 3);
+  cam.position.y = Math.max(cam.position.y, floor(cam.position.x, cam.position.z) + (p.low ?? 3));
   cam.up.set(0, 1, 0);
   cam.lookAt(v.set(x, y, z));
 }

@@ -10,6 +10,7 @@ import { bare, conifer, random, scrub, stand } from './plants';
 import { mixedGround, pavers, plaster, rough, rubber, sheets } from './surfaces';
 import { balcony, brick, chimney, fill, hip, wall, wallAt, type Opening, type Skin } from './house';
 import { carGeometry } from './car';
+import { glow } from '../streets';
 
 export const HOOD: [number, number] = [-9690, 59277];
 /** How the block is turned, and the box it fills: x0, x1, z0, z1 in its own metres. */
@@ -68,7 +69,7 @@ export function hood(ctx: PlaceContext) {
   land.receiveShadow = true;
 
   // ---- houses ------------------------------------------------------------
-  const pvc = mat('#d9d8d3', 0.5), glassA = mat('#1d2830', 0.08, 0.55), glassB = lamp(mat('#55606a', 0.12, 0.3), ctx.night, '#ffc47a', 1.4), glassC = mat('#9a9a94', 0.2, 0.1);
+  const pvc = mat('#d9d8d3', 0.5), glassA = mat('#1d2830', 0.08, 0.55), glassB = lamp(mat('#55606a', 0.12, 0.3), ctx.night, '#ffc47a', 1.4), glassC = lamp(mat('#9a9a94', 0.2, 0.1), ctx.night, '#ffb066', 0.75);
   const concrete = old('#9b958b'), iron = mat('#4c4a47', 0.6, 0.5), wood = old('#5d4a38'), dark = mat('#0d0c0c', 1), slate = sheets(noise, '#8f8f8a'), tin = sheets(noise, '#8d9498', 1, 0.2), rust = sheets(noise, '#8a6f60', 1), navy = sheets(noise, '#26314a', 0.25, 0.24), green = sheets(noise, '#4a6b52', 0.4, 0.24), burgundy = sheets(noise, '#5b2a2c', 0.35, 0.24);
   const board = old('#76695a'), clay = old('#8a5a44', 0.8);
   const skin = (surround: THREE.Material): Skin => ({ wall: concrete, frame: pvc, surround, glass: [glassA, glassB, glassA, glassC], dark, wood, iron, concrete });
@@ -285,6 +286,7 @@ export function hood(ctx: PlaceContext) {
 
   // ---- everything together -----------------------------------------------------
   const all = new THREE.Group(), thread = threadMaterial(), bark = old('#5c5145', 0.9, 0.95);
+  const lights = glow([...Object.values(T).map(([x, y, z]) => ({ x, y: 0, z, a: 0.9, high: y - 0.6, out: 1.1, wide: 22 })), ...([[-8, 14], [16, -26], [34, 30], [-30, -30], [44, -8], [-46, 24]] as const).map(([x, z]) => ({ x, y: 0, z, a: 0, high: 2.6, out: 0, wide: 12 }))], ctx.night); all.add(lights);
   all.add(k.finish(), land);
   for (const t of [lines, blades]) all.add(watch(new THREE.Mesh(t.geometry(), thread)));
   const H = 10, kinds = [bare(5, H, false, fine), bare(29, H, false, fine), bare(83, H, true, fine), bare(41, H, true, fine)];

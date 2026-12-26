@@ -31,7 +31,7 @@ npm run dev        # http://localhost:4321
 - `src/pages`: home, about, work (list and case study), writing, certifications, 404, `robots.txt`.
 - `src/components`: shared pieces. `Isles.astro` is the home page; `Gallery`, `DeviceStage` and `Lightbox` present project screens.
 - `src/styles/global.css`: tokens (dark and light palettes), type, prose. `src/styles/motion.css`: all motion of the inner pages (CSS only).
-- `src/world`, `src/data/islands.ts`, `src/scripts/isles.ts`: the 3D world, the islands with the places on them, and the script that joins them. Map files are in `public/world`, made by `scripts/world`; the island films in `public/isles` are drawn from the same models by `scripts/world/render/isle.mjs`.
+- `src/world`, `src/data/islands.ts`, `src/scripts/isles.ts`, `src/scripts/walk.ts`: the 3D world, the islands with the places on them, and the script that joins them. Map files are in `public/world`, made by `scripts/world`; the island films in `public/isles` are drawn from the same models by `scripts/world/render/isle.mjs`.
 - `src/lib`: entry helpers, nav, text helpers.
 - Scripts in pages: theme toggle (inline, applied before first paint), copy-email, lightbox stepping, contents scroll-spy. The home page starts with a few KB of JS and plays the island films only while they are in view; the 3D code and map files load when an island is opened.
 

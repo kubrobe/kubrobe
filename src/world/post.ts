@@ -95,15 +95,15 @@ void main(){
   if (uMix > 0.0) c = mix(c, texture2D(tB, vUv).rgb, uMix);
   c += texture2D(tBloom, vUv).rgb * uBloom;
   vec2 q = (vUv - 0.5) * vec2(min(uAspect, 1.4), 1.0);
-  c *= 1.0 - 0.7 * smoothstep(0.3, 1.05, length(q));
+  c *= 1.0 - 0.3 * smoothstep(0.35, 1.1, length(q));
   c = film(c * uExposure * 0.86);
   c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
   float l = dot(c, vec3(0.3, 0.59, 0.11));
   c = mix(vec3(l), c, 1.05);
   c += mix(vec3(-0.012, 0.004, 0.018), vec3(0.016, 0.004, -0.014), smoothstep(0.15, 0.75, l)); // cool shadows, warm light
-  c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.1);
   c *= 1.0 - uDim;
-  c += (h(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.022;
+  c += (h(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.014;
   gl_FragColor = vec4(c, 1.0);
 }`, { tA: { value: null }, tB: { value: null }, tBloom: { value: null }, tAO: { value: null }, aoPx: { value: new THREE.Vector2() }, uAO: { value: 0 }, uMix: { value: 0 }, uExposure: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uAspect: { value: 1 }, uDim: { value: 0 } }, levels < 6 ? { defines: { PHONE: '' } } : {});
   }

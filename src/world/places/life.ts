@@ -8,6 +8,7 @@ import { Kit, lamp, type PlaceContext } from './kit';
 import { random } from './plants';
 import { rough } from './surfaces';
 import { carGeometry } from './car';
+import { glow } from '../streets';
 
 type Pose = 'walk' | 'stand' | 'sit' | 'run';
 /** x, z, which way they face, what they do, and optionally the colour of the coat. */
@@ -25,26 +26,38 @@ const limb = (a: THREE.Vector3Tuple, b: THREE.Vector3Tuple, r0: number, r1: numb
   return g.translate(A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2);
 };
 
-/** One figure in two parts: the coat, which takes a colour of its own, and everything else. Faces +z. */
-function figure(pose: Pose, fine: boolean): [coat: THREE.BufferGeometry, rest: THREE.BufferGeometry] {
-  const s = fine ? 8 : 5, coat: THREE.BufferGeometry[] = [], rest: THREE.BufferGeometry[] = [], W: [number, number, number] = [1, 1, 1], trousers: [number, number, number] = [0.035, 0.04, 0.055], shoe: [number, number, number] = [0.02, 0.018, 0.016], skin: [number, number, number] = [0.56, 0.34, 0.22], hair: [number, number, number] = [0.022, 0.016, 0.012];
-  const sit = pose === 'sit', lean = pose === 'run' ? 0.16 : pose === 'walk' ? 0.05 : 0, hip = sit ? 0.5 : 0.88, step = pose === 'run' ? 0.42 : pose === 'walk' ? 0.26 : 0.04;
+/** One figure in two parts: the coat, which takes a colour of its own, and everything else. Faces +z, 1.75 m tall. */
+export function figure(pose: Pose, fine: boolean): [coat: THREE.BufferGeometry, rest: THREE.BufferGeometry] {
+  type C = [number, number, number];
+  const s = fine ? 9 : 6, coat: THREE.BufferGeometry[] = [], rest: THREE.BufferGeometry[] = [], W: C = [1, 1, 1], SEAM: C = [0.5, 0.5, 0.5], jeans: C = [0.04, 0.052, 0.085], shoe: C = [0.02, 0.018, 0.016], sole: C = [0.42, 0.4, 0.37], skin: C = [0.56, 0.34, 0.22], hair: C = [0.022, 0.016, 0.012];
+  const sit = pose === 'sit', run = pose === 'run', lean = run ? 0.16 : pose === 'walk' ? 0.045 : 0, hip = sit ? 0.5 : 0.88, step = run ? 0.42 : pose === 'walk' ? 0.26 : 0.04;
+  const ball = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, s, Math.max(4, s - 3)).scale(sx, sy, sz).translate(x, y, z);
+  /** A body part turned on a lathe, flattened front to back. */
+  const turned = (list: [r: number, y: number][], deep: number, dy = 0) => new THREE.LatheGeometry(list.map(([r, y]) => new THREE.Vector2(r, y)), s + 4).scale(1, 1, deep).translate(0, dy, 0);
   for (const e of [-1, 1]) {
-    const f = e * step;
-    if (sit) { rest.push(flat(limb([e * 0.1, hip, 0], [e * 0.11, hip, 0.42], 0.085, 0.07, s), trousers), flat(limb([e * 0.11, hip, 0.42], [e * 0.11, 0.06, 0.46], 0.065, 0.05, s), trousers)); }
-    else { rest.push(flat(limb([e * 0.09, hip, 0], [e * 0.1, 0.46, f * 0.62 + (pose === 'run' ? 0.12 : 0.03)], 0.09, 0.065, s), trousers), flat(limb([e * 0.1, 0.46, f * 0.62 + (pose === 'run' ? 0.12 : 0.03)], [e * 0.1, pose === 'run' && e < 0 ? 0.3 : 0.06, f], 0.065, 0.045, s), trousers)); }
-    rest.push(flat(new THREE.BoxGeometry(0.1, 0.08, 0.26).translate(e * 0.1, pose === 'run' && e < 0 ? 0.28 : 0.04, (sit ? 0.5 : f) + 0.05), shoe));
-    const a: THREE.Vector3Tuple = [e * 0.2, hip + 0.53, lean], b: THREE.Vector3Tuple = [e * 0.26, hip + 0.27, lean - f * 0.5], c: THREE.Vector3Tuple = [e * (sit ? 0.12 : 0.24), hip + (pose === 'run' ? 0.36 : sit ? 0.16 : 0.03), lean + (sit ? 0.3 : 0.1) - f * 0.55];
-    coat.push(flat(limb(a, b, 0.062, 0.055, s), W), flat(limb(b, c, 0.052, 0.042, s), W)); rest.push(flat(new THREE.IcosahedronGeometry(0.045, 0).translate(...c), skin));
+    const f = e * step, back = run && e < 0, foot = back ? 0.26 : 0;
+    const knee: THREE.Vector3Tuple = sit ? [e * 0.11, hip, 0.42] : [e * 0.1, 0.47, f * 0.62 + (run ? 0.12 : 0.03)], heel: THREE.Vector3Tuple = sit ? [e * 0.11, 0.08, 0.46] : [e * 0.1, 0.09 + foot, f];
+    rest.push(flat(limb([e * 0.088, hip, 0], knee, 0.092, 0.064, s), jeans), flat(ball(0.066, ...knee), jeans), flat(limb(knee, heel, 0.066, 0.052, s), jeans));
+    rest.push(flat(ball(0.062, heel[0], foot + 0.052, heel[2] + 0.05, 0.82, 0.82, 2.05), shoe), flat(new THREE.BoxGeometry(0.092, 0.022, 0.25).translate(heel[0], foot + 0.011, heel[2] + 0.05), sole));
+    const a: THREE.Vector3Tuple = [e * 0.196, hip + 0.52, lean], b: THREE.Vector3Tuple = [e * 0.24, hip + 0.25, lean - 0.03 - f * 0.5], c: THREE.Vector3Tuple = [e * (sit ? 0.12 : 0.226), hip + (run ? 0.36 : sit ? 0.16 : 0.03), lean + (sit ? 0.3 : 0.08) - f * 0.55];
+    coat.push(flat(ball(0.073, ...a, 1, 0.95, 1), W), flat(limb(a, b, 0.066, 0.054, s), W), flat(ball(0.055, ...b), W), flat(limb(b, c, 0.054, 0.043, s), W));
+    const d = new THREE.Vector3(...c).sub(new THREE.Vector3(...b)).normalize().multiplyScalar(0.05); rest.push(flat(ball(0.042, c[0] + d.x, c[1] + d.y, c[2] + d.z, 0.72, 1.35, 1), skin));
   }
-  const body = new THREE.CylinderGeometry(0.19, 0.17, 0.62, s + 2, 1); body.scale(1.05, 1, 0.66); body.rotateX(lean); body.translate(0, hip + 0.27, lean * 0.5); coat.push(flat(body, W));
-  if (!sit) coat.push(flat(new THREE.CylinderGeometry(0.17, 0.2, 0.26, s + 2, 1, true).scale(1.05, 1, 0.72).translate(0, hip - 0.1, 0), W));
-  rest.push(flat(limb([0, hip + 0.56, lean], [0, hip + 0.68, lean + 0.01], 0.055, 0.05, s), skin));
-  rest.push(flat(new THREE.SphereGeometry(0.105, s + 2, s).scale(0.92, 1.14, 1).translate(0, hip + 0.76, lean + 0.02), skin), flat(new THREE.SphereGeometry(0.114, s + 2, s, 0, 6.284, 0, 1.75).rotateX(-0.42).translate(0, hip + 0.785, lean + 0.005), hair));
+  // jacket: hem, waist, chest, shoulders, collar
+  const body = turned(sit ? [[0.168, 0.02], [0.158, 0.14], [0.176, 0.36], [0.186, 0.47], [0.15, 0.555], [0.075, 0.6]] : [[0.186, -0.16], [0.178, 0], [0.158, 0.16], [0.176, 0.37], [0.186, 0.47], [0.15, 0.555], [0.075, 0.6]], 0.64);
+  body.rotateX(lean * 0.9).translate(0, hip, 0); coat.push(flat(body, W));
+  const neck = lean * 0.95; coat.push(flat(turned([[0.076, 0], [0.084, 0.055], [0.07, 0.06]], 0.95, hip + 0.565).translate(0, 0, neck), SEAM));
+  if (fine) coat.push(flat(new THREE.BoxGeometry(0.012, 0.6, 0.01).rotateX(lean * 0.9).translate(0, hip + 0.22, 0.119 + lean * 0.35), SEAM));
+  rest.push(flat(limb([0, hip + 0.56, neck], [0, hip + 0.68, neck + 0.012], 0.054, 0.05, s), skin));
+  // the head: skull, jaw, nose, ears, hair
+  const y = hip + 0.765, z = neck + 0.022;
+  rest.push(flat(ball(0.098, 0, y + 0.012, z, 0.88, 1.08, 1.02), skin), flat(ball(0.07, 0, y - 0.05, z + 0.026, 0.92, 0.95, 0.95), skin), flat(ball(0.015, 0, y - 0.006, z + 0.103, 0.8, 1.6, 1.1), skin));
+  for (const e of [-1, 1]) { rest.push(flat(ball(0.022, e * 0.087, y - 0.002, z - 0.004, 0.4, 1.2, 0.8), skin)); if (fine) rest.push(flat(ball(0.0095, e * 0.034, y + 0.021, z + 0.091, 1.3, 0.8, 0.5), hair), flat(new THREE.BoxGeometry(0.034, 0.006, 0.01).translate(e * 0.034, y + 0.041, z + 0.092), hair)); }
+  rest.push(flat(new THREE.SphereGeometry(0.108, s + 2, s, 0, 6.284, 0, 1.62).scale(0.92, 1.04, 1.05).rotateX(-0.5).translate(0, y + 0.022, z - 0.006), hair));
   return [mergeGeometries(coat)!, mergeGeometries(rest)!];
 }
 
-const COATS = ['#1d2126', '#2b3a4e', '#6a2f2c', '#c9c3b4', '#39453a', '#7d6a4d', '#9aa3a8', '#b88a3a', '#4b2f45', '#e2dfd6', '#24506a', '#111317'];
+export const COATS = ['#1d2126', '#2b3a4e', '#6a2f2c', '#c9c3b4', '#39453a', '#7d6a4d', '#9aa3a8', '#b88a3a', '#4b2f45', '#e2dfd6', '#24506a', '#111317'];
 /** People, drawn a pose at a time. `y` gives the ground under them. */
 export function crowd(list: Someone[], fine: boolean, y: (x: number, z: number) => number, seed = 5, scale = 1) {
   const out = new THREE.Group(), rnd = random(seed), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
@@ -52,7 +65,7 @@ export function crowd(list: Someone[], fine: boolean, y: (x: number, z: number) 
   for (const pose of ['walk', 'stand', 'sit', 'run'] as const) {
     const some = list.filter((p) => (p[3] ?? 'walk') === pose);
     if (!some.length) continue;
-    const [a, b] = figure(pose, fine), coats = new THREE.InstancedMesh(a, cloth, some.length), rest = new THREE.InstancedMesh(b, cloth, some.length);
+    const [a, b] = figure(pose, fine), coats = new THREE.InstancedMesh(a, cloth, some.length), rest = new THREE.InstancedMesh(b, cloth, some.length); coats.userData['soft'] = rest.userData['soft'] = true;
     some.forEach(([x, z, ry, , coat], i) => {
       const h = scale * (0.93 + rnd() * 0.13);
       m.compose(new THREE.Vector3(x, y(x, z), z), q.setFromAxisAngle(up, ry), new THREE.Vector3(h, h, h));
@@ -72,6 +85,11 @@ function bus(k: Kit, x: number, y: number, z: number, ry: number, paint: THREE.M
   for (let i = 0; i < 7; i++) b(paint, 0.12, 1.15, 2.52, -5.8 + i * 1.75, 1.42, 0);
   for (const a of [-3.4, 3.5]) for (const s of [-1, 1]) { const [px, pz] = at(a, s * 1.1), g = new THREE.CylinderGeometry(0.48, 0.48, 0.32, 18); g.rotateX(Math.PI / 2); k.put(black, g, k.at(px, y + 0.48, pz, ry)); }
   for (const s of [-0.85, 0.85]) b(white, 0.06, 0.2, 0.34, 5.9, 0.62, s);
+}
+/** Puts a bus in the nearest driving lane, pointing the way the lane runs. */
+function stop(ctx: PlaceContext, k: Kit, at: readonly [number, number], x: number, z: number, Y: (x: number, z: number) => number, paint: THREE.Material) {
+  const l = ctx.lane(at[0] + x, at[1] + z); if (!l) return;
+  bus(k, l.x - at[0], Y(l.x - at[0], l.z - at[1]), l.z - at[1], Math.atan2(-l.dz, l.dx), paint, ctx.night);
 }
 let busGlass: THREE.Material | undefined, busTrim: THREE.Material | undefined, busBlack: THREE.Material | undefined;
 
@@ -136,13 +154,14 @@ export function hoodLife(ctx: PlaceContext) {
 }
 
 /** The campus in Tashkent: more students between classes, a match on the pitch, bicycles, a bus at the gate. */
-export function campusLife(ctx: PlaceContext) {
+export function campusLife(ctx: PlaceContext, at: readonly [number, number]) {
   const k = new Kit(ctx), { fine } = ctx, rnd = random(19), all = new THREE.Group(), list: Someone[] = [];
   const row = (x0: number, z0: number, x1: number, z1: number, n: number, off = 1.6) => { for (let i = 0; i < n; i++) { const t = rnd(), a = Math.atan2(x1 - x0, z1 - z0) + (rnd() < 0.5 ? Math.PI : 0); list.push([x0 + (x1 - x0) * t + (rnd() - 0.5) * off, z0 + (z1 - z0) * t + (rnd() - 0.5) * off, a]); } };
   row(96, -30, 126, -8, fine ? 14 : 6, 3); row(80, -36, 98, -18, fine ? 12 : 5, 5); row(20, 6, 74, -40, fine ? 16 : 6, 5); row(-50, 118, 120, -8, fine ? 26 : 8, 2.4); row(0, 20, -50, 40, fine ? 10 : 3, 6);
   for (let i = 0; i < (fine ? 7 : 3); i++) { const x = 30 + rnd() * 50, z = -30 + rnd() * 32, a = rnd() * 6; for (let j = 0; j < 3; j++) list.push([x + Math.cos(a + j * 2.1) * 0.7, z + Math.sin(a + j * 2.1) * 0.7, Math.atan2(-Math.cos(a + j * 2.1), -Math.sin(a + j * 2.1)), 'stand']); }
   all.add(crowd(list, fine, () => 0.05, 12));
-  const teal = mat('#2d7f86', 0.4), white = mat('#dfe0dd', 0.4); bus(k, 131, 0.02, -2, 0.62 + Math.PI, teal, ctx.night); bus(k, 40, 0.02, 76, 0.62, white, ctx.night);
+  all.add(glow(([[96, -20], [86, 0], [68, 16], [44, 16], [18, 19], [-8, 8], [24, -38], [50, -44], [92, -62], [-22, 30], [-44, 42], [88, -26], [93, -46], [62, -12], [66, -30]] as const).map(([x, z]) => ({ x, y: 0, z, a: 0, high: 4.6, out: 0, wide: 19 })), ctx.night));
+  const teal = mat('#2d7f86', 0.4), white = mat('#dfe0dd', 0.4); const low = ctx.height(...at) + 0.12, Y = (x: number, z: number) => ctx.surface(at[0] + x, at[1] + z) - low; stop(ctx, k, at, 131, -2, Y, teal); stop(ctx, k, at, 40, 76, Y, white);
   all.add(k.finish());
   return all;
 }
@@ -161,7 +180,7 @@ export function squareLife(ctx: PlaceContext, at: readonly [number, number]) {
   const rim = rough(noise, '#b3aa9a', 0.3, 0.5), pool = mat('#1c4552', 0.06, 0.4), spray = new THREE.MeshStandardMaterial({ color: '#e8f1f4', roughness: 0.3, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
   for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * 6.283, x = Math.cos(a) * 36, z = Math.sin(a) * 36; k.lathe(rim, [[2.9, 0], [2.9, 0.62], [2.55, 0.62], [2.5, 0.3]], x, 0.12, z, 28); k.tube(pool, 2.55, 2.55, 0.04, x, 0.52, z, 28); k.lathe(spray, [[0.08, 0], [0.16, 1.4], [0.42, 2.3], [0.95, 2.1], [1.5, 1.1], [1.75, 0]], x, 0.56, z, 18); if (fine) k.lathe(spray, [[0.05, 0], [0.1, 2.2], [0.3, 3], [0.6, 2.4], [0.8, 0.9]], x, 0.56, z, 12); }
   const teal = mat('#2d7f86', 0.4), white = mat('#dfe0dd', 0.4), red = mat('#8f2a24', 0.4);
-  [[104, 1.1, teal], [106, 2.6, white], [103, 4.0, teal], [107, 5.2, red]].forEach(([r, a, m]) => { const x = Math.cos(a as number) * (r as number), z = Math.sin(a as number) * (r as number); bus(k, x, Y(x, z) - 0.1, z, Math.PI / 2 - (a as number), m as THREE.Material, ctx.night); });
+  [[104, 1.1, teal], [106, 2.6, white], [103, 4.0, teal], [107, 5.2, red]].forEach(([r, a, m]) => { const x = Math.cos(a as number) * (r as number), z = Math.sin(a as number) * (r as number); stop(ctx, k, at, x * 1.25, z * 1.25, (p, q) => Y(p, q) - 0.1, m as THREE.Material); });
   // kiosks with striped awnings along the outer path
   for (let i = 0; i < 6; i++) { const a = 0.4 + i * 1.05, x = Math.cos(a) * 88, z = Math.sin(a) * 88, y = Y(x, z) - 0.1; k.box(white, 2.6, 2.5, 2, x, y, z, Math.PI / 2 - a); k.box(i % 2 ? red : teal, 3.2, 0.14, 3.2, x, y + 2.5, z, Math.PI / 2 - a); }
   all.add(k.finish());
@@ -176,7 +195,7 @@ export function suwonLife(ctx: PlaceContext, at: readonly [number, number]) {
   const team: Someone[] = []; for (let i = 0; i < 22; i++) team.push([-141 + (rnd() - 0.5) * 92, 224 + (rnd() - 0.5) * 58, rnd() * 6.283, 'run', i % 2 ? '#c8392c' : '#e8e6df']); for (let i = 0; i < 10; i++) team.push([-142 + (rnd() - 0.5) * 78, 291 + (rnd() - 0.5) * 36, rnd() * 6.283, 'run', i % 2 ? '#2f63b5' : '#d8b23a']);
   all.add(crowd(team, fine, (x, z) => Y(x, z) + 0.25, 9));
   const blue = mat('#1f5fa8', 0.4), green = mat('#3f8f3f', 0.4), red = mat('#b03026', 0.4);
-  for (const [x, z, ry, m] of [[58, 362, 0.1, blue], [28, 366, 0.1, green], [-70, 372, 0.05, red], [205, 120, 1.5, green]] as const) bus(k, x, Y(x, z), z, ry, m, ctx.night);
+  for (const [x, z, m] of [[58, 362, blue], [20, 366, green], [-70, 372, red], [205, 120, green]] as const) stop(ctx, k, at, x, z, Y, m);
   all.add(k.finish());
   return all;
 }

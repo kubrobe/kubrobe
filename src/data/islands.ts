@@ -36,6 +36,8 @@ export interface Island {
   home: View;
   /** How its map is first seen. */
   open: View;
+  /** Where Walk begins, and which way one looks first (0 north, 90 east); without it, wherever the map stands. */
+  walk?: { at: readonly [x: number, z: number]; way: number; up: number };
   /** Centre and width on phones, in hundredths of the window's width, and on wide screens: centre in hundredths of the picture, width in hundredths of the window. */
   phone: [x: number, y: number, w: number];
   wide: [x: number, y: number, w: number];
@@ -49,7 +51,7 @@ const on = (c: readonly [number, number], x: number, z: number) => [c[0] + x, c[
 export const islands: Island[] = [
   {
     id: 'seoul', name: 'Seoul', sub: 'Next: work here', land: 'kr', mood: 'dusk', r: 430,
-    home: { at: NAMSAN, h: -52, dist: 1806, az: -44, el: 16 }, open: { at: NAMSAN, h: 60, dist: 900, az: -44, el: 26 },
+    home: { at: NAMSAN, h: -52, dist: 1806, az: -44, el: 16 }, open: { at: NAMSAN, h: 60, dist: 900, az: -44, el: 26 }, walk: { at: on(NAMSAN, 74, -2), way: 268, up: 16 },
     phone: [69, 31.6, 64.5], wide: [87, 66, 27],
     spots: [
       { id: 'contact', name: 'Namsan', menu: 'Seoul', at: NAMSAN, h: 110, dist: 520, az: -30, el: 12, pin: 244, line: ['Next:', 'work in Seoul.'] },
@@ -58,7 +60,7 @@ export const islands: Island[] = [
   },
   {
     id: 'suwon', name: 'Suwon', sub: 'My exchange is coming up', land: 'kr', mood: 'sunset', r: 330,
-    home: { at: SUWON, h: -73, dist: 1287, az: -190, el: 28 }, open: { at: SUWON, h: 0, dist: 640, az: -190, el: 36 },
+    home: { at: SUWON, h: -73, dist: 1287, az: -190, el: 28 }, open: { at: SUWON, h: 0, dist: 640, az: -190, el: 36 }, walk: { at: on(SUWON, -40, -58), way: 325, up: 4 },
     phone: [30, 64.5, 60.5], wide: [76, 26, 26],
     spots: [
       { id: 'exchange', name: 'Ajou University', menu: 'Suwon', at: on(SUWON, -40, -30), h: 8, dist: 330, az: -205, el: 24, pin: 40, line: ['Ajou University', 'in Suwon.'] },
@@ -77,7 +79,7 @@ export const islands: Island[] = [
   },
   {
     id: 'campus', name: 'Campus', sub: 'Where I study and build', land: 'uz', mood: 'day', r: 175,
-    home: { at: CAMPUS, h: -38, dist: 682, az: 114, el: 27 }, open: { at: on(CAMPUS, 14, -28), h: 4, dist: 300, az: 114, el: 36 },
+    home: { at: CAMPUS, h: -38, dist: 682, az: 114, el: 27 }, open: { at: on(CAMPUS, 14, -28), h: 4, dist: 300, az: 114, el: 36 }, walk: { at: on(CAMPUS, 101, -27), way: 288, up: 5 },
     phone: [30, 132.9, 63], wide: [47, 28, 26],
     spots: [
       { id: 'studies', name: 'My studies', menu: 'Ajou University in Tashkent', at: on(CAMPUS, 58, -34), h: 8, dist: 120, az: 110, el: 16, pin: 22, line: ['Ajou University', 'in Tashkent.'] },

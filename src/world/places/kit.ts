@@ -19,6 +19,8 @@ export interface PlaceContext {
   townCentre: (id: string) => [number, number];
   /** Plants trees at these map positions, x and z in turn. */
   plant: (at: number[], season: 'uz' | 'kr' | 'winter', size: [number, number]) => THREE.Object3D;
+  /** The driving lane nearest to x, z on a road wide enough for a bus, with the way it runs. */
+  lane: (x: number, z: number) => { x: number; z: number; dx: number; dz: number } | undefined;
 }
 
 export class Kit {

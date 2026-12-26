@@ -40,6 +40,7 @@ varying vec2 vLeaf; varying vec3 vTint, vRight, vUp; varying float vDepthIn;`)
         float side = mod(floor((atan(to.x, to.z) + turn) / 6.2831853 * 4.0 + 0.5), 4.0);
         float high = step(0.38, asin(clamp(to.y, -1.0, 1.0)));
         vec3 world = mid + right * position.x * 2.0 * half_ + upv * position.y * 2.0 * half_;
+        ${shadow ? '' : 'float gust = 0.5 + 0.5 * sin(uAir.x * 0.35 + foot.x * 0.02 + foot.z * 0.015); world += right * (position.y + 0.5) * (position.y + 0.5) * tall * (sin(uAir.x * 1.9 + foot.x * 0.7 + foot.z) * 0.012 + sin(uAir.x * 5.3 + foot.z * 1.3) * 0.004) * (0.4 + gust); // wind'}
         world += to * min(half_ * 0.5, 2.0); // stands a little proud, so it does not sink into slopes
         vLeaf = vec2((side + high * 4.0 + position.x + 0.5) / 8.0, (kind + 0.5 - position.y) / 8.0);
         vTint = aTint;
@@ -67,7 +68,7 @@ ${EDGE_GLSL}`)
         vec2 nxy = tn.xy * 2.0 - 1.0;
         vec3 normal = normalize(vRight * nxy.x + vUp * nxy.y + normalize(cross(vRight, vUp)) * sqrt(max(0.05, 1.0 - dot(nxy, nxy))));
         vec3 nonPerturbedNormal = normal;
-        diffuseColor.rgb *= (0.35 + 0.85 * tn.b) * mix(0.6, 1.0, smoothstep(0.0, 0.6, vDepthIn)); // shade inside the crown and near the ground`)
+        diffuseColor.rgb *= (0.6 + 0.7 * tn.b) * mix(0.7, 1.0, smoothstep(0.0, 0.6, vDepthIn)); // shade inside the crown and near the ground`)
       .replace('#include <alphatest_fragment>', '');
   };
   return m;
@@ -86,7 +87,7 @@ export function plant(season: Season, assets: Assets, spots: Int16Array, rect: R
   for (const list of tiles) {
     if (!list.length) continue;
     const g = card.clone(), info = new Float32Array(list.length * 4), tints = new Float32Array(list.length * 3);
-    const mesh = new THREE.InstancedMesh(g, mat, list.length);
+    const mesh = new THREE.InstancedMesh(g, mat, list.length); mesh.userData['soft'] = true;
     list.forEach((i, k) => {
       const x = spots[i * 2]! / 4, z = spots[i * 2 + 1]! / 4;
       const r = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, r2 = (r * 7.13) % 1, r3 = (r * 131.7) % 1;

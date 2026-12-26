@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Rect } from './atlas';
+import { lamp } from './places/kit';
 import { carGeometry } from './places/car';
 
 export const PAINT = ['#e9e9e6', '#e9e9e6', '#e9e9e6', '#d9dadb', '#8d9196', '#1c1d20', '#e9e9e6', '#33363a', '#5a1f1b', '#d9dadb', '#24405f', '#a89a80'];
@@ -51,16 +52,26 @@ export function furnish(things: { cars: Int16Array; lamps: Int16Array }, rect: R
   const lamps = spots(things.lamps, limit);
   stand(post(), new THREE.MeshStandardMaterial({ color: '#55585a', roughness: 0.6, metalness: 0.6 }), lamps, 0);
   // the lit head, and the pool of light it throws on the road
-  const head = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.9, 0.8) });
+  const bulbs = glow(lamps.map(([x, y, z, a]) => ({ x: x + ox, y, z: z + oz, a, high: 7.75, out: 1.45, wide: 17 })), night);
+  group.add(bulbs);
+  return { group, tick: () => { bulbs.visible = night.value > 0.12; } };
+}
+
+/** Lit lamps: each a bright head and a warm pool on the ground below it. `out` is how far the arm reaches along the lamp's heading. */
+export function glow(at: { x: number; y: number; z: number; a: number; high: number; out: number; wide: number }[], night: { value: number }) {
+  const all = new THREE.Group(); if (!at.length) return all;
+  const head = lamp(new THREE.MeshStandardMaterial({ color: '#8a8d90', roughness: 0.5 }), night, '#ffbb70', 9);
   const pool = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: night }, fog: false,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 vUv; uniform float uNight; void main(){ float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.55, 0.2) * pow(max(0.0, 1.0 - d), 2.0) * 0.55 * uNight, 1.0); }',
+    fragmentShader: 'varying vec2 vUv; uniform float uNight; void main(){ float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.55, 0.2) * pow(max(0.0, 1.0 - d), 2.0) * 0.95 * uNight, 1.0); }',
   });
-  const bulbs = new THREE.Group(), before = group.children.length;
-  stand(box(0.5, 0.16, 0.7, 7.75, 1.45), head, lamps, 0);
-  stand(new THREE.PlaneGeometry(17, 17).rotateX(-Math.PI / 2).translate(0, 0, 2), pool, lamps, 0.5);
-  for (const o of group.children.slice(before)) { o.castShadow = o.receiveShadow = false; bulbs.add(o); }
-  group.add(bulbs);
-  return { group, tick: () => { bulbs.visible = night.value > 0.2; } };
+  const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.13, 0.56), head, at.length), pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pool, at.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+  at.forEach((l, i) => {
+    const x = l.x + Math.sin(l.a) * l.out, z = l.z + Math.cos(l.a) * l.out; q.setFromAxisAngle(up, l.a);
+    heads.setMatrixAt(i, m.compose(p.set(x, l.y + l.high, z), q, s.setScalar(l.wide > 12 ? 1 : 0.55))); pools.setMatrixAt(i, m.compose(p.set(x, l.y + 0.35, z), q, s.set(l.wide, 1, l.wide)));
+  });
+  for (const o of [heads, pools]) { o.computeBoundingSphere(); o.userData['soft'] = true; all.add(o); }
+  return all;
 }

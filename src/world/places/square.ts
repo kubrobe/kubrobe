@@ -19,7 +19,7 @@ export const offSquare = (x: number, z: number, tree: boolean) => {
 export async function square(ctx: PlaceContext) {
   const font = new Font(await (await fetch(file('letters.json'))).json());
   const k = new Kit(ctx), { noise, fine } = ctx, g0 = ctx.height(...SQUARE), Y = (x: number, z: number) => ctx.height(x + SQUARE[0], z + SQUARE[1]) - g0;
-  const cream = plaster(noise, '#d8cfbd', '#b9ae9a', 0.12, 0.85), white = plaster(noise, '#e3dfd6', '#bdb6a8', 0.1, 0.8), ochre = rough(noise, '#8d6a45', 0.4), marble = rough(noise, '#dedad0', 0.18, 0.45);
+  const cream = plaster(noise, '#d8cfbd', '#b9ae9a', 0.12, 0.85), white = plaster(noise, '#cfcac0', '#bdb6a8', 0.1, 0.8), ochre = rough(noise, '#8d6a45', 0.4), marble = rough(noise, '#bfbab0', 0.3, 0.6);
   const glass = lamp(new THREE.MeshStandardMaterial({ color: '#23313c', roughness: 0.1, metalness: 0.55 }), ctx.night, '#ffcf8f', 1.4);
   const dark = new THREE.MeshStandardMaterial({ color: '#15191c', roughness: 0.6 }), pinkish = rough(noise, '#c79f8d', 0.25), gold = new THREE.MeshStandardMaterial({ color: '#b98d3c', roughness: 0.35, metalness: 0.8 });
   const bronze = new THREE.MeshStandardMaterial({ color: '#4d4a35', roughness: 0.42, metalness: 0.75 }), granite = rough(noise, '#6a4a42', 0.3, 0.35), stone = rough(noise, '#a89f90', 0.3);

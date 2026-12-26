@@ -17,6 +17,7 @@ Python 3 with `numpy opencv-python pillow requests rasterio shapely pyarrow`. Wo
 | `trees.mjs 0 1 … 7`, `trees_pack.py 320 out` | eight kinds of tree, each grown in code and pictured from four sides and two heights | own work (`trees.ts`, `src/world/places/plants.ts`) |
 | `phone.py` | smaller copies of every picture for phones (`public/world/m/`); run it after any picture changes | |
 | `render/shot.mjs` | pictures and triangle counts of any view of the maps, without a browser (`npm install` in `render/` first; needs `xvfb`) | |
+| `render/earth.mjs tall\|wide` | the opening film from space (`public/isles/earth-*.mp4`); its pictures of the Earth are in the git history, see the top of the file | |
 | `render/isle.mjs <island>` | the films and pictures of the islands on the home page (`public/isles/`); run it after a place or its camera changes, and raise `V` in `src/components/Isles.astro` | own models |
 
 After changing a file in `public/world/`, raise `VERSION` in `src/world/atlas.ts`: the files are cached for a year.

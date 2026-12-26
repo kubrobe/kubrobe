@@ -18,7 +18,7 @@ export function carGeometry(fine = true) {
   for (let i = 0; i + 1 < ring.length; i++) for (const s of [1, -1]) for (let k = 0; k < 6; k++) {
     const m = (p: number[]) => [p[0]! * s, p[1]!, p[2]!], cabin = i >= 3 && i <= 6;
     const wind = (i === 3 || i === 6) && k >= 4, side = cabin && k === 3;
-    patch(m(ring[i]![k]!), m(ring[i]![k + 1]!), m(ring[i + 1]![k]!), m(ring[i + 1]![k + 1]!), k === 0 ? trim : wind || side ? glass : paint, s > 0);
+    patch(m(ring[i]![k]!), m(ring[i]![k + 1]!), m(ring[i + 1]![k]!), m(ring[i + 1]![k + 1]!), k === 0 ? trim : wind || side ? glass : paint, s < 0);
   }
   for (const [r, flip] of [[ring[0]!, true], [ring[ring.length - 1]!, false]] as const) for (let k = 0; k < 6; k++) { const a = r[k]!, b = r[k + 1]!; patch([a[0]!, a[1]!, a[2]!], [b[0]!, b[1]!, b[2]!], [-a[0]!, a[1]!, a[2]!], [-b[0]!, b[1]!, b[2]!], k === 0 ? trim : paint, flip); }
   const body = new THREE.BufferGeometry();

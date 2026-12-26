@@ -20,9 +20,21 @@ const still = (id: string) => stills[`/src/assets/stills/${picture[id]}.jpg`]!.d
 const ielts = certs.find((c) => c.data.result), edu = profile.education;
 const project = (id: string) => work.find((w) => w.id === id);
 const [first, ...rest] = profile.name.split(' ');
-const V = 1;
+const V = 2;
 ---
 <div class="isl" data-isl>
+  {/* a fresh visit begins in space: before anything is painted, decide whether the fall is shown */}
+  <script is:inline>
+    (() => {
+      const d = document.documentElement, nav = performance.getEntriesByType('navigation')[0], c = navigator.connection;
+      let inside = false; try { inside = Boolean(document.referrer) && new URL(document.referrer).origin === location.origin; } catch {}
+      if (!location.hash && !inside && nav?.type !== 'back_forward' && !d.dataset.still && !c?.saveData && !/2g/.test(c?.effectiveType ?? '') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { d.dataset.dive = ''; setTimeout(() => { if (d.dataset.dive === '') delete d.dataset.dive; }, 11000); }
+    })();
+  </script>
+  <div class="isl-dive" data-dive-in>
+    <video muted playsinline preload="none" tabindex="-1" aria-hidden="true" data-tall={`/isles/earth-tall.mp4?v=${V}`} data-wide={`/isles/earth-wide.mp4?v=${V}`}></video>
+    <button type="button" class="isl-chip isl-skip" data-dive-skip>Skip</button>
+  </div>
   <div class="isl-sea" data-sea>
     <div class="isl-top">
       <h1>{first} <span>{rest.join(' ')}</span></h1>
@@ -62,6 +74,13 @@ const V = 1;
     <div class="isl-sheet" data-sheet hidden>
       <div class="isl-sheet-b" data-sheet-body></div>
       <button type="button" class="isl-x" data-sheet-close><span aria-hidden="true">×</span><span class="sr-only">Close the card</span></button>
+    </div>
+    <label class="isl-hour"><span class="sr-only">Time of day</span><b data-hour-text>12:30</b><input type="range" min="0" max="24" step="0.05" value="12.5" data-hour /></label>
+    <button type="button" class="isl-walk" data-walk>Walk here</button>
+    <div class="isl-feet">
+      <div class="isl-stick" data-stick aria-hidden="true"><i data-knob></i></div>
+      <p class="isl-how"><span>Tap the ground to walk there. Drag to look round.</span><span>W A S D to walk, drag to look round, Shift to run.</span></p>
+      <button type="button" class="isl-chip isl-up" data-walk-end>Back to the air</button>
     </div>
     <button type="button" class="isl-back" data-map-close><span aria-hidden="true">←</span> Islands</button>
   </div>
@@ -103,6 +122,22 @@ const V = 1;
   .isl { --kb-ink: #fff; --kb-ink-2: rgb(255 255 255 / 0.82); --kb-ink-3: rgb(255 255 255 / 0.66); --kb-rule: rgb(255 255 255 / 0.16); --kb-rule-2: rgb(255 255 255 / 0.32); --kb-surface: #0a0b0d; --kb-raised: #16181b; --kb-jade: #7fd0b0; color-scheme: dark; position: relative; color: #fff; background: #000; margin-top: calc(-1 * var(--kb-bar-h) - env(safe-area-inset-top)); }
   .isl :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .isl [hidden] { display: none !important; }
+
+  /* ---- the fall from space ---- */
+  .isl-dive { display: none; position: fixed; inset: 0; z-index: 80; background: #000; transition: opacity 500ms; }
+  html[data-dive] { overflow: hidden; }
+  html[data-dive] .isl-dive { display: block; }
+  html[data-dive] :is(.kb-header, .kb-foot) { visibility: hidden; }
+  .isl-dive video { width: 100%; height: 100%; object-fit: cover; }
+  .isl-skip { position: absolute; right: max(var(--kb-margin), env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); animation: isl-in 500ms 900ms both; }
+  html[data-dive='land'] .isl-dive { opacity: 0; pointer-events: none; }
+  /* the islands come up to meet the visitor, the near ones first */
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-dive=''] .isl-one, html[data-dive=''] .isl-top { opacity: 0; }
+    .isl[data-landed] .isl-one { animation: isl-rise 1500ms cubic-bezier(0.2, 0.9, 0.25, 1.04) calc(var(--n) * 110ms) both; }
+    .isl[data-landed] .isl-top { animation: isl-in 900ms 700ms both; }
+    @keyframes isl-rise { from { opacity: 0; transform: scale(0.35); filter: blur(5px); } 45% { opacity: 1; filter: blur(0); } to { opacity: 1; transform: none; filter: none; } }
+  }
 
   /* ---- the islands ---- */
   .isl-sea { position: relative; overflow: clip; height: 213vw; }
@@ -169,6 +204,28 @@ const V = 1;
   .isl-map:not([data-live]) .isl-hint, .isl-hint[data-off] { opacity: 0; }
   .isl-map[data-still] .isl-hint, .isl-map:not([data-still]) .isl-why { display: none; }
   .isl-back { position: absolute; left: max(var(--kb-margin), env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: #fff; color: #0a0b0d; font-size: 0.9375rem; font-weight: 520; cursor: pointer; }
+  /* the hour: slide the sun */
+  .isl-hour { position: absolute; right: max(var(--kb-margin), env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; border-radius: 999px; background: rgb(8 9 11 / 0.72); border: 1px solid rgb(255 255 255 / 0.26); transition: opacity 300ms; }
+  .isl-hour b { font: 500 0.875rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .isl-hour input { appearance: none; width: clamp(96px, 28vw, 220px); height: 44px; margin: 0; background: none; cursor: pointer; touch-action: none; }
+  .isl-hour input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #26345f 0 18%, #d98d5c 27%, #e9e4d6 38% 64%, #e08a52 74%, #4a4675 80%, #26345f 86%); }
+  .isl-hour input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #26345f 0 18%, #d98d5c 27%, #e9e4d6 38% 64%, #e08a52 74%, #4a4675 80%, #26345f 86%); }
+  .isl-hour input::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: #fff; border: 0; }
+  .isl-hour input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0; }
+  .isl-map:not([data-live]) :is(.isl-hour, .isl-walk) { opacity: 0; visibility: hidden; }
+
+  /* on foot */
+  .isl-walk { position: absolute; right: max(var(--kb-margin), env(safe-area-inset-right)); top: calc(68px + env(safe-area-inset-top)); min-height: 44px; padding: 0 20px; border-radius: 999px; background: #fff; color: #0a0b0d; font-size: 0.9375rem; font-weight: 520; cursor: pointer; transition: opacity 300ms; }
+  .isl-feet { display: none; }
+  .isl-map[data-walk] :is(.isl-foot, .isl-walk) { opacity: 0; visibility: hidden; }
+  .isl-map[data-walk] .isl-feet { display: block; }
+  .isl-stick { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%; background: rgb(8 9 11 / 0.42); border: 1.5px solid rgb(255 255 255 / 0.5); touch-action: none; }
+  .isl-stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: #fff; transition: transform 90ms; }
+  .isl-up { position: absolute; right: max(var(--kb-margin), env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); background: rgb(8 9 11 / 0.82); }
+  .isl-how { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: calc(166px + env(safe-area-inset-bottom)); max-width: 24ch; font-size: 0.9375rem; line-height: 1.35; text-shadow: 0 1px 12px rgb(0 0 0 / 0.8); animation: isl-how 9s both; pointer-events: none; }
+  .isl-how span + span { display: none; }
+  @keyframes isl-how { 0%, 25% { opacity: 0; } 32%, 88% { opacity: 1; } to { opacity: 0; } }
+  @media (hover: hover) and (min-width: 60rem) { .isl-stick, .isl-how span:first-child { display: none; } .isl-how { bottom: calc(38px + env(safe-area-inset-bottom)); max-width: none; } .isl-how span + span { display: inline; } }
   .isl-pins { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
   .isl-pin { position: absolute; left: 0; top: 0; padding: 0 0 26px; pointer-events: auto; cursor: pointer; will-change: transform; }
   .isl-pin span { display: flex; align-items: center; min-height: 36px; padding: 0 13px; border-radius: 10px; background: rgb(8 9 11 / 0.82); border: 1px solid rgb(255 255 255 / 0.26); color: #fff; font-size: 0.875rem; font-weight: 520; white-space: nowrap; transition: background-color 200ms, color 200ms; }
@@ -219,6 +276,26 @@ const V = 1;
 
 <script>
   const root = document.querySelector<HTMLElement>('[data-isl]')!;
+  // the fall from space, once on a fresh visit; anything but a playing film ends it at once
+  const page = document.documentElement;
+  if ('dive' in page.dataset) {
+    const film = root.querySelector<HTMLVideoElement>('[data-dive-in] video')!, LAND = 3.85;
+    let over = false;
+    const land = () => {
+      if (over) return; over = true; clearTimeout(wait);
+      page.dataset['dive'] = 'land'; root.dataset['landed'] = '';
+      setTimeout(() => { delete page.dataset['dive']; film.removeAttribute('src'); film.load(); }, 560);
+      setTimeout(() => { delete root.dataset['landed']; }, 2600);
+    };
+    let wait = window.setTimeout(land, 3000);
+    const look = () => { if (over) return; if (film.currentTime >= LAND) land(); else requestAnimationFrame(look); };
+    film.addEventListener('playing', () => { clearTimeout(wait); wait = window.setTimeout(land, 9000); look(); }, { once: true });
+    film.addEventListener('error', land); film.addEventListener('ended', land);
+    root.querySelector('[data-dive-in]')!.addEventListener('click', land);
+    for (const e of ['keydown', 'wheel', 'touchmove'] as const) addEventListener(e, land, { once: true, passive: true });
+    film.src = innerWidth < innerHeight ? film.dataset['tall']! : film.dataset['wide']!;
+    film.play().catch(land);
+  }
   // the films play only while they can be seen, and only for people who want motion and have the data for it
   const saver = Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const map = root.querySelector<HTMLElement>('[data-map]')!, films = [...root.querySelectorAll<HTMLVideoElement>('video[data-src]')];
@@ -227,13 +304,13 @@ const V = 1;
     const play = (v: HTMLVideoElement) => {
       // an open map gets the whole device: the other films stop at once, its own when the map is there
       const open = root.dataset['open'], other = open && (map.hasAttribute('data-live') || v.closest<HTMLElement>('[data-island]')!.dataset['island'] !== open);
-      if (calm.matches || !seen.has(v) || document.hidden || other) { v.pause(); return; }
+      if (calm.matches || !seen.has(v) || document.hidden || other || page.dataset['dive'] === '') { v.pause(); return; }
       if (!v.src) v.src = v.dataset['src']!;
       void v.play().then(() => { v.dataset['on'] = ''; }).catch(() => undefined);
     };
     const io = new IntersectionObserver((list) => { for (const e of list) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); play(e.target as HTMLVideoElement); } }, { rootMargin: '10% 0px' });
     films.forEach((v) => io.observe(v));
-    const again = new MutationObserver(() => films.forEach(play)); again.observe(root, { attributes: true, attributeFilter: ['data-open'] }); again.observe(map, { attributes: true, attributeFilter: ['data-live'] });
+    const again = new MutationObserver(() => films.forEach(play)); again.observe(root, { attributes: true, attributeFilter: ['data-open'] }); again.observe(map, { attributes: true, attributeFilter: ['data-live'] }); again.observe(page, { attributes: true, attributeFilter: ['data-dive'] });
     calm.addEventListener('change', () => films.forEach(play)); document.addEventListener('visibilitychange', () => films.forEach(play));
   }
   const begin = () => import('@/scripts/isles').then((m) => m.start(root));

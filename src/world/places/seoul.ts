@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { file } from '../atlas';
 import { Kit, canvasTexture, type PlaceContext } from './kit';
-import { rough } from './surfaces';
+import { pavers, rough } from './surfaces';
 
 export const NAMSAN: [number, number] = [-5455, -16832];
 export const LOTTE: [number, number] = [4645, -12535];
@@ -30,7 +30,7 @@ export const offNamsan = (x: number, z: number, tree: boolean) => {
 
 export function namsan(ctx: PlaceContext) {
   const k = new Kit(ctx), { noise, night, fine } = ctx, g0 = ctx.height(...NAMSAN), Y = (x: number, z: number) => ctx.height(x + NAMSAN[0], z + NAMSAN[1]) - g0;
-  const concrete = rough(noise, '#cbc8c0', 0.25, 0.7), steel = new THREE.MeshStandardMaterial({ color: '#b9bdc2', roughness: 0.4, metalness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.5, metalness: 0.4 });
+  const concrete = rough(noise, '#b4b0a6', 0.35, 0.8), paved = pavers(noise), steel = new THREE.MeshStandardMaterial({ color: '#b9bdc2', roughness: 0.4, metalness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.5, metalness: 0.4 });
   const wash = canvasTexture(8, 512, (g) => { const q = g.createLinearGradient(0, 0, 0, 512); for (const [t, c] of [[0, '#fff'], [0.12, '#dfe6ff'], [0.4, '#7c8cc8'], [0.75, '#a9b8ee'], [1, '#fff']] as const) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, 0, 8, 512); }, false);
   const shaft = shine('#3f7cff', 0, 1.35, night, wash); shaft.color.set('#d6d3cb'); shaft.roughness = 0.75; shaft.metalness = 0;
   const rooms = canvasTexture(512, 32, (g) => { let s = 9; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); g.fillStyle = '#1a120a'; g.fillRect(0, 0, 512, 32); for (let x = 0; x < 64; x++) { const v = 0.35 + 0.65 * r(); g.fillStyle = `rgb(${(255 * v) | 0},${(200 * v) | 0},${(132 * v) | 0})`; g.fillRect(x * 8 + 1, 3, 6, 26); g.fillStyle = `rgba(255,250,235,${0.5 * v})`; g.fillRect(x * 8 + 2, 4, 4, 3); } }, false);
@@ -41,7 +41,8 @@ export function namsan(ctx: PlaceContext) {
   { const g = new THREE.CylinderGeometry(4.6, 6.6, 118, 48, 1, true); g.translate(0, 59, 0); k.put(shaft, g); ring(12, 1, 0, (x, z) => { const g2 = new THREE.CylinderGeometry(0.22, 0.3, 117, 5, 1, true); g2.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-x * 2, 118, -z * 2).normalize()))); g2.translate(x * 5.65, 58.5, z * 5.65); k.put(shaft, g2); }); }
   // the plaza building at its foot: three terraces, glass all round, stairs and lamps
   for (const [r, y, h] of [[37, -3, 3.4], [29, 0.4, 4.6], [21, 5.4, 4.4], [13, 10.2, 3.6]] as const) { k.tube(windows, r - 1.2, r - 1.2, h, 0, y, 0, 64, true); k.tube(concrete, r, r, 0.6, 0, y + h, 0, 64); k.tube(concrete, r + 0.6, r + 0.6, 0.22, 0, y + h + 0.6, 0, 64); k.tube(warm, r + 0.62, r + 0.62, 0.12, 0, y + h + 0.35, 0, 64, true); ring(Math.round(r * 1.1), r - 1, y, (x, z, a) => k.box(concrete, 0.35, h, 0.7, x, y, z, Math.PI / 2 - a)); if (fine) ring(Math.round(r * 2.2), r - 0.2, y, (x, z) => k.beam(steel, [x, y + h + 0.6, z], [x, y + h + 1.7, z], 0.04, 4)); { const g = new THREE.TorusGeometry(r - 0.2, 0.05, 4, 64); g.rotateX(Math.PI / 2); g.translate(0, y + h + 1.7, 0); k.put(steel, g); } }
-  k.tube(concrete, 44, 46, 5, 0, -7, 0, 64); k.box(concrete, 84, 1, 26, 40, Y(40, 0) + 0.2, -2, -0.12);
+  k.tube(concrete, 44, 46, 5, 0, -7, 0, 64); k.box(concrete, 84, 1, 26, 40, Y(40, 0) + 0.2, -2, -0.12); k.box(paved, 83.4, 0.02, 25.4, 40, Y(40, 0) + 1.2, -2, -0.12);
+  for (const [r, y] of [[37, 0.4], [29, 5], [21, 9.8]] as const) k.tube(paved, r - 0.3, r - 0.3, 0.02, 0, y + 0.82, 0, 64);
   // four stacked observation decks, ringed with light
   const deck = (y: number, r: number, h: number, light: THREE.Material) => {
     k.lathe(concrete, [[4.6, y - 5.5], [r * 0.86, y - 0.8], [r, y + 0.5]], 0, 0, 0, 64); k.tube(windows, r * 0.985, r, h, 0, y + 0.5, 0, 64, true); k.lathe(concrete, [[r, y + 0.5 + h], [r * 1.05, y + 1.1 + h], [r * 0.96, y + 2.2 + h], [4, y + 2.9 + h]], 0, 0, 0, 64);

@@ -23,7 +23,7 @@ export class Ground {
   shared: { uNight: { value: number }; uTime: { value: number }; uNoise: { value: THREE.Texture } };
   private levels: LevelData[];
 
-  constructor(levels: LevelData[], noise: THREE.Texture, private photos: THREE.DataArrayTexture, pads: Pad[], step: number) {
+  constructor(levels: LevelData[], noise: THREE.Texture, private photos: THREE.DataArrayTexture, pads: Pad[], step: number, private lush = 0) {
     this.levels = levels;
     this.shared = { uNight: { value: 0 }, uTime: { value: 0 }, uNoise: { value: noise } };
     // Finer grids meet the coarser ground at their rim, so there is no cliff between levels.
@@ -107,7 +107,7 @@ export class Ground {
     m.customProgramCacheKey = () => `ground${n}${parent ? 'p' : ''}`;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared, {
-        uPhoto: { value: this.photos },
+        uPhoto: { value: this.photos }, uLush: { value: this.lush },
         uBase: { value: l.map }, uBaseR: { value: uvOf(l.level.rect) },
         ...(parent && { uParent: { value: parent.map }, uParentR: { value: uvOf(parent.level.rect) } }),
         ...Object.fromEntries(l.details.flatMap((d, i) => [[`uDet${i}`, { value: d.map }], [`uMask${i}`, { value: d.mask }], [`uDetR${i}`, { value: uvOf(d.rect) }]])),
@@ -119,20 +119,24 @@ export class Ground {
         transformed.y -= far * far / 12742000.0; // the Earth curves away`);
       const decl = l.details.map((_, i) => `uniform sampler2D uDet${i}, uMask${i}; uniform vec4 uDetR${i};`).join('\n');
       const paint = l.details.map((_, i) => /* glsl */ `
-        { vec2 q = (vW.xz - uDetR${i}.xy) * uDetR${i}.zw; float k = rim(q, 0.045);
+        { vec2 q = (wp - uDetR${i}.xy) * uDetR${i}.zw; float k = rim(q, 0.045);
           if (k > 0.0) { vec4 c = texture2D(uDet${i}, q); vec4 a = texture2D(uMask${i}, q); land = mix(land, c.rgb, k); mask = mix(mask, a.rgb, k); near = max(near, k); } }`).join('');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', /* glsl */ `#include <common>
 varying vec3 vW;
 uniform sampler2D uBase, uNoise; uniform vec4 uBaseR; uniform mediump sampler2DArray uPhoto;
 // how a photographed surface varies around its own average
-vec3 grit(float layer, float metres){ vec2 q = vW.xz / metres; return texture(uPhoto, vec3(q, layer)).rgb / max(textureLod(uPhoto, vec3(q, layer), 12.0).rgb, vec3(0.02)); } uniform float uNight, uTime;
+vec3 grit(float layer, float metres){ vec2 q = vW.xz / metres; return texture(uPhoto, vec3(q, layer)).rgb / max(textureLod(uPhoto, vec3(q, layer), 12.0).rgb, vec3(0.02)); } uniform float uNight, uTime, uLush;
 ${parent ? 'uniform sampler2D uParent; uniform vec4 uParentR;' : ''}
 ${decl}
 float rim(vec2 q, float w){ vec2 e = smoothstep(vec2(0.0), vec2(w), q) * smoothstep(vec2(0.0), vec2(w), 1.0 - q); return e.x * e.y; }
-float gWater, gLamp, gShore;
+float gWater, gLamp, gShore, gRelief, gClose;
 float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) => `q = (w - uDetR${i}.xy) * uDetR${i}.zw; if (rim(q, 0.01) > 0.0) s += textureLod(uMask${i}, q, lod).b;`).join(' ')} return s; }`)
         .replace('#include <map_fragment>', /* glsl */ `
+        // the satellite's soft borders get a natural, broken line close to the camera
+        gClose = 1.0 - smoothstep(350.0, 1500.0, length(vViewPosition)); gRelief = 0.0;
+        vec2 wp = vW.xz;
+        if (gClose > 0.0) wp += ((texture2D(uNoise, vW.xz / 97.0).rg - 0.5) * 7.0 + (texture2D(uNoise, vW.zx / 19.0).rg - 0.5) * 3.0 + (texture2D(uNoise, vW.xz / 3.3).gb - 0.5) * 0.9) * gClose;
         vec2 q0 = (vW.xz - uBaseR.xy) * uBaseR.zw;
         vec3 land = texture2D(uBase, q0).rgb, mask = vec3(0.0);
         float near = 0.0;
@@ -145,15 +149,29 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
         gWater = smoothstep(0.42, 0.6, mask.r);
         land *= mix(1.0 + (g1 - 0.5) * 0.35 + (g2 - 0.5) * 0.4 + (g3 - 0.5) * 0.34, 1.0, gWater * 0.9);
         // close to the camera, real grass, earth and paving take over from the satellite picture
-        float close = 1.0 - smoothstep(350.0, 1700.0, length(vViewPosition));
-        if (close > 0.0 && gWater < 0.99) {
-          float green = smoothstep(0.0, 0.035, land.g - max(land.r, land.b) * 0.96);
-          float grey = (1.0 - smoothstep(0.02, 0.075, max(max(land.r, land.g), land.b) - min(min(land.r, land.g), land.b))) * (1.0 - green);
-          float road = smoothstep(0.25, 0.7, mask.g);
-          vec3 soil = mix(grit(1.0, 6.0), grit(1.0, 29.0), 0.4), turf = mix(grit(0.0, 4.0), grit(0.0, 17.0), 0.35);
-          vec3 v = mix(mix(soil, turf, green), grit(3.0, 4.5), grey * 0.8);
-          v = mix(v, grit(2.0, 7.0), road);
-          land *= mix(vec3(1.0), clamp(v, 0.45, 1.8), close * (1.0 - gWater) * near);
+        if (gClose > 0.0 && gWater < 0.99) {
+          float lumL = dot(land, vec3(0.3, 0.56, 0.14)), hi = max(max(land.r, land.g), land.b), lo = min(min(land.r, land.g), land.b);
+          float green = smoothstep(-0.012, 0.03, land.g - max(land.r, land.b) * 0.97), grey = (1.0 - smoothstep(0.02, 0.07, hi - lo)) * (1.0 - green) * mix(smoothstep(0.13, 0.25, lumL), smoothstep(0.3, 0.45, lumL), step(0.2, uLush)), wood = smoothstep(0.25, 0.7, mask.g);
+          float c1 = texture2D(uNoise, vW.xz / 53.0).g, c2 = texture2D(uNoise, vW.zx / 14.0).g, c3 = texture2D(uNoise, vW.xz / 2.1).b;
+          // grass grows in clumps, thins to dry stalks and gives way to trodden earth and gravel
+          float turfK = smoothstep(0.32, 0.72, green * 0.86 + (c1 - 0.5) * 0.9 + (c2 - 0.5) * 0.7 + (c3 - 0.5) * 0.35 + 0.12 + uLush);
+          float stony = smoothstep(0.52, 0.72, c2 * 0.6 + texture2D(uNoise, vW.zx / 31.0).g * 0.5) * (1.0 - turfK);
+          vec3 turf = mix(texture(uPhoto, vec3(vW.xz / 2.7, 0.0)).rgb, texture(uPhoto, vec3(vW.zx / 11.0, 0.0)).rgb, 0.4), soil = mix(texture(uPhoto, vec3(vW.xz / 3.9, 1.0)).rgb, texture(uPhoto, vec3(vW.zx / 17.0, 1.0)).rgb, 0.4);
+          float blade = dot(turf, vec3(0.33));
+          turf = mix(turf, blade * vec3(0.88, 1.14, 0.44), 0.75);
+          turf = mix(turf, blade * vec3(1.42, 1.2, 0.7), smoothstep(0.45, 0.72, c1 * 0.7 + c3 * 0.35) * (1.0 - uLush)); // straw
+          turf *= mix(1.5, 1.0, step(0.2, uLush));
+          soil *= mix(vec3(0.86, 0.86, 0.84), vec3(0.62, 0.6, 0.55), step(0.2, uLush)) * (0.82 + 0.42 * c1);
+          vec3 real = mix(soil, texture(uPhoto, vec3(vW.xz / 1.9, 2.0)).rgb * vec3(2.0, 1.85, 1.6), stony * 0.55);
+          real = mix(real, turf, turfK);
+          real = mix(real, texture(uPhoto, vec3(vW.xz / 3.2, 3.0)).rgb * 0.8, grey * 0.7 * (1.0 - turfK) * (1.0 - wood));
+          // under trees: fallen leaves over dark earth, with moss and thin grass between
+          vec3 litter = soil * mix(vec3(0.95, 0.94, 0.66), vec3(1.3, 1.1, 0.68), smoothstep(0.4, 0.7, c3 * 0.6 + c2 * 0.5));
+          real = mix(real, mix(litter, turf * 0.85, smoothstep(0.36, 0.66, c1 * 0.5 + c2 * 0.4 + c3 * 0.25) * 0.8), wood * 0.9);
+          gRelief = dot(real, vec3(0.33));
+          float lumR = max(dot(real, vec3(0.3, 0.56, 0.14)), 0.01);
+          real *= clamp(pow(lumL / mix(lumR, 0.12, 0.75), 0.55), 0.6, 1.5);
+          land = mix(land, real, gClose * near * (1.0 - gWater) * 0.92);
         }
         diffuseColor.rgb = mix(land, vec3(0.012, 0.034, 0.034) + land * 0.22, gWater);
         // street lamps where the roads are; farther out, a scatter of lights where the image shows a town
@@ -173,6 +191,12 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
         }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.17, gWater);')
         .replace('#include <normal_fragment_maps>', /* glsl */ `
+        if (gRelief > 0.0) { // pebbles and tufts catch the light
+          float fine_ = 1.0 - smoothstep(0.05, 0.5, max(fwidth(vW.x), fwidth(vW.z)));
+          vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1);
+          vec2 dh = vec2(dFdx(gRelief), dFdy(gRelief)) * 0.55 * fine_;
+          normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
+        }
         if (gWater > 0.01) {
           vec2 w = texture2D(uNoise, vW.xz / 61.0 + uTime * vec2(0.010, 0.006)).rg + texture2D(uNoise, vW.zx / 23.0 - uTime * vec2(0.012, 0.017)).gb + texture2D(uNoise, vW.xz / 240.0 + uTime * 0.002).gr - 1.5;
           float calm = 0.16 / (1.0 + length(vViewPosition) / 2600.0);

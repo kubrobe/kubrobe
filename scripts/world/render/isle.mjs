@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 //   xvfb-run -a node isle.mjs suwon pack       packs frames that are already there
 // The camera comes from src/data/islands.ts, so an opened map starts exactly where the film is. GAIN is how much brighter than the map.
 const HERE = import.meta.dirname, SITE = process.env.SITE ?? path.resolve(HERE, '../../..'), out = process.env.OUT ?? 'out';
-const [id, first = '0', step = '1'] = process.argv.slice(2), GAIN = { bekobod: 1.3, tashkent: 1.15, campus: 1.3, suwon: 1.55, seoul: 1.6 }[id], dir = `${out}/${id}`;
+const [id, first = '0', step = '1'] = process.argv.slice(2), GAIN = { bekobod: 1.15, tashkent: 1.08, campus: 1.15, suwon: 1.3, seoul: 1.5 }[id], dir = `${out}/${id}`;
 const W = 1000, H = 640, TOP = 190, LOOP = 144, FADE = 12; // a square picture, cut to its middle; the last frames run into the first
 fs.mkdirSync(dir, { recursive: true });
 const pack = () => {
@@ -41,7 +41,7 @@ world.size(W, W); await world.loadBase(land);
 await world.loadLand(land, PLACES[land].map((p) => (Math.hypot(p.at[0] - cx, p.at[1] - cz) < R + 500 || p.flat ? p : { ...p, build: undefined })));
 // true black around the island: no grain, no darker corners
 const post = world.post.out, before = post.fragmentShader;
-post.fragmentShader = before.replace('c *= 1.0 - 0.7 * smoothstep(0.3, 1.05, length(q));', '').replace('c += (h(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.022;', 'c = max(vec3(0.0), (c - 0.026) * 1.027);').replace('uExposure * 0.86', `uExposure * ${GAIN.toFixed(3)}`);
+post.fragmentShader = before.replace(/c \*= 1\.0 - [\d.]+ \* smoothstep\([\d., ]+, length\(q\)\);/, '').replace(/c \+= \(h\(gl_FragCoord\.xy \+ fract\(uTime\) \* 91\.7\) - 0\.5\) \* [\d.]+;/, 'c = max(vec3(0.0), (c - 0.026) * 1.027);').replace('uExposure * 0.86', `uExposure * ${GAIN.toFixed(3)}`);
 const c = world.c[land], scene = c.scene; c.sky.mesh.visible = false;
 let fine = 0; c.ground.levels.forEach((l, i) => { const q = l.level.rect; if (cx > q[0] && cx < q[1] && cz > q[2] && cz < q[3]) fine = i; }); c.ground.group.children.forEach((g, i) => { g.visible = i === fine; });
 const prep = c.prepare.bind(c); c.prepare = (...a) => { prep(...a); c.fog.near = 1e8; c.fog.far = 1e9; };

@@ -753,6 +753,7 @@ function build(scene, env, font, ctx) {
     const mesh = new THREE.Mesh(mergeGeometries(list), m);
     mesh.castShadow = !m.transparent; mesh.receiveShadow = true; scene.add(mesh);
   }
+  return M;
 }
 
 // ---------- what the glass and polished stone reflect ----------
@@ -783,6 +784,10 @@ function environment(renderer) {
 export async function campus(ctx) {
   const font = await new FontLoader().loadAsync(file('letters.json'));
   const group = new THREE.Group();
-  build(group, environment(ctx.renderer), font, ctx);
+  const M = build(group, environment(ctx.renderer), font, ctx);
+  // in the evening the rooms light up, and the glass has no bright sky left to show
+  const dim = [M.glass, M.glass2, M.glassBlue, M.porchGlass, M.roof, M.steel].map((m) => [m, m.envMapIntensity]);
+  for (const [m, c] of [[M.glass2, '#ffd9a6'], [M.glassBlue, '#ffe6c4']]) { m.emissive.set(c); m.emissiveMap = M.lit.emissiveMap; m.emissiveIntensity = 0; }
+  group.userData.tick = () => { const n = ctx.night.value; for (const [m, v] of dim) m.envMapIntensity = v * (1 - 0.9 * n); M.lamp.emissiveIntensity = 0.12 + 7 * n; M.glass2.emissiveIntensity = 1.7 * n; M.glassBlue.emissiveIntensity = 0.8 * n; M.lit.emissiveIntensity = 0.5 + 1.8 * n; M.porchGlass.emissiveIntensity = 0.09 + 1.2 * n; };
   return group;
 }

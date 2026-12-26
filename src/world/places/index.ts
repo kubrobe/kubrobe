@@ -21,22 +21,22 @@ const onCampus = (x: number, z: number, m: number) => BASE.every(([ax, az], i) =
 export const PLACES: Record<Land, Place[]> = {
   uz: [
     // a corner of the town: its own houses, lanes and trees fill the box, so everything mapped steps aside
-    { id: 'hood', at: HOOD, shade: 118, lift: 0.05, pad: { r: 118, blend: 70 }, build: hood, clear: offHood },
+    { id: 'hood', fill: 420, at: HOOD, shade: 118, lift: 0.05, pad: { r: 118, blend: 70 }, build: hood, clear: offHood },
     { id: 'hood-life', at: HOOD, shade: 1, focus: false, lift: 0.05, build: hoodLife },
     { id: 'dam', at: DAM, shade: 700, build: dam, clear: (x, z) => Math.hypot(x, z) > 60 || x + DAM[0] > 500 },
     { id: 'works', at: WORKS, shade: 1300, build: works, clear: (x, z) => !isHall(x + WORKS[0], z + WORKS[1]) },
-    { id: 'campus', at: CAMPUS, lift: 0.12, shade: 185, pad: { r: 175, blend: 120 }, clear: (x, z, tree) => !onCampus(x, z, tree ? 2 : 3), build: async (c) => (await import('./tashkent-campus.js')).campus(c) },
-    { id: 'campus-life', at: CAMPUS, shade: 1, focus: false, lift: 0.12, build: campusLife },
-    { id: 'square', at: SQUARE, shade: 330, pad: { r: 100, blend: 45 }, build: square, clear: offSquare },
+    { id: 'campus', fill: 470, at: CAMPUS, lift: 0.12, shade: 185, pad: { r: 175, blend: 120 }, clear: (x, z, tree) => !onCampus(x, z, tree ? 2 : 3), build: async (c) => (await import('./tashkent-campus.js')).campus(c) },
+    { id: 'campus-life', at: CAMPUS, shade: 1, focus: false, lift: 0.12, build: (c) => campusLife(c, CAMPUS) },
+    { id: 'square', fill: 470, at: SQUARE, shade: 330, pad: { r: 100, blend: 45 }, build: square, clear: offSquare },
     { id: 'square-life', at: SQUARE, shade: 1, focus: false, build: (c) => squareLife(c, SQUARE) },
-    { id: 'tower', at: TOWER, shade: 420, build: tower, clear: (x, z) => Math.hypot(x, z) > 62 },
+    { id: 'tower', fill: 300, at: TOWER, shade: 420, build: tower, clear: (x, z) => Math.hypot(x, z) > 62 },
   ],
   kr: [
-    { id: 'suwon', at: SUWON, shade: 430, build: suwon, clear: offPitch },
+    { id: 'suwon', fill: 470, at: SUWON, shade: 430, build: suwon, clear: offPitch },
     { id: 'suwon-life', at: SUWON, shade: 1, focus: false, build: (c) => suwonLife(c, SUWON) },
     { id: 'namsan', at: NAMSAN, shade: 700, build: namsan, clear: offNamsan },
     { id: 'namsan-life', at: NAMSAN, shade: 1, focus: false, build: (c) => namsanLife(c, NAMSAN) },
-    { id: 'lotte', at: LOTTE, shade: 700, focus: false, build: lotte, clear: (x, z) => Math.hypot(x, z) > 60 },
+    { id: 'lotte', fill: 360, at: LOTTE, shade: 700, focus: false, build: lotte, clear: (x, z) => Math.hypot(x, z) > 60 },
     { id: 'han', at: [0, 0], shade: 1, focus: false, flat: true, build: bridges },
   ],
 };

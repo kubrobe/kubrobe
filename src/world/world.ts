@@ -8,7 +8,8 @@ import { Roads } from './roads';
 import { plant } from './trees';
 import { loadAssets, type Assets } from './assets';
 import { furnish } from './streets';
-import { EDGE, Sky, installHaze, noiseTexture, type Skies } from './sky';
+import { flock, infill } from './infill';
+import { AIR, EDGE, Sky, installHaze, noiseTexture, type Skies } from './sky';
 import { Post } from './post';
 import { Light, MOODS } from './moods';
 import { aimLocal, type Pose } from './rig';
@@ -39,6 +40,8 @@ export interface Place {
   pad?: { r: number; blend: number };
   /** Says where other buildings and trees may stay, measured from the place. */
   clear?: (x: number, z: number, tree: boolean) => boolean;
+  /** How far round it the space between the mapped things is filled in, in metres (see infill.ts). */
+  fill?: number;
   /** Places that share a shadow map with an earlier one leave this out of the focus list. */
   focus?: boolean;
   build?: (ctx: PlaceContext) => Promise<THREE.Object3D> | THREE.Object3D;
@@ -62,6 +65,8 @@ class Country {
   /** Glows and smoke draw themselves and know nothing of the edge: they stay out until the map is whole. */
   private loose?: THREE.Object3D[];
   private shadeKey = '';
+  /** Someone walking here: shadows gather round them and get sharp. */
+  walker: { x: number; z: number; r: number } | null = null;
   /** The maps of this country, and the pictures every country shares. */
   private maps: THREE.Texture[] = [];
   private common = new Set<THREE.Texture>();
@@ -86,12 +91,19 @@ class Country {
       map: i === 0 ? region : await image(`${level.id}.webp`, { aniso }),
       details: await Promise.all((level.details ?? []).map(async (d) => ({ rect: d.rect, map: await image(`${d.id}.webp`, { aniso }), mask: await image(`${d.id}_m.webp`, { color: false }) }))),
     })));
+    // where the detailed maps have water, for what may not stand in it
+    const pools = data.flatMap((d) => d.details.map((x) => {
+      const n = 512, c = document.createElement('canvas'); c.width = c.height = n;
+      const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(x.mask.image as CanvasImageSource, 0, 0, n, n);
+      return { r: x.rect, n, px: g.getImageData(0, 0, n, n).data };
+    }));
+    const wet = (x: number, z: number) => pools.some(({ r, n, px }) => x > r[0] && x < r[1] && z > r[2] && z < r[3] && px[((((z - r[2]) / (r[3] - r[2])) * n) | 0) * n * 4 + ((((x - r[0]) / (r[1] - r[0])) * n) | 0) * 4]! > 60);
     this.maps = data.flatMap((d, i) => [...(i ? [d.map] : []), ...d.details.flatMap((x) => [x.map, x.mask])]);
     this.common = new Set([region, this.noise, ...Object.values(assets) as THREE.Texture[], ...Object.values(this.skies) as THREE.Texture[]]);
     await breathe();
     const at = places.map((p) => ({ p, x: p.at[0], z: p.at[1] }));
     const pads: Pad[] = at.filter((a) => a.p.pad).map((a) => ({ x: a.x, z: a.z, ...a.p.pad! }));
-    this.ground = new Ground(data, this.noise, assets.ground, pads, q.step);
+    this.ground = new Ground(data, this.noise, assets.ground, pads, q.step, land === 'kr' ? 0.34 : 0.1);
     this.ground.shared.uNight = this.night;
     this.scene.add(this.ground.group);
     this.spots = at.filter((a) => a.p.focus !== false).map((a) => ({ x: a.x, z: a.z, r: a.p.shade }));
@@ -99,16 +111,38 @@ class Country {
     const clear = at.filter((a) => a.p.clear), kept = (x: number, z: number, tree: boolean) => clear.every((c) => c.p.clear!(x - c.x, z - c.z, tree));
     const city = new City(land, assets, { uNight: this.night, uNoise: { value: this.noise } }, q.fine);
     const roads = new Roads(land, assets, this.ground.shared, q.fine);
+    const grow: PlaceContext['plant'] = (list, season, size) => {
+      const rect = [list[0]! - 2000, list[0]! + 2000, list[1]! - 2000, list[1]! + 2000] as const, ox = list[0]!, oz = list[1]!;
+      return plant(season, assets, Int16Array.from(list, (v, i) => (v - (i % 2 ? oz : ox)) * 4), rect, list.length, this.ground.height, size, '#e6e4de', () => false);
+    };
+    const ways: number[] = []; // x0, z0, x1, z1, half the width: every wider street near a place
     for (const t of TOWNS[land]) {
       const [fp, spots, things, lines] = await Promise.all([footprints(t.id), treeSpots(t.id), streetThings(t.id), roadLines(t.id)]);
       await breathe();
+      { const cx = (t.rect[0] + t.rect[1]) / 2, cz = (t.rect[2] + t.rect[3]) / 2; let p = 0;
+        for (let r = 0; r < lines.count; r++) { const n = lines.points[r]!, half = lines.width[r]! / 8;
+          if (half > 2.9) for (let i = p; i < p + n - 1; i++) { const [a, b, c, d] = [0, 1, 2, 3].map((o) => lines.xy[i * 2 + o]! / 4 + (o % 2 ? cz : cx)) as [number, number, number, number]; if (at.some((o) => Math.hypot(a - o.x, b - o.z) < 520)) ways.push(a, b, c, d, half); }
+          p += n; } }
       const near = (x: number, z: number) => at.some((a) => Math.hypot(x - a.x, z - a.z) < 1500);
+      const look = (x: number, z: number) => { const d = Math.min(...at.filter((a) => a.p.focus !== false).map((a) => Math.hypot(x - a.x, z - a.z))); return q.lite ? 0 : q.fine ? (d < 620 ? 2 : d < 1100 ? 1 : 0) : d < 230 ? 2 : d < 420 ? 1 : 0; };
       roads.add(lines, t.rect, this.ground.surface, (x, z) => kept(x, z, false), near, t.id === 'seo' ? 4 : 3);
       await breathe();
-      city.add(fp, t.rect, this.ground.height, (x, z, h) => kept(x, z, false) && (q.fine || h > 14 || near(x, z)), t.id === 'seo' ? 5 : 3);
+      city.add(fp, t.rect, this.ground.height, (x, z, h) => kept(x, z, false) && (q.fine || h > 14 || near(x, z)), look, t.id === 'seo' ? 5 : 3);
+      if (!q.fine) { // fewer trees on phones: the ones round the places come first
+        const cx = (t.rect[0] + t.rect[1]) / 2, cz = (t.rect[2] + t.rect[3]) / 2, here: number[] = [], far: number[] = [];
+        for (let i = 0; i < spots.length; i += 2) { const x = spots[i]! / 4 + cx, z = spots[i + 1]! / 4 + cz; (at.some((a) => Math.hypot(x - a.x, z - a.z) < 460) ? here : far).push(spots[i]!, spots[i + 1]!); }
+        spots.set(here); spots.set(far, here.length);
+      }
       const trees = plant(t.id === 'mah' || t.id === 'bek' ? 'winter' : land, assets, spots, t.rect, Math.round((spots.length / 2) * q.trees), this.ground.height, land === 'uz' ? [7, 14] : [8, 15], '#e6e4de', (x, z) => !kept(x, z, true));
       const street = furnish(things, t.rect, this.ground.height, this.night, q.fine ? 3000 : 900, (x, z) => !kept(x, z, false), (x, z) => at.some((a) => Math.hypot(x - a.x, z - a.z) < (q.fine ? 520 : 260)));
       this.scene.add(trees, street.group); this.ticks.push(street.tick);
+      for (const a of at) {
+        if (!a.p.fill || q.lite || a.x < t.rect[0] || a.x > t.rect[1] || a.z < t.rect[2] || a.z > t.rect[3]) continue;
+        await breathe();
+        const more = infill({ land, at: [a.x, a.z], reach: q.fine ? a.p.fill : Math.min(a.p.fill, 230), fine: q.fine, winter: t.id === 'mah' || t.id === 'bek', night: this.night, height: this.ground.height, keep: (x, z) => kept(x, z, false) && kept(x, z, true) && !wet(x, z), plant: grow }, fp, lines, t.rect);
+        this.scene.add(more.group); this.ticks.push(more.tick);
+        const birds = flock([a.x, a.z], this.ground.height(a.x, a.z), q.fine ? 34 : 16); more.group.add(birds.mesh); this.ticks.push(birds.tick);
+      }
       await breathe();
     }
     roads.traffic(q.fine ? 260 : 90);
@@ -117,9 +151,15 @@ class Country {
     for (const g of this.scene.children) for (const o of g.children) if ((o as THREE.Mesh).isMesh && o.frustumCulled && Math.hypot(o.position.x, o.position.z) > 1) this.local.push({ o, x: o.position.x, z: o.position.z });
     const ctx: PlaceContext = { height: this.ground.height, surface: this.ground.surface, night: this.night, noise: this.noise, ground: assets.ground, fine: q.fine, renderer,
       townCentre: (id) => { const r = TOWNS[land].find((t) => t.id === id)!.rect; return [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2]; },
-      plant: (list, season, size) => {
-        const rect = [list[0]! - 2000, list[0]! + 2000, list[1]! - 2000, list[1]! + 2000] as const, ox = list[0]!, oz = list[1]!;
-        return plant(season, assets, Int16Array.from(list, (v, i) => (v - (i % 2 ? oz : ox)) * 4), rect, list.length, this.ground.height, size, '#e6e4de', () => false);
+      plant: grow,
+      lane: (x, z) => {
+        let best = 1e9, out: ReturnType<PlaceContext['lane']>;
+        for (let i = 0; i < ways.length; i += 5) {
+          const a = ways[i]!, b = ways[i + 1]!, ux = ways[i + 2]! - a, uz = ways[i + 3]! - b, l = Math.hypot(ux, uz); if (l < 14) continue;
+          const dx = ux / l, dz = uz / l, u = Math.min(l - 7, Math.max(7, (x - a) * dx + (z - b) * dz)), px = a + dx * u, pz = b + dz * u, far = Math.hypot(x - px, z - pz);
+          if (far < best) { best = far; const side = (x - px) * -dz + (z - pz) * dx < 0 ? -1 : 1, off = Math.max(1.6, ways[i + 4]! - 2); out = { x: px - dz * off * side, z: pz + dx * off * side, dx: dx * side, dz: dz * side }; }
+        }
+        return out;
       } };
     for (const a of at) {
       if (!a.p.build) continue;
@@ -179,6 +219,7 @@ class Country {
     if (!this.loose) { this.loose = []; this.scene.traverse((o) => { if (((o as THREE.Mesh).material as THREE.Material | undefined)?.type === 'ShaderMaterial' && o !== this.sky.mesh) this.loose!.push(o); }); }
     for (const o of this.loose) o.visible = EDGE.z === 0;
     this.ground.shared.uTime.value = time;
+    AIR.x = time; AIR.y = 0.42 * Math.max(0, 1 - l.night * 4);
     for (const { o, x, z } of this.local) o.visible = Math.hypot(x - focus.x, z - focus.z) < 45_000 + altitude * 4;
     for (const f of this.ticks) f(time, focus);
     this.sky.mesh.position.copy(cam.position);
@@ -200,7 +241,8 @@ class Country {
     // shadows belong to the nearest place, and are drawn again only when the place or the sun changes
     let best = this.spots[0]!, bd = Infinity;
     for (const s of this.spots) { const d = Math.hypot(s.x - focus.x, s.z - focus.z) - s.r; if (d < bd) { bd = d; best = s; } }
-    const key = `${best.x}|${moodKey}`;
+    if (this.walker) { const g = this.walker.r * 0.4; best = { x: Math.round(this.walker.x / g) * g, z: Math.round(this.walker.z / g) * g, r: this.walker.r }; }
+    const key = `${best.x}|${best.z}|${best.r}|${moodKey}`;
     const y = this.ground.height(best.x, best.z);
     this.sun.target.position.set(best.x, y, best.z);
     this.sun.position.copy(this.sun.target.position).addScaledVector(l.sunDir, best.r * 6);
@@ -321,15 +363,51 @@ export class World {
     const c = this.c[land], [x, z] = toXZ(land, p.lon, p.lat), g = c.ground.height(x, z);
     this.r.info.reset();
     aimLocal(cam, land, p, g, c.ground.height);
-    const above = cam.position.y - c.ground.height(cam.position.x, cam.position.z);
+    this.draw(land, moodKey, time, dim, p.dist, g + p.h, x, z);
+  }
+  private draw(land: Land, moodKey: string, time: number, dim: number, dist: number, y: number, x: number, z: number) {
+    const cam = this.camera, c = this.c[land], above = cam.position.y - c.ground.height(cam.position.x, cam.position.z);
     this.altitude = above;
-    cam.near = THREE.MathUtils.clamp(Math.min(p.dist * 0.08, above * 0.3), 0.6, 4000); cam.far = 420000 + above * 2;
+    cam.near = THREE.MathUtils.clamp(Math.min(dist * 0.08, above * 0.3), above < 4 ? 0.2 : 0.6, 4000); cam.far = above < 4 ? 60000 : 420000 + above * 2;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    this.focus.set(x, g + p.h, z);
+    this.focus.set(x, y, z);
     c.prepare(this.r, this.pmrem, this.light, moodKey, cam, this.focus, above, time, this.show);
     this.groundView.copy(cam);
     this.r.setRenderTarget(this.post.a); this.r.clear(); this.r.render(c.scene, cam);
     this.post.finish(0, this.light.exposure, 0.6 + 0.5 * this.light.night, time, dim, this.groundView);
+  }
+
+  /** Someone walking: a sharp shadow map round them, or none. */
+  walker(land: Land, at: { x: number; z: number; r: number } | null) { this.c[land].walker = at; }
+
+  /** Looks out from a point, for walking. Angles in degrees: 0 faces north, 90 east. */
+  stand(land: Land, x: number, y: number, z: number, way: number, up: number, fov: number, time: number, moodKey: string) {
+    const cam = this.camera, a = THREE.MathUtils.degToRad(way), e = THREE.MathUtils.degToRad(up);
+    cam.fov = fov; cam.aspect = this.w / this.h; cam.clearViewOffset(); this.land = land; this.r.info.reset();
+    cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.lookAt(x + Math.sin(a) * Math.cos(e), y + Math.sin(e), z - Math.cos(a) * Math.cos(e));
+    this.draw(land, moodKey, time, 0, 20, y, x, z);
+  }
+
+  /**
+   * What stands on the ground round x, z, seen from straight above: how high the top of things is over the ground, in metres, on a square grid.
+   * Plants, people and wires are left out: nobody bumps into those here.
+   */
+  tops(land: Land, x: number, z: number, reach: number, n: number) {
+    const c = this.c[land], base = c.ground.height(x, z), out: THREE.Object3D[] = [], hide = (o: THREE.Object3D) => { if (o.visible) { o.visible = false; out.push(o); } };
+    c.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (o.userData['soft'] || (o as THREE.LineSegments).isLine || (o as THREE.Points).isPoints || (m && (m.type === 'ShaderMaterial' || m.transparent))) hide(o); });
+    hide(c.ground.group);
+    const cam = new THREE.OrthographicCamera(-reach, reach, reach, -reach, 1, 900); cam.position.set(x, base + 600, z); cam.up.set(0, 0, -1); cam.lookAt(x, base, z); cam.updateMatrixWorld();
+    const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { b: { value: base } },
+      vertexShader: 'uniform float b; varying float v; void main(){ vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\np = modelMatrix * p; v = p.y - b; gl_Position = projectionMatrix * viewMatrix * p; }',
+      fragmentShader: 'varying float v; void main(){ float k = clamp((v + 100.0) / 512.0, 0.002, 0.999) * 255.0; gl_FragColor = vec4(floor(k) / 255.0, fract(k), 0.0, 1.0); }' });
+    const target = new THREE.WebGLRenderTarget(n, n), px = new Uint8Array(n * n * 4), old = new THREE.Color(), alpha = this.r.getClearAlpha(); this.r.getClearColor(old);
+    c.scene.overrideMaterial = mat; this.r.setClearColor(0, 0); this.r.setRenderTarget(target); this.r.clear();
+    const env = c.scene.background; c.scene.background = null; this.r.render(c.scene, cam); c.scene.background = env;
+    this.r.readRenderTargetPixels(target, 0, 0, n, n, px); c.scene.overrideMaterial = null; this.r.setClearColor(old, alpha); this.r.setRenderTarget(null); target.dispose(); mat.dispose();
+    for (const o of out) o.visible = true;
+    // rows run from south to north; 0 is bare ground
+    const top = new Float32Array(n * n); for (let i = 0; i < n * n; i++) top[i] = px[i * 4 + 3] ? base - 100 + ((px[i * 4]! + px[i * 4 + 1]! / 255) / 255) * 512 : -1e6;
+    return top;
   }
 
   dispose() { this.r.dispose(); }

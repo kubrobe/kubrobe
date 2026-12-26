@@ -14,6 +14,9 @@ export type Skies = Record<SkyName, THREE.Texture>;
  */
 export const EDGE = { x: 0, y: 0, z: 0, w: 1 };
 
+/** What the air does to every surface: seconds for the wind in the leaves, how much of the sky has drifting clouds. */
+export const AIR = { x: 0, y: 0, z: 0, w: 0 };
+
 /** For vertex shaders, after mvPosition is known. */
 export const EDGE_GLSL = /* glsl */ `
 #ifdef USE_FOG
@@ -33,11 +36,20 @@ let installed = false;
 export function installHaze() {
   if (installed) return;
   installed = true;
-  for (const lib of Object.values(THREE.ShaderLib)) if ('fogColor' in lib.uniforms) (lib.uniforms as Record<string, THREE.IUniform>).uEdge = { value: EDGE };
-  THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\nuniform vec4 uEdge; varying float vGone;\n#endif';
-  THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vGone;\n#endif';
+  for (const lib of Object.values(THREE.ShaderLib)) if ('fogColor' in lib.uniforms) { const u = lib.uniforms as Record<string, THREE.IUniform>; u.uEdge = { value: EDGE }; u.uAir = { value: AIR }; }
+  THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\nuniform vec4 uEdge, uAir; varying float vGone;\n#endif';
+  THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vGone; uniform vec4 uAir;\n#endif';
   // past the edge the ground drops into the dark, and everything standing on it goes with it
   THREE.ShaderChunk.project_vertex += EDGE_GLSL;
+  // soft shadows of clouds drift over the land
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', /* glsl */ `getDirectionalLightInfo( directionalLight, directLight );
+#ifdef USE_FOG
+    if (uAir.y > 0.0) {
+      vec2 cq = (cameraPosition.xz - vec2(dot(viewMatrix[0].xyz, vViewPosition), dot(viewMatrix[2].xyz, vViewPosition))) * 0.0042 + vec2(uAir.x * 0.012, uAir.x * 0.005);
+      float cn = sin(cq.x + sin(cq.y * 1.3)) + sin(cq.y * 1.1 + sin(cq.x * 0.9 + 1.7)) + 0.55 * sin(cq.x * 2.9 + cq.y * 1.7 + sin(cq.y * 3.1)) + 0.3 * sin(cq.y * 6.1 - cq.x * 4.3);
+      directLight.color *= 1.0 - uAir.y * smoothstep(0.35, 1.5, cn);
+    }
+#endif`);
   THREE.ShaderChunk.fog_fragment = /* glsl */ `
 #ifdef USE_FOG
   float hazeD = max(0.0, vFogDepth - fogNear) / fogFar;

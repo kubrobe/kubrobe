@@ -114,7 +114,7 @@ export class Roads {
     for (const [key, trips] of cells) {
       const mesh = new THREE.InstancedMesh(g, mat, trips.length), [x, z] = key.split(',').map((v) => +v * 1000) as [number, number];
       trips.forEach((_, i) => mesh.setColorAt(i, c.set(PAINT[(i * 5) % PAINT.length]!)));
-      mesh.frustumCulled = false; mesh.receiveShadow = true;
+      mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData['soft'] = true;
       this.cars.push({ mesh, trips, x, z }); this.group.add(mesh);
     }
   }

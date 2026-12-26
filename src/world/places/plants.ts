@@ -76,7 +76,7 @@ export function bare(seed: number, H: number, cut: boolean, fine: boolean): Plan
 export function conifer(seed: number, H: number, wide: number, fine: boolean): Plant {
   const rnd = random(seed), thin = new Threads(), c = new THREE.Color(), solid: THREE.BufferGeometry[] = [];
   solid.push(limb([V(0, -0.2, 0), V(0, H * 0.5, 0), V(0, H * 0.96, 0)], [H * 0.018, H * 0.012, 0.01], 6));
-  const heart = new THREE.ConeGeometry(wide * 0.62, H * 0.86, 9, 6), p = heart.attributes.position!;
+  const heart = new THREE.ConeGeometry(wide * 0.5, H * 0.84, 11, 8), p = heart.attributes.position!;
   for (let i = 0; i < p.count; i++) { const k = 0.75 + 0.5 * Math.abs(Math.sin(p.getX(i) * 9 + p.getY(i) * 5 + p.getZ(i) * 7)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
   heart.computeVertexNormals(); heart.translate(0, H * 0.5, 0);
   const inner = (heart.index ? heart.toNonIndexed() : heart).deleteAttribute('uv') as THREE.BufferGeometry;

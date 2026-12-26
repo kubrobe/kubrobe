@@ -97,7 +97,7 @@ class Country {
       roads.add(lines, t.rect, this.ground.surface, (x, z) => kept(x, z, false), near, t.id === 'seo' ? 4 : 3);
       await breathe();
       city.add(fp, t.rect, this.ground.height, (x, z, h) => kept(x, z, false) && (q.fine || h > 14 || near(x, z)), t.id === 'seo' ? 5 : 3);
-      const trees = plant(land, assets, spots, t.rect, Math.round((spots.length / 2) * q.trees), this.ground.height, land === 'uz' ? [7, 14] : [8, 15], land === 'uz' ? '#dfe4c4' : '#d2ddc8', (x, z) => !kept(x, z, true));
+      const trees = plant(t.id === 'mah' || t.id === 'bek' ? 'winter' : land, assets, spots, t.rect, Math.round((spots.length / 2) * q.trees), this.ground.height, land === 'uz' ? [7, 14] : [8, 15], '#e6e4de', (x, z) => !kept(x, z, true));
       const street = furnish(things, t.rect, this.ground.height, this.night, q.fine ? 3000 : 900, (x, z) => !kept(x, z, false));
       this.scene.add(trees, street.group); this.ticks.push(street.tick);
       await breathe();

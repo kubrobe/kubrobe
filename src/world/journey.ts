@@ -13,9 +13,9 @@ export const KEYS: Key[] = [
   { t: 1.35, ...RIVER, dist: 620_000, az: 180, el: 88, mood: 'space' },
   { t: 1.75, ...RIVER, dist: 70_000, az: 196, el: 74, mood: 'morning' },
   // Bekobod
-  { t: 2.2, ...HOOD, dist: 5_200, az: 166, el: 27, mood: 'sunrise' },
-  { t: 2.7, ...HOOD, h: 3, dist: 135, az: 130, el: 17, ox: 0.28, mood: 'morning' },
-  { t: 3.7, ...HOOD, h: 2.6, dist: 40, az: 98, el: 6, ox: 0.28, mood: 'morning' },
+  { t: 2.2, ...HOOD, dist: 5_200, az: 186, el: 27, mood: 'sunrise' },
+  { t: 2.7, ...HOOD, h: 2, dist: 128, az: 148, el: 21, ox: 0.28, mood: 'morning' },
+  { t: 3.7, ...HOOD, h: 2.4, dist: 42, az: 127, el: 3.6, ox: 0.28, mood: 'morning' },
   { t: 4.3, ...BEKOBOD, h: 14, dist: 900, az: 244, el: 15, ox: 0.12, mood: 'sunrise' },
   { t: 4.8, lon: 69.3, lat: 40.45, dist: 24_000, az: 186, el: 24, mood: 'morning' },
   { t: 5.35, lon: 69.33, lat: 41.05, dist: 26_000, az: 184, el: 26, mood: 'day' },

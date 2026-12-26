@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Rect } from './atlas';
+import { carGeometry } from './places/car';
 
-const PAINT = ['#e9e9e6', '#e9e9e6', '#d9dadb', '#8d9196', '#1c1d20', '#1c1d20', '#7c1f1a', '#1f3a63', '#b9a98a'];
+export const PAINT = ['#e9e9e6', '#e9e9e6', '#e9e9e6', '#d9dadb', '#8d9196', '#1c1d20', '#e9e9e6', '#33363a', '#5a1f1b', '#d9dadb', '#24405f', '#a89a80'];
 
 function box(w: number, h: number, d: number, y: number, z = 0, taper = 1, color = 1) {
   const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position!;
@@ -21,7 +22,7 @@ const car = () => mergeGeometries([
 ])!;
 const post = () => mergeGeometries([box(0.16, 8, 0.16, 0), box(0.1, 0.1, 1.5, 7.9, 0.7)])!;
 
-export function furnish(things: { cars: Int16Array; lamps: Int16Array }, rect: Rect, height: (x: number, z: number) => number, night: { value: number }, limit: number, skip: (x: number, z: number) => boolean) {
+export function furnish(things: { cars: Int16Array; lamps: Int16Array }, rect: Rect, height: (x: number, z: number) => number, night: { value: number }, limit: number, skip: (x: number, z: number) => boolean, near: (x: number, z: number) => boolean) {
   const ox = (rect[0] + rect[1]) / 2, oz = (rect[2] + rect[3]) / 2, group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   const spots = (list: Int16Array, max: number) => {
@@ -44,7 +45,9 @@ export function furnish(things: { cars: Int16Array; lamps: Int16Array }, rect: R
     mesh.computeBoundingSphere();
     group.add(mesh);
   };
-  stand(car(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.45 }), spots(things.cars, limit), 0.05, true);
+  // cars by the places the flight stops at are modelled, the rest are simple shapes
+  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 }), cars = spots(things.cars, limit), here = cars.filter(([x, , z]) => near(x + ox, z + oz));
+  stand(carGeometry(false), paint, here, 0.2, true); stand(car(), paint, cars.filter((c) => !here.includes(c)), 0.2, true);
   const lamps = spots(things.lamps, limit);
   stand(post(), new THREE.MeshStandardMaterial({ color: '#55585a', roughness: 0.6, metalness: 0.6 }), lamps, 0);
   // the lit head, and the pool of light it throws on the road

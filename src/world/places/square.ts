@@ -53,13 +53,13 @@ export async function square(ctx: PlaceContext) {
     piece(glass, i + 0.5, 0.4, 0.1, B, low - 1.4, 0.3); piece(white, i, 0, 0.7, 0.62, low - 0.5, 1.3); piece(white, i + 0.5, 0, 0.55, 0.2, low - 0.7, 0.3); piece(stone, i + 0.5, 0, 1.4, B * 1.02, 0.45, 3);
   }
   for (const u of [-0.32, bays + 0.32]) { piece(white, u, 0, -6.4, 2.2, H + 7.6, 17.6); piece(cream, u + (u < 0 ? -0.36 : 0.36), 6, -7, 0.2, H - 4, 9); }
-  for (const [u, w, h] of [[8, 11, 4.2], [14, 16, 6.4], [20.5, 9, 3.6]] as const) { piece(cream, u, H + 7, -7, w, h, 9); piece(stone, u, H + 7 + h, -7, w + 0.8, 0.3, 9.8); }
+  for (const [u, w, h] of [[7, 11, 2.2], [14, 13, 2.8], [21, 9, 2]] as const) { piece(cream, u, H + 7, -7, w, h, 9); piece(stone, u, H + 7 + h, -7, w + 0.8, 0.3, 9.8); }
   for (let i = 0; i < 9; i++) piece(stone, 2 + i * 3, H + 7, -9 + (i % 3) * 2, 2, 1.3, 1.4);
   for (const u of [5, 23.6]) { const [x, z] = front(u, -7); k.beam(bronze, [x, hy + H + 7, z], [x, hy + H + 17, z], 0.12, 5); }
   [...'HOTEL UZBEKISTAN'].forEach((ch, i, all) => { // letters on the roof edge, each turned with the curve
     if (ch === ' ') return;
-    const g = new TextGeometry(ch, { font, size: 4.1, depth: 0.5, curveSegments: 3 }); g.computeBoundingBox(); g.translate(-(g.boundingBox!.max.x + g.boundingBox!.min.x) / 2, 0, 0);
-    const [x, z, a] = front(bays / 2 + ((i - (all.length - 1) / 2) * 4.5) / B, 0.9); g.applyMatrix4(k.at(x, hy + H + 8, z, -Math.PI / 2 - a)); k.put(gold, g);
+    const g = new TextGeometry(ch, { font, size: 4.6, depth: 0.6, curveSegments: 3 }); g.computeBoundingBox(); g.translate(-(g.boundingBox!.max.x + g.boundingBox!.min.x) / 2, 0, 0);
+    const [x, z, a] = front(bays / 2 + ((i - (all.length - 1) / 2) * 5.1) / B, 1.1); g.applyMatrix4(k.at(x, hy + H + 8, z, -Math.PI / 2 - a)); k.put(gold, g);
   });
   // the low hall in front, its arched porch, steps, flagpoles
   for (let i = 0; i < 16; i++) { const u = 6 + i; piece(glass, u + 0.5, 0.5, 9, B * 1.02, 4.2, 14); piece(white, u + 0.5, 4.7, 9.2, B * 1.06, 1.1, 17); piece(white, u, 0.3, 17, 0.5, 4.5, 0.7); const g = new THREE.TorusGeometry(B * 0.46, 0.16, 5, 12, Math.PI), [x, z, a] = front(u + 0.5, 17.4); g.applyMatrix4(k.at(x, hy + 3.1, z, -Math.PI / 2 - a)); k.put(white, g); piece(stone, u + 0.5, 0, 13, B * 1.1, 0.5, 26); }

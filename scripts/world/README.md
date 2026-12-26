@@ -13,7 +13,9 @@ Python 3 with `numpy opencv-python pillow requests rasterio shapely pyarrow`. Wo
 | `bake.py <what>` | packs the above into the files the site streams | |
 | `props.py` | parked cars and lamp posts along the mapped roads (`*.p.gz`) | the same |
 | `facade.py`, `maps.py` | facade, roof, ground and sky pictures | Poly Haven photographs, CC0 (huggingface.co mirrors) |
-| `trees.cjs`, `trees.js`, `treepack.py` | tree pictures from eight sides and two heights | `@dgreenheck/ez-tree` 1.1.0, MIT |
+| `roads.py [town]` | street centre lines with width, rank and distance to the next junction (`*.r.gz`) | the same |
+| `trees.mjs 0 1 … 7`, `trees_pack.py 320 out` | eight kinds of tree, each grown in code and pictured from four sides and two heights | own work (`trees.ts`, `src/world/places/plants.ts`) |
+| `render/shot.mjs` | pictures and triangle counts of any moment of the flight, without a browser (`npm install` in `render/` first; needs `xvfb`) | |
 
 After changing a file in `public/world/`, raise `VERSION` in `src/world/atlas.ts`: the files are cached for a year.
 The Earth textures come from NASA and Solar System Scope (CC BY 4.0). All credits are in the site footer.

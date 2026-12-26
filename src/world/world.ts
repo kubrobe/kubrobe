@@ -52,7 +52,9 @@ class Country {
   fog = new THREE.Fog('#fff', 100, 10000);
   night = { value: 0 };
   spots: { x: number; z: number; r: number }[] = [];
-  private ticks: ((time: number) => void)[] = [];
+  private ticks: ((time: number, focus: THREE.Vector3) => void)[] = [];
+  /** Pieces that belong to one town: not drawn from the next one, 100 km away. */
+  private local: { o: THREE.Object3D; x: number; z: number }[] = [];
   private envSky: Sky;
   private envScene = new THREE.Scene();
   private envTarget?: THREE.WebGLRenderTarget;
@@ -98,11 +100,14 @@ class Country {
       await breathe();
       city.add(fp, t.rect, this.ground.height, (x, z, h) => kept(x, z, false) && (q.fine || h > 14 || near(x, z)), t.id === 'seo' ? 5 : 3);
       const trees = plant(t.id === 'mah' || t.id === 'bek' ? 'winter' : land, assets, spots, t.rect, Math.round((spots.length / 2) * q.trees), this.ground.height, land === 'uz' ? [7, 14] : [8, 15], '#e6e4de', (x, z) => !kept(x, z, true));
-      const street = furnish(things, t.rect, this.ground.height, this.night, q.fine ? 3000 : 900, (x, z) => !kept(x, z, false));
+      const street = furnish(things, t.rect, this.ground.height, this.night, q.fine ? 3000 : 900, (x, z) => !kept(x, z, false), (x, z) => at.some((a) => Math.hypot(x - a.x, z - a.z) < (q.fine ? 520 : 260)));
       this.scene.add(trees, street.group); this.ticks.push(street.tick);
       await breathe();
     }
+    roads.traffic(q.fine ? 260 : 90);
+    this.ticks.push(roads.tick);
     this.scene.add(city.group, roads.group);
+    for (const g of this.scene.children) for (const o of g.children) if ((o as THREE.Mesh).isMesh && o.frustumCulled && Math.hypot(o.position.x, o.position.z) > 1) this.local.push({ o, x: o.position.x, z: o.position.z });
     const ctx: PlaceContext = { height: this.ground.height, surface: this.ground.surface, night: this.night, noise: this.noise, ground: assets.ground, fine: q.fine, renderer,
       townCentre: (id) => { const r = TOWNS[land].find((t) => t.id === id)!.rect; return [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2]; },
       plant: (list, season, size) => {
@@ -115,6 +120,7 @@ class Country {
       o.position.set(a.x, this.ground.height(a.x, a.z) + (a.p.lift ?? 0), a.z);
       if (a.p.flat) o.position.set(0, 0, 0);
       this.scene.add(o);
+      if (!a.p.flat) this.local.push({ o, x: a.x, z: a.z });
       if (o.userData.tick) this.ticks.push(o.userData.tick as (t: number) => void);
       await breathe();
     }
@@ -124,7 +130,8 @@ class Country {
   prepare(r: THREE.WebGLRenderer, pmrem: THREE.PMREMGenerator, l: Light, moodKey: string, cam: THREE.PerspectiveCamera, focus: THREE.Vector3, altitude: number, time: number) {
     this.night.value = l.night;
     this.ground.shared.uTime.value = time;
-    for (const f of this.ticks) f(time);
+    for (const { o, x, z } of this.local) o.visible = Math.hypot(x - focus.x, z - focus.z) < 45_000 + altitude * 4;
+    for (const f of this.ticks) f(time, focus);
     this.sky.mesh.position.copy(cam.position);
     this.sky.update(l, altitude, time);
     if (moodKey !== this.envKey) {

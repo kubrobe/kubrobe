@@ -7,9 +7,21 @@ import * as THREE from 'three';
 import type { Land, Rect } from './atlas';
 import type { RoadList } from './load';
 import type { Assets } from './assets';
+import { carGeometry } from './places/car';
+import { PAINT } from './streets';
 
 export interface RoadShared { uNight: { value: number }; uTime: { value: number }; uNoise: { value: THREE.Texture } }
 type Surface = (x: number, z: number) => number;
+type Lane = { x: Float32Array; y: Float32Array; z: Float32Array; at: Float32Array; long: number; off: number; speed: number };
+type Trip = { lane: Lane; from: number };
+/** Where a car is now: nose along the road, kept to the right, shrinking away at either end of its stretch. */
+function drive({ lane: l, from }: Trip, time: number, m: THREE.Matrix4) {
+  const d = (from + time * l.speed) % l.long;
+  let k = 1;
+  while (l.at[k]! < d) k++;
+  const a = l.at[k - 1]!, t = (d - a) / (l.at[k]! - a || 1), dx = l.x[k]! - l.x[k - 1]!, dz = l.z[k]! - l.z[k - 1]!, dy = l.y[k]! - l.y[k - 1]!, q = Math.hypot(dx, dz) || 1, fx = dx / q, fz = dz / q, s = Math.min(1, d / 6, (l.long - d) / 6);
+  return m.set(fz * s, 0, fx * s, l.x[k - 1]! + dx * t - fz * l.off, 0, s, (dy / q) * s, l.y[k - 1]! + dy * t, -fx * s, 0, fz * s, l.z[k - 1]! + dz * t + fx * l.off, 0, 0, 0, 1);
+}
 /** Slowest rank with painted lanes. */
 const PAINTED = 5;
 
@@ -17,7 +29,11 @@ export class Roads {
   group = new THREE.Group();
   private road: THREE.Material;
   private walk: THREE.Material;
+  private lanes: Lane[] = [];
+  private cars: { mesh: THREE.InstancedMesh; trips: Trip[]; x: number; z: number }[] = [];
+  private night: { value: number };
   constructor(private land: Land, assets: Assets, shared: RoadShared, private fine: boolean) {
+    this.night = shared.uNight;
     this.road = material(assets, shared, land, false);
     this.walk = material(assets, shared, land, true);
   }
@@ -32,6 +48,7 @@ export class Roads {
       const P = (k: number) => [list.xy[(first + k) * 2]! / 4, list.xy[(first + k) * 2 + 1]! / 4] as const;
       const mid = P(n >> 1), tile = Math.min(split - 1, Math.max(0, ((mid[0] / w + 0.5) * split) | 0)) + split * Math.min(split - 1, Math.max(0, ((mid[1] / d + 0.5) * split) | 0));
       const paved = this.fine && rank >= 3 && this.land === 'uz' ? near(mid[0] + ox, mid[1] + oz) || rank >= PAINTED : this.fine && rank >= 3 && near(mid[0] + ox, mid[1] + oz);
+      if (rank >= 4 && list.width[r]! >= 24 && near(mid[0] + ox, mid[1] + oz)) this.lane(Array.from({ length: n }, (_, k) => P(k)), ox, oz, surface, keep, half, rank);
       let run = 0, open = false;
       for (let k = 0; k < n; k++) {
         const [x, z] = P(k), [ax, az] = P(Math.max(0, k - 1)), [bx, bz] = P(Math.min(n - 1, k + 1));
@@ -73,6 +90,43 @@ export class Roads {
     };
     walk.forEach((s) => make(s, this.walk, 1)); road.forEach((s) => make(s, this.road, 2));
   }
+
+  /** A stretch of road that daytime cars drive along, one lane each way. */
+  private lane(pts: (readonly [number, number])[], ox: number, oz: number, surface: Surface, keep: (x: number, z: number) => boolean, half: number, rank: number) {
+    if (pts.some(([x, z]) => !keep(x + ox, z + oz))) return;
+    for (const way of [1, -1]) {
+      const p = way > 0 ? pts : [...pts].reverse(), n = p.length, l: Lane = { x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), at: new Float32Array(n), long: 0, off: Math.min(half - 1.6, half * 0.5), speed: 7 + rank * 1.4 + way };
+      p.forEach(([x, z], i) => { l.x[i] = x + ox; l.z[i] = z + oz; l.y[i] = surface(x + ox, z + oz) + 0.17 + rank * 0.016; if (i) l.long += Math.hypot(x - p[i - 1]![0], z - p[i - 1]![1]); l.at[i] = l.long; });
+      if (l.long > 70) this.lanes.push(l);
+    }
+  }
+  /** Puts the cars on the road, once every town is in. They are grouped by square kilometre, so only those around the camera are drawn. */
+  traffic(max: number) {
+    const all = this.lanes.reduce((s, l) => s + l.long, 0), n = Math.min(max, Math.round(all / 75)), cells = new Map<string, Trip[]>();
+    let seed = 41;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < n; i++) {
+      let d = rnd() * all;
+      const lane = this.lanes.find((l) => (d -= l.long) < 0) ?? this.lanes[0]!, key = `${Math.round(lane.x[0]! / 1000)},${Math.round(lane.z[0]! / 1000)}`;
+      (cells.get(key) ?? cells.set(key, []).get(key)!).push({ lane, from: rnd() * lane.long });
+    }
+    const g = carGeometry(false), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.3 }), c = new THREE.Color();
+    for (const [key, trips] of cells) {
+      const mesh = new THREE.InstancedMesh(g, mat, trips.length), [x, z] = key.split(',').map((v) => +v * 1000) as [number, number];
+      trips.forEach((_, i) => mesh.setColorAt(i, c.set(PAINT[(i * 5) % PAINT.length]!)));
+      mesh.frustumCulled = false; mesh.receiveShadow = true;
+      this.cars.push({ mesh, trips, x, z }); this.group.add(mesh);
+    }
+  }
+  private m = new THREE.Matrix4();
+  tick = (time: number, focus: THREE.Vector3) => {
+    for (const { mesh, trips, x, z } of this.cars) {
+      mesh.visible = this.night.value < 0.6 && Math.hypot(x - focus.x, z - focus.z) < 1300;
+      if (!mesh.visible) continue;
+      trips.forEach((t, i) => mesh.setMatrixAt(i, drive(t, time, this.m)));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
 }
 
 class Strip { pos: number[] = []; uv: number[] = []; dir: number[] = []; info: number[] = []; idx: number[] = []; count = 0; }

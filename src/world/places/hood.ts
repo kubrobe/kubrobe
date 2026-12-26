@@ -18,6 +18,8 @@ const TURN = 2.13, BOX = [-104, 78, -66, 84] as const;
 const inBlock = (x: number, z: number) => [x * Math.cos(TURN) - z * Math.sin(TURN), x * Math.sin(TURN) + z * Math.cos(TURN)] as const;
 export const offHood = (x: number, z: number) => { const [a, b] = inBlock(x, z), m = 5; return a < BOX[0] - m || a > BOX[1] + m || b < BOX[2] - m || b > BOX[3] + m; };
 
+const BAYS: Record<string, NonNullable<Opening['kind']>> = { w: 'window', o: 'old', g: 'gap', b: 'balcony', d: 'door' };
+
 type P2 = [number, number];
 type P3 = THREE.Vector3Tuple;
 
@@ -56,10 +58,10 @@ export function hood(ctx: PlaceContext) {
     for (const [a, b] of [[[-23.2, -9.8], [-23.2, 10.6]], [[-23, 10.9], [13.6, 10.6]], [[14.2, -4], [14.2, 10.4]]] as [P2, P2][]) line(B, 1.7, [a, b]);
     blob(B, 14.5, 9.5, 2.4); blob(B, -23.5, 10.4, 2.6); blob(B, 24, 31, 2.4, 1.8); blob(B, -36, 24, 4); blob(B, 5, -52, 7, 0.7); blob(B, 40, 38, 5, 1.6);
   });
-  const more = paint((g, line, blob) => {
+  const more = paint((_, line, blob) => {
     for (const [x, z, h] of bigTrees) blob('#b00', x, z, h * 0.42);
     line('#c00', 1.4, [[20.9, 2], [20.6, 26], [21.4, 50], [23.2, 80]]); line('#a00', 1.2, [[-104, -9], [-50, -9.4], [-26, -10.4]]);
-    for (const [x, z, r, s] of [[-13, 17.6, 2.6, 0.5], [-6, 17.4, 2.2, 0.5], [27, -28.5, 3, 0.5], [47, 18, 3, 1.4], [-60, -26, 3, 0.4], [-40, 40, 3, 0.7], [33, 28, 2, 0.6], [10, 72, 4, 0.6], [-88, 17, 3, 0.4]] as const) blob('#0d0', x, z, r, s);
+    for (const [x, z, r, s] of [[-13, 17.6, 2.6, 0.5], [-6, 17.4, 2.2, 0.5], [27, -28.5, 3, 0.5], [47, 18, 3, 1.4], [-60, -26, 3, 0.4], [-40, 40, 3, 0.7], [33, 28, 2, 0.6], [10, 72, 4, 0.6], [-88, 17, 3, 0.4]] as const) blob('#080', x, z, r * 1.25, s);
     line(B, 1.2, [[-19, -26.6], [32, -27.6]]); line(B, 1, [[30.6, -7.6], [30.6, 26.4]]); line(B, 0.9, [[-104, 0.2], [-51, 0.2]]); line(B, 1.6, [[20.4, 27.6], [30, 27.8]]); line(B, 2.4, [[8, -17], [8, -26]]);
   });
   const land = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 40, 34).rotateX(-Math.PI / 2).translate(mid[0], 0.16, mid[1]), mixedGround(noise, ctx.ground, where, more, [W, D], mid));
@@ -71,7 +73,6 @@ export function hood(ctx: PlaceContext) {
   const board = old('#76695a'), clay = old('#8a5a44', 0.8);
   const skin = (surround: THREE.Material): Skin => ({ wall: concrete, frame: pvc, surround, glass: [glassA, glassB, glassA, glassC], dark, wood, iron, concrete });
   const cream = plaster(noise, '#cfc7b4', '#a8a090', 0.3), seams = skin(cream);
-  type Bay = 'w' | 'o' | 'g' | 'b' | 'd' | '-';
   /**
    * Two floors on a plinth. Each side lists its bays from left to right as seen from outside, upper floor then lower:
    * w window, o old wooden window, g empty opening, b balcony door, d door, - blank.
@@ -84,7 +85,7 @@ export function hood(ctx: PlaceContext) {
       const row = (bays: string, floor: number) => [...bays].forEach((c, i) => {
         const step = (len - 1.4) / bays.length, at = 0.7 + step * (i + 0.5);
         if (c === '-') return;
-        const kind = ({ w: 'window', o: 'old', g: 'gap', b: 'balcony', d: 'door' } as const)[c as 'w'], tall = kind === 'balcony' || kind === 'door';
+        const kind = BAYS[c]!, tall = kind === 'balcony' || kind === 'door';
         const ww = tall ? 1.05 : 1.3, hh = tall ? 2.25 : 1.55;
         open.push({ x: at - ww / 2, y: floor + (tall ? 0.12 : 0.95), w: ww, h: hh, kind });
       });
@@ -110,7 +111,7 @@ export function hood(ctx: PlaceContext) {
     for (const x of o.stacks ?? []) chimney(k, clay, concrete, base, x, H + 1.5, (x * 1.7) % 1.6, 1.7);
     if (o.dish && fine) for (const x of [-w * 0.3, w * 0.18]) { const g = new THREE.SphereGeometry(0.55, 12, 5, 0, 6.283, 0, 0.75); g.rotateX(1.1); g.translate(x, H + 0.55, d / 2 + 0.3); k.put(concrete, g, base); }
   };
-  const orange = plaster(noise, '#b8744a', '#c9b298', 0.24), terra = plaster(noise, '#87483a', '#b98a72', 0.32), mint = plaster(noise, '#a9c2b0', '#c0a58f', 0.42), straw = plaster(noise, '#c6ab7e', '#bfae93', 0.3), amber = plaster(noise, '#a06a42', '#a98b68', 0.25), yellow = plaster(noise, '#b89d5e', '#c9b88f', 0.15), brown = plaster(noise, '#8f5a40', '#b58d6c', 0.35), white = plaster(noise, '#cfccc2', '#9f988a', 0.36), grey = plaster(noise, '#a89d8f', '#8d8375', 0.22);
+  const orange = plaster(noise, '#ad7350', '#c9b298', 0.24), terra = plaster(noise, '#87483a', '#b98a72', 0.32), mint = plaster(noise, '#a9c2b0', '#c0a58f', 0.42), straw = plaster(noise, '#c6ab7e', '#bfae93', 0.3), amber = plaster(noise, '#a06a42', '#a98b68', 0.25), yellow = plaster(noise, '#b89d5e', '#c9b88f', 0.15), brown = plaster(noise, '#8f5a40', '#b58d6c', 0.35), white = plaster(noise, '#cfccc2', '#9f988a', 0.36), grey = plaster(noise, '#a89d8f', '#8d8375', 0.22);
   // mint over straw, facing the lot
   two(15.5, -35.5, 34, 12.5, 0, { walls: [[mint, mint], [mint, mint], [mint, mint], [straw, mint]], plinth: concrete, roof: slate, sides: [['wwbwwbww', 'ww--wwww'], ['ww', 'ww'], ['wwbwwbww', 'wwdwwdww'], ['ww', 'wwd']], stacks: [-11, -4.5, 3, 9.5], dish: true });
   { // the ground-floor flat that grew a porch
@@ -261,7 +262,7 @@ export function hood(ctx: PlaceContext) {
   const set = (n: string, x: number, z: number, h: number, m: THREE.Material, lx = 0, lz = 0, a = 1.57) => { pole(x, z, h, m, lx, lz); T[n] = [x + lx * 0.96, h * 0.96, z + lz * 0.96]; arm(T[n]![0], T[n]![1], T[n]![2], a); };
   set('nw', -24, -11, 8.6, timber, 1.5, 0.4, 0.4); pole(-24.9, -10.2, 7, timber, 1.4, 0.1); set('nw2', -22.9, -11.5, 7.4, post); k.beam(post, [-20.9, 0, -11.2], [-22.8, 6.6, -11.5], 0.11, 4); k.beam(timber, [-23.6, 0, -9.2], [-23.1, 4.6, -10.9], 0.09, 8);
   set('ne', 15.3, -10.8, 8, post, 0.1, 0); set('ne2', 13.6, -11.3, 8.4, timber, 0.2, 0.1); set('n2', -4, -10.7, 7.8, timber, -0.3, 0.1); set('w', -48, -9.4, 8, post); set('w2', -78, -9, 7.8, timber, 0.3); set('w3', -103, -8.8, 8, post); set('e2', 47, -22.4, 8, timber, -0.2, 0.2); set('e3', 76, -24.6, 8, post);
-  set('sw', -16.5, 18.6, 8.2, timber, 0.35, -0.2, 0.3); pole(-15.3, 18.2, 7.4, post); k.beam(post, [-14.1, 0, 17.4], [-15.2, 5.4, 18.1], 0.1, 4); set('sw2', -45, 18, 8, post); set('s1', 15.4, 21, 8, post, 0, 0, 0); set('s2', 15.2, 42, 8, post, 0, 0, 0); set('s3', 16.4, 63, 8, post, 0.1, 0, 0); set('s4', 18, 83, 8, post, 0, 0, 0); set('u1', -10.8, -38, 7.6, timber, 0.2, 0, 0); set('u2', -14, -62, 7.6, post, 0, 0, 0);
+  set('sw', -16.5, 18.6, 8.2, timber, 0.35, -0.2, 0.3); pole(-15.3, 18.2, 7.4, post); k.beam(post, [-14.1, 0, 17.4], [-15.2, 5.4, 18.1], 0.1, 4); set('sw2', -55, 19.4, 8, post); set('s1', 15.4, 21, 8, post, 0, 0, 0); set('s2', 15.2, 42, 8, post, 0, 0, 0); set('s3', 16.4, 63, 8, post, 0.1, 0, 0); set('s4', 18, 83, 8, post, 0, 0, 0); set('u1', -10.8, -38, 7.6, timber, 0.2, 0, 0); set('u2', -14, -62, 7.6, post, 0, 0, 0);
   for (const n of ['ne', 's2', 'w', 'sw2']) { const [x, y, z] = T[n]!; k.beam(iron, [x, y - 0.9, z], [x + 0.9, y - 0.5, z + 0.7], 0.03, 5); const g = new THREE.SphereGeometry(0.17, 10, 6); g.scale(1.5, 0.6, 1); g.translate(x + 1, y - 0.52, z + 0.78); k.put(bulb, g); }
   const lines = new Threads(), black = new THREE.Color(0.035, 0.035, 0.038);
   const link = (a: string, b: string, n = 4, thick = true) => { const A = T[a]!, B = T[b]!; for (let i = 0; i < n; i++) { const o = ((i + 0.5) / n - 0.5) * 1.3; lines.wire([A[0], A[1] + 0.12, A[2] + o], [B[0], B[1] + 0.12, B[2] + o], 0.35 + rnd() * 0.35, 0.008, black, 12); } if (thick) lines.wire([A[0], A[1] - 0.7, A[2]], [B[0], B[1] - 0.7, B[2]], 0.7 + rnd() * 0.7, 0.022, black, 14); };

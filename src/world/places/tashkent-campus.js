@@ -8,6 +8,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { file } from '../atlas';
+import { lawn, mixedGround, pavers, pitch, rubber, tarmac } from './surfaces';
+import { canvasTexture } from './kit';
+
+/** The land the campus stands on. Mapped streets run along its two long sides. */
+export const BASE = [[72, -142], [-58, -138], [-134, -40], [-132, 58], [-44, 124], [126, -16.7]];
 
 const V3 = THREE.Vector3, V2 = THREE.Vector2, M4 = THREE.Matrix4;
 let seed = 7;
@@ -110,7 +115,7 @@ function foliageTextures() {
 }
 
 // ---------- the campus ----------
-function build(scene, env, font) {
+function build(scene, env, font, ctx) {
   const T = textures(), F = foliageTextures();
   const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
   const shiny = (color, roughness, metalness, envI = 1) => mat(color, { roughness, metalness, envMap: env, envMapIntensity: envI });
@@ -158,16 +163,9 @@ function build(scene, env, font) {
     head: shiny('#e8eef2', 0.05, 0.9, 1.5),
   };
 
-  M.grass.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp = (modelMatrix * vec4(position, 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 wp;
-      float hh(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
-      float vn(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
-      float patchy = vn(wp.xz*.07)*.6 + vn(wp.xz*.31)*.4;
-      diffuseColor.rgb *= mix(vec3(.72,.8,.66), vec3(1.22,1.14,.9), patchy);`);
-  };
+  // the ground is worked out in the shader, like the streets around it
+  const { noise, ground } = ctx;
+  Object.assign(M, { paver: pavers(noise), asphalt: tarmac(noise, ground), grass: lawn(noise, ground), turf: pitch(noise, [0.42, 0.907]), court: rubber(noise, '#8a4434'), track: rubber(noise, '#7d4236') });
 
   // Geometry is collected per material and merged once, so the whole campus stays a few dozen draw calls.
   const buckets = new Map();
@@ -199,7 +197,7 @@ function build(scene, env, font) {
     const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new V2(x, -z))));
     g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
     const p = g.attributes.position, uv = g.attributes.uv;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / tile, -p.getZ(i) / tile);
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / tile, -p.getZ(i) / tile + 99);
     put(g, m);
   };
   const strip = (m, a, b, w, y, tile = 4) => {
@@ -215,22 +213,23 @@ function build(scene, env, font) {
     put(g, m, mx);
   };
 
-  // ---------- ground slab ----------
-  const slab = [[50, -142], [-58, -138], [-134, -40], [-132, 58], [-27, 134], [150, -6], [106, -116]];
+  // ---------- the land under it all: thin grass, bare earth, leaves ----------
   {
-    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(slab.map(([x, z]) => new V2(x, -z))), { depth: 11, bevelEnabled: false });
-    geo.rotateX(-Math.PI / 2); geo.translate(0, -11, 0);
-    const uv = geo.attributes.uv, p = geo.attributes.position, n = geo.attributes.normal;
-    for (let i = 0; i < uv.count; i++) {
-      if (Math.abs(n.getY(i)) > 0.9) uv.setXY(i, p.getX(i) / 6, p.getZ(i) / 6);
-      else uv.setXY(i, (p.getX(i) - p.getZ(i)) / 30, 1 + p.getY(i) / 11);
-    }
-    const o = new THREE.Mesh(geo, [mat('#a29a8c', { map: T.plaster, roughness: 1 }), mat('#ffffff', { map: T.soil, roughness: 1 })]);
-    o.receiveShadow = o.castShadow = true; scene.add(o);
+    const w = 270, d = 276, at = [-4, -9], px = ctx.fine ? 6 : 3;
+    const paint = (draw) => { const t = canvasTexture(w * px, d * px, (g) => { g.setTransform(px, 0, 0, px, (w / 2 - at[0]) * px, (d / 2 - at[1]) * px); g.lineCap = g.lineJoin = 'round'; draw(g); }, false, false); t.flipY = false; return t; };
+    const path = (g, p, k = 1) => { g.beginPath(); p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](x * k, z * k)); };
+    const worn = [[[-126, -34], [-124, 50], [-50, 112]], [[-54, -128], [-8, -126], [40, -132]], [[-60, -56], [-4, -80], [48, -98], [70, -104]], [[44, -128], [48, -100]], [[-58, -62], [-60, -118]]];
+    const where = paint((g) => {
+      for (let i = 0; i < 6; i++) { g.globalAlpha = 0.34; g.fillStyle = '#000'; path(g, BASE, 1 - i * 0.012); g.closePath(); g.fill(); }
+      g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.5; g.strokeStyle = '#0f0';
+      for (const q of worn) for (const k of [2.6, 1.7]) { g.lineWidth = k; path(g, q); g.stroke(); }
+    });
+    const more = paint((g) => { g.fillStyle = '#000'; g.fillRect(-400, -400, 800, 800); g.strokeStyle = '#b00'; g.globalAlpha = 0.45; for (const q of [[[-30, 96], [-103, 49]], [[-104, 38], [-104, -18]], [[-56, -50], [66, -100]], [[-112, -20], [-90, 28]], [[-98, -88], [-58, -60]]]) for (const k of [7, 4.5]) { g.lineWidth = k; path(g, q); g.stroke(); } });
+    const land = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 1, 1).rotateX(-Math.PI / 2).translate(at[0], 0.012, at[1]), mixedGround(noise, ground, where, more, [w, d], at));
+    land.receiveShadow = true; scene.add(land);
   }
 
-  // ---------- paving, roads, lawns ----------
-  ground2(M.grass, [[44, -134], [-54, -131], [-126, -38], [-124, 55], [-36, 119], [122, -16], [82, -110]], 0.015, 6);
+  // ---------- paving, lawns ----------
   ground2(M.paver, [[97, -13], [62, 14], [30, 20], [-6, 10], [-16, -18], [22, -62], [76, -84], [92, -53], [101, -40], [103, -24]], 0.03, 2);
   ground2(M.paver, [[99, -46], [110.6, -44], [116.5, -29], [101, -26]], 0.12, 2);
   const lawns = [
@@ -245,15 +244,13 @@ function build(scene, env, font) {
     if (k < 6) l.forEach((a, i) => { const b = l[(i + 1) % l.length]; flatLine(M.concrete, a, b, 0.28, 0.1, 0.2); });
   });
   for (const [a, b, w] of [[[-20, -21], [-20, 4], 4], [[-20, 4], [-10, 16], 4], [[-10, 16], [30, 20], 4], [[-20, -21], [72, -92], 4], [[-36, 14], [-12, 4], 3], [[-58, 58], [-2, 34], 5], [[-2, 34], [62, 12], 5]]) strip(M.walk, a, b, w, 0.05 + rnd() * 0.012, 3);
-  const roads = [[[89, -109.5], [129.5, -15.4]], [[131, -16], [-30, 122]]];
-  roads.forEach((r, k) => {
-    strip(M.walk, r[0], r[1], 21, 0.11 + k * 0.004, 3);
-    strip(M.asphalt, r[0], r[1], 13, 0.135 + k * 0.004, 6);
-    const [a, b] = r, l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (d, off) => [a[0] + ((b[0] - a[0]) / l) * d - ((b[1] - a[1]) / l) * off, a[1] + ((b[1] - a[1]) / l) * d + ((b[0] - a[0]) / l) * off];
-    for (let d = 2; d < l - 4; d += 7) flatLine(M.paint, at(d, 0), at(d + 3.5, 0), 0.18, 0.15);
-    for (const off of [-6, 6]) flatLine(M.paint, at(0, off), at(l, off), 0.15, 0.15);
-    for (const off of [-6.6, 6.6]) flatLine(M.concrete, at(0, off), at(l, off), 0.35, 0.14, 0.14);
-  });
+  // pavements beside the two mapped streets, with a kerb and a strip of planting
+  const [NE, E, S] = [BASE[0], BASE[5], BASE[4]];
+  for (const [a, b] of [[NE, E], [E, S]]) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], off = (p, k) => [p[0] + n[0] * k, p[1] + n[1] * k];
+    ground2(M.paver, [off(a, 0), off(b, 0), off(b, 3.4), off(a, 3.4)], 0.075, 2);
+    for (const k of [0, 3.4]) flatLine(M.concrete, off(a, k), off(b, k), k ? 0.14 : 0.3, 0.05, k ? 0.12 : 0.24);
+  }
   // parking on the south-east side
   ground2(M.asphalt, [[98, 4], [26, 62], [8, 46], [78, -8]], 0.07, 6);
   for (let t = 0; t <= 1.001; t += 1 / 22) {
@@ -600,7 +597,7 @@ function build(scene, env, font) {
     cyl(M.trunk, 0.16 * s, 0.3 * s, 4 * s, x, 2 * s, z, undefined, 8);
     cyl(M.white, 0.27 * s, 0.31 * s, 1.1 * s, x, 0.55 * s, z, undefined, 8); // whitewashed base, as on Tashkent streets
     for (let i = 0; i < 4; i++) rod(M.trunk, [x, 3 * s, z], [x + Math.cos(i * 1.7) * 1.5 * s, (4.6 + rnd()) * s, z + Math.sin(i * 1.7) * 1.5 * s], 0.08 * s);
-    const tint = pick([[0.84, 0.86, 0.82], [0.98, 0.92, 0.68], [0.7, 0.8, 0.72]]);
+    const tint = pick([[0.8, 0.78, 0.62], [1.35, 0.98, 0.5], [0.66, 0.72, 0.58], [1.7, 0.86, 0.42], [1.1, 0.92, 0.5]]);
     crown('leaves', x, 5.3 * s, z, 2.9 * s, 2.4 * s, Math.round(150 * Math.min(1, s)), 0.72 * s, tint);
   };
   const planeTree = (x, z, h) => {
@@ -608,7 +605,7 @@ function build(scene, env, font) {
     for (let i = 0; i < 6; i++) {
       const a = i * 1.05 + rnd(), r = i ? rr(1.6, 3.4) : 0, y = h * (i ? rr(0.66, 0.85) : 0.9), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       rod(M.bark, [x, h * 0.5, z], [px, y, pz], 0.14);
-      crown('leaves', px, y, pz, rr(2.3, 3), rr(1.8, 2.3), 110, 0.75, [0.74, 0.84, 0.72]);
+      crown('leaves', px, y, pz, rr(2.3, 3), rr(1.8, 2.3), 110, 0.75, [1.3, 0.98, 0.52]);
     }
   };
   const pine = (x, z, s = 1) => {
@@ -644,10 +641,10 @@ function build(scene, env, font) {
   for (const [x, z] of [[104.5, -26.5], [103.2, -30], [106.6, -41], [105, -44.5], [95, -57]]) juniper(x, z, rr(0.95, 1.15));
   row([83, -19], [70, 3], 1.6, shrub); row([31, -45], [45, -50], 1.5, shrub); row([-18, -5], [-7, 12], 1.5, shrub);
   row([66.5, -44], [70.5, -37], 1.3, shrub); row([78, -20], [83.5, -7], 1.3, shrub);
-  // street trees on the far pavement
+  // young trees along the inner edge of the pavement
   {
-    const [a, b] = roads[1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l;
-    for (let d = 14; d < l - 8; d += 9) tree(a[0] + ux * d + uz * 8.8, a[1] + uz * d - ux * 8.8, 0.72);
+    const l = Math.hypot(S[0] - E[0], S[1] - E[1]), ux = (S[0] - E[0]) / l, uz = (S[1] - E[1]) / l;
+    for (let d = 26; d < l - 6; d += 9) tree(E[0] + ux * d - uz * 4.6, E[1] + uz * d + ux * 4.6, rr(0.62, 0.78));
   }
 
   for (const [kind, map] of Object.entries(F)) {
@@ -677,7 +674,7 @@ function build(scene, env, font) {
     }
     const inst = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ color: '#ffffff', side: THREE.DoubleSide, roughness: 1 }), at.length);
     const m = new M4(), c = new THREE.Color();
-    at.forEach(([x, z], i) => { m.makeRotationY(rnd() * 6.3).setPosition(x, 0.09, z); inst.setMatrixAt(i, m); inst.setColorAt(i, c.setHSL(rr(0.22, 0.27), rr(0.4, 0.55), rr(0.22, 0.34))); });
+    at.forEach(([x, z], i) => { m.makeRotationY(rnd() * 6.3).setPosition(x, 0.09, z); inst.setMatrixAt(i, m); inst.setColorAt(i, c.setHSL(rr(0.17, 0.25), rr(0.32, 0.5), rr(0.16, 0.26))); });
     inst.receiveShadow = true; inst.userData.foliage = true; scene.add(inst);
   }
 
@@ -740,13 +737,6 @@ function build(scene, env, font) {
     if (rnd() < 0.55) car(95.5 - 72 * t, 1 + 58 * t, bayAng, pick(colors));
     if (rnd() < 0.4) car(80.5 - 68 * t, -12 + 54 * t, bayAng, pick(colors));
   }
-  // traffic, each car in its lane
-  const lane = (a, b, t, off, color) => {
-    const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
-    car(a[0] + dx * t - (dz / l) * off, a[1] + dz * t + (dx / l) * off, -Math.atan2(dz, dx) + (off > 0 ? 0 : Math.PI), color);
-  };
-  lane(...roads[0], 0.42, 3, '#f4f4f2'); lane(...roads[0], 0.88, -3, '#15171a'); lane(...roads[1], 0.27, -3, '#f4f4f2'); lane(...roads[1], 0.6, 3, '#27406b'); lane(...roads[1], 0.78, -3, '#8d9299');
-
   // ---------- students ----------
   const cloth = new Map(), wear = (c) => cloth.get(c) || cloth.set(c, mat(c, { roughness: 0.8 })).get(c);
   const person = (x, z) => {
@@ -793,6 +783,6 @@ function environment(renderer) {
 export async function campus(ctx) {
   const font = await new FontLoader().loadAsync(file('letters.json'));
   const group = new THREE.Group();
-  build(group, environment(ctx.renderer), font);
+  build(group, environment(ctx.renderer), font, ctx);
   return group;
 }

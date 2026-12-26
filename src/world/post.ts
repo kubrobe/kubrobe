@@ -53,7 +53,7 @@ void main(){
 }`, { tDepth: { value: null }, uProj: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() } });
     this.down = pass(/* glsl */ `
 varying vec2 vUv; uniform sampler2D tA, tB; uniform vec2 px; uniform float uMix, uFirst;
-vec3 s(vec2 o){ vec2 q = vUv + o * px; vec3 c = texture2D(tA, q).rgb; if (uFirst > 0.5) { if (uMix > 0.0) c = mix(c, texture2D(tB, q).rgb, uMix); c = min(c, vec3(7.0)); float l = max(c.r, max(c.g, c.b)); c *= max(0.0, l - 0.95) / (l + 0.4) + 0.02; } return c; }
+vec3 s(vec2 o){ vec2 q = vUv + o * px; vec3 c = texture2D(tA, q).rgb; if (uFirst > 0.5) { if (uMix > 0.0) c = mix(c, texture2D(tB, q).rgb, uMix); c = clamp(c, vec3(0.0), vec3(7.0)); float l = max(c.r, max(c.g, c.b)); c *= max(0.0, l - 0.95) / (l + 0.4) + 0.02; } return c; }
 void main(){ gl_FragColor = vec4(s(vec2(0.0)) * 0.25 + (s(vec2(-1.0, -1.0)) + s(vec2(1.0, -1.0)) + s(vec2(-1.0, 1.0)) + s(vec2(1.0, 1.0))) * 0.125 + (s(vec2(-2.0, 0.0)) + s(vec2(2.0, 0.0)) + s(vec2(0.0, -2.0)) + s(vec2(0.0, 2.0))) * 0.0625, 1.0); }`,
       { tA: { value: null }, tB: { value: null }, px: { value: new THREE.Vector2() }, uMix: { value: 0 }, uFirst: { value: 0 } });
     this.up = pass(/* glsl */ `

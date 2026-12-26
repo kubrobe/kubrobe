@@ -54,7 +54,7 @@ export function threadMaterial(shine = 0) {
         mvPosition.xyz += across * sign(aR) * fat;
         gl_Position = projectionMatrix * mvPosition;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCover;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a = vCover;');
+      .replace('#include <color_fragment>', '#include <color_fragment>\n// far away the ribbons are slivers, where values between the corners can shoot past them\ndiffuseColor = clamp(vec4(diffuseColor.rgb, vCover), 0.0, 1.0);');
   };
   return m;
 }

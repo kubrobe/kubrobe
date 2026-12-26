@@ -15,7 +15,7 @@ function worn(p: THREE.MeshStandardMaterialParameters, key: string, uniforms: Un
 varying vec3 vP, vN0; varying vec2 vQ; uniform sampler2D uNoise;
 float speck(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // tilts the surface by a height that changes across the screen
-vec3 bump(vec3 n, float h){ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); return normalize(abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }
+vec3 bump(vec3 n, float h){ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); if (abs(det) < 1e-7) return n; return normalize(abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }
 float gBump;
 ${head}`)
       .replace('#include <map_fragment>', `gBump = 0.0; vec3 col = diffuseColor.rgb;\n${colour}\ndiffuseColor.rgb = col;`)
@@ -85,6 +85,43 @@ export function rubber(noise: THREE.Texture, color: string) {
     col = mix(col, vec3(0.30, 0.26, 0.21), 0.42 * smoothstep(0.45, 0.8, texture2D(uNoise, vP.xz / 7.0).g * 0.6 + texture2D(uNoise, vP.xz / 1.9).b * 0.4));`);
 }
 
+/** Reads a photographed ground as light and dark only, so the colour stays ours. */
+const GRAIN = /* glsl */ `uniform mediump sampler2DArray uPhoto;
+vec3 grain(float layer, float m){ vec2 q = vP.xz / m; vec3 c = texture(uPhoto, vec3(q, layer)).rgb / max(textureLod(uPhoto, vec3(q, layer), 12.0).rgb, vec3(0.02)); return clamp(mix(vec3(dot(c, vec3(0.333))), c, 0.5), 0.3, 2.2); }`;
+
+/** Kept grass late in the year: olive, thin in places, with leaves blown over it. */
+export function lawn(noise: THREE.Texture, photos: THREE.Texture) {
+  return worn({ color: '#fff', roughness: 1 }, 'lawn', { uNoise: { value: noise }, uPhoto: { value: photos } }, /* glsl */ `
+    vec2 g = vP.xz; float n1 = texture2D(uNoise, g / 31.0).g, n2 = texture2D(uNoise, g / 6.1).g, n3 = texture2D(uNoise, g / 1.6).b;
+    float detail = 1.0 - smoothstep(0.03, 0.2, fwidth(g.x) + fwidth(g.y));
+    col = grain(0.0, 2.6) * mix(vec3(0.088, 0.118, 0.034), vec3(0.165, 0.165, 0.062), smoothstep(0.3, 0.7, n1 * 0.6 + n2 * 0.4));
+    float bald = smoothstep(0.60, 0.74, n2 * 0.55 + n1 * 0.25 + n3 * 0.2);
+    col = mix(col, grain(1.0, 2.9) * vec3(0.215, 0.17, 0.12), bald * 0.8);
+    vec2 c = floor(g / 0.09); float leaf = step(0.965 - 0.10 * smoothstep(0.5, 0.75, n2), speck(c)) * detail;
+    col = mix(col, mix(vec3(0.33, 0.19, 0.06), vec3(0.40, 0.29, 0.10), speck(c + 3.0)), leaf);
+    gBump = (n3 * 0.03 + speck(floor(g / 0.05)) * 0.012) * detail;`, '', GRAIN);
+}
+
+/** Artificial grass: mown bands across the pitch, filled seams, darker where the goals wear it. */
+export function pitch(noise: THREE.Texture, dir: [number, number]) {
+  return worn({ color: '#fff', roughness: 0.95 }, 'pitch', { uNoise: { value: noise }, uDir: { value: new THREE.Vector2(...dir) } }, /* glsl */ `
+    float a = dot(vP.xz, uDir), band = smoothstep(-0.12, 0.12, sin(a * 3.14159 / 4.0)), n = texture2D(uNoise, vP.xz / 9.0).g;
+    col = mix(vec3(0.052, 0.115, 0.034), vec3(0.075, 0.150, 0.045), band) * (0.75 + 0.5 * n);
+    col *= 0.9 + 0.25 * speck(floor(vP.xz / 0.05)) * (1.0 - smoothstep(0.02, 0.1, fwidth(vP.x)));`, '', 'uniform vec2 uDir;');
+}
+
+/** Old asphalt: cracks, cut-out patches, oil where cars stand. */
+export function tarmac(noise: THREE.Texture, photos: THREE.Texture) {
+  return worn({ color: '#fff', roughness: 0.93 }, 'tarmac', { uNoise: { value: noise }, uPhoto: { value: photos } }, /* glsl */ `
+    vec2 g = vP.xz; float n1 = texture2D(uNoise, g / 27.0).g, n2 = texture2D(uNoise, g / 5.3).g, n4 = texture2D(uNoise, g / 1.1).b;
+    float detail = 1.0 - smoothstep(0.03, 0.22, fwidth(g.x) + fwidth(g.y));
+    col = grain(2.0, 2.9) * mix(vec3(0.118, 0.117, 0.115), vec3(0.185, 0.18, 0.17), n1 * 0.7 + n2 * 0.3) * mix(1.0, 0.8 + 0.4 * speck(floor(g / 0.02)), detail);
+    vec2 c = floor(g / vec2(7.0, 5.0)); float cut = step(0.82, speck(c)); vec2 f = abs(fract(g / vec2(7.0, 5.0)) - 0.5);
+    col *= 1.0 - 0.28 * cut * step(max(f.x * 1.3, f.y * 1.1), 0.36);
+    float crack = smoothstep(0.022, 0.0, abs(texture2D(uNoise, g / 11.0).g - 0.5)) * smoothstep(0.4, 0.6, n1);
+    col *= 1.0 - 0.5 * crack; col *= 1.0 - 0.35 * smoothstep(0.62, 0.8, n4 * 0.6 + n2 * 0.4);`, '', GRAIN);
+}
+
 /**
  * Mixed ground. Two pictures say what lies where: `where` holds asphalt, gravel and turned soil, `more` holds
  * leaf litter, snow and concrete. Their soft edges are broken up by noise, so nothing ends in a straight line.
@@ -125,9 +162,8 @@ export function mixedGround(noise: THREE.Texture, photos: THREE.Texture, where: 
     col = mix(col, vec3(0.74, 0.78, 0.84) * (0.86 + 0.2 * n3), k); hgt = mix(hgt, 0.05 + n2 * 0.05, k);
     col *= 0.88 + 0.26 * n0;
     vec2 e = min(q, 1.0 - q) * vec2(1.0 / uBox.z, 1.0 / uBox.w); float rimK = min(e.x, e.y) + frag * 14.0;
-    diffuseColor.a = smoothstep(4.0, 11.0, rimK);
-    gBump = hgt * detail;`, '', /* glsl */ `uniform mediump sampler2DArray uPhoto; uniform sampler2D uWhere, uMore; uniform vec4 uBox;
-vec3 grain(float layer, float m){ vec2 q = vP.xz / m; vec3 c = texture(uPhoto, vec3(q, layer)).rgb / max(textureLod(uPhoto, vec3(q, layer), 12.0).rgb, vec3(0.02)); return clamp(mix(vec3(dot(c, vec3(0.333))), c, 0.5), 0.3, 2.2); }`);
+    diffuseColor.a = smoothstep(4.0, 11.0, rimK) * smoothstep(0.40, 0.55, texture2D(uWhere, q).a + frag * 0.5);
+    gBump = hgt * detail;`, '', `uniform sampler2D uWhere, uMore; uniform vec4 uBox;\n${GRAIN}`);
   m.alphaToCoverage = true;
   return m;
 }

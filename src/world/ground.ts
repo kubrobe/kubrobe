@@ -160,6 +160,7 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
         float lum = dot(land, vec3(0.33)), sat = max(max(land.r, land.g), land.b) - min(min(land.r, land.g), land.b);
         float town = smoothstep(0.075, 0.19, lum) * smoothstep(0.07, 0.02, sat);
         float spark = smoothstep(0.72, 0.95, texture2D(uNoise, vW.xz / 2600.0).a) * 3.0 + 0.16;
+        spark *= 0.25 + 1.7 * smoothstep(0.4, 0.66, texture2D(uNoise, vW.xz / 5300.0).g) * smoothstep(0.3, 0.62, texture2D(uNoise, vW.xz / 900.0).g);
         // single lamps and headlights, dissolving into an even glow with distance
         float dots = smoothstep(0.62, 0.92, texture2D(uNoise, vW.xz / 1500.0).a);
         gLamp = mask.b * mask.b * (0.22 + 3.2 * dots) + (1.0 - near) * town * spark * 1.1;

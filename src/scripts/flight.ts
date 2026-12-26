@@ -7,17 +7,17 @@ import { toXZ, type Land } from '@/world/atlas';
 import { progress } from '@/world/load';
 import { pins } from '@/data/journey';
 
-const HOME = [69.1905, 40.2184] as const;
+const START = [69.186, 40.2175] as const;
 /** Rough size of what each stage of loading fetches, for the bar only. */
-const STAGE = { globe: 4.5e6, uz: 8.2e6, kr: 6.7e6 };
+const STAGE = { globe: 4.5e6, uz: 8.6e6, kr: 7e6 };
 /** Until a country has arrived the camera waits above it. */
 const WAIT = { uz: 1.28, kr: 13.72 };
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const RAD = Math.PI / 180;
 
 /** Kilometres from the camera to Bekobod: along the ground, and up. */
-function fromHome(lon: number, lat: number, dist: number) {
-  const a = Math.sin(((lat - HOME[1]) * RAD) / 2) ** 2 + Math.cos(lat * RAD) * Math.cos(HOME[1] * RAD) * Math.sin(((lon - HOME[0]) * RAD) / 2) ** 2;
+function toBekobod(lon: number, lat: number, dist: number) {
+  const a = Math.sin(((lat - START[1]) * RAD) / 2) ** 2 + Math.cos(lat * RAD) * Math.cos(START[1] * RAD) * Math.sin(((lon - START[0]) * RAD) / 2) ** 2;
   return Math.hypot(12742 * Math.asin(Math.sqrt(a)), dist > 40_000 ? dist / 1000 : 0);
 }
 
@@ -173,7 +173,7 @@ export async function start() {
     words(jumping ? -1 : cur);
     place(t);
     bar.style.transform = `scaleX(${(cur / END).toFixed(4)})`;
-    if (km) { const p = path.at(t), n = Math.round(fromHome(p.lon, p.lat, p.dist)); km.textContent = `${n.toLocaleString('en-US')} km`; }
+    if (km) { const p = path.at(t), n = Math.round(toBekobod(p.lon, p.lat, p.dist)); km.textContent = `${n.toLocaleString('en-US')} km`; }
     waiting(t !== cur);
     // too heavy for this device: draw fewer pixels
     if (moving && gap < 250) {

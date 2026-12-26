@@ -29,12 +29,13 @@ export function carGeometry(fine = true) {
   const parts = [body];
   for (const s of [-1, 1]) {
     for (const z of [-1.36, 1.3]) {
-      parts.push(add(new THREE.CylinderGeometry(0.31, 0.31, 0.2, fine ? 18 : 10).rotateZ(Math.PI / 2).translate(s * 0.76, 0.31, z), [0.02, 0.02, 0.02]));
-      parts.push(add(new THREE.CylinderGeometry(0.2, 0.2, 0.22, fine ? 10 : 6).rotateZ(Math.PI / 2).translate(s * 0.765, 0.31, z), [0.42, 0.43, 0.45]));
-      parts.push(add(new THREE.CylinderGeometry(0.37, 0.37, 0.12, fine ? 18 : 10).rotateZ(Math.PI / 2).translate(s * 0.8, 0.33, z), [0.012, 0.012, 0.012]));
+      parts.push(add(new THREE.CylinderGeometry(fine ? 0.31 : 0.33, 0.31, fine ? 0.2 : 0.24, fine ? 18 : 8).rotateZ(Math.PI / 2).translate(s * 0.76, 0.31, z), [0.02, 0.02, 0.02]));
+      if (!fine) continue;
+      parts.push(add(new THREE.CylinderGeometry(0.2, 0.2, 0.22, 10).rotateZ(Math.PI / 2).translate(s * 0.765, 0.31, z), [0.42, 0.43, 0.45]));
+      parts.push(add(new THREE.CylinderGeometry(0.37, 0.37, 0.12, 18).rotateZ(Math.PI / 2).translate(s * 0.8, 0.33, z), [0.012, 0.012, 0.012]));
     }
     parts.push(b(0.3, 0.13, 0.1, s * 0.58, 0.67, 2.06, [0.85, 0.88, 0.92]), b(0.26, 0.2, 0.08, s * 0.62, 0.8, -2.13, [0.5, 0.02, 0.015]));
-    parts.push(b(0.09, 0.1, 0.14, s * 0.92, 0.98, 0.72, [1, 1, 1]), b(0.02, 0.025, 0.14, s * 0.875, 0.82, -0.1, trim), b(0.012, 0.5, 0.05, s * 0.79, 1.15, -0.18, trim));
+    if (fine) parts.push(b(0.09, 0.1, 0.14, s * 0.92, 0.98, 0.72, [1, 1, 1]), b(0.02, 0.025, 0.14, s * 0.875, 0.82, -0.1, trim), b(0.012, 0.5, 0.05, s * 0.79, 1.15, -0.18, trim));
   }
   parts.push(b(0.9, 0.1, 0.05, 0, 0.52, 2.17, trim), b(0.5, 0.11, 0.03, 0, 0.5, 2.2, [0.75, 0.75, 0.72]), b(0.5, 0.11, 0.03, 0, 0.62, -2.21, [0.75, 0.75, 0.72]));
   return mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;

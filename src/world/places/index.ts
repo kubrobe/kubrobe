@@ -7,8 +7,8 @@ import { LOTTE, NAMSAN, bridges, lotte, namsan, offNamsan } from './seoul';
 import { HOOD, hood, offHood } from './hood';
 import { DAM, WORKS, dam, isHall, works } from './bekobod';
 
-/** The paved base of the Tashkent campus, as in tashkent-campus.js. */
-const BASE = [[50, -142], [-58, -138], [-134, -40], [-132, 58], [-27, 134], [150, -6], [106, -116]] as const;
+/** The land of the Tashkent campus, as in tashkent-campus.js. */
+const BASE = [[72, -142], [-58, -138], [-134, -40], [-132, 58], [-44, 124], [126, -16.7]] as const;
 /** Is a point on that base, or within `m` metres of it? */
 const onCampus = (x: number, z: number, m: number) => BASE.every(([ax, az], i) => {
   const [bx, bz] = BASE[(i + 1) % BASE.length]!, l = Math.hypot(bx - ax, bz - az);
@@ -22,7 +22,7 @@ export const PLACES: Record<Land, Place[]> = {
     { id: 'hood', at: HOOD, shade: 118, lift: 0.05, pad: { r: 118, blend: 70 }, build: hood, clear: offHood },
     { id: 'dam', at: DAM, shade: 700, build: dam, clear: (x, z) => Math.hypot(x, z) > 60 || x + DAM[0] > 500 },
     { id: 'works', at: WORKS, shade: 1300, build: works, clear: (x, z) => !isHall(x + WORKS[0], z + WORKS[1]) },
-    { id: 'campus', at: [3219.5, -58747], lift: 0.12, shade: 185, pad: { r: 175, blend: 120 }, clear: (x, z, tree) => !onCampus(x, z, tree ? 4 : 9), build: async (c) => (await import('./tashkent-campus.js')).campus(c) },
+    { id: 'campus', at: [3219.5, -58747], lift: 0.12, shade: 185, pad: { r: 175, blend: 120 }, clear: (x, z, tree) => !onCampus(x, z, tree ? 2 : 3), build: async (c) => (await import('./tashkent-campus.js')).campus(c) },
     { id: 'square', at: SQUARE, shade: 330, pad: { r: 100, blend: 45 }, build: square, clear: offSquare },
     { id: 'tower', at: TOWER, shade: 420, build: tower, clear: (x, z) => Math.hypot(x, z) > 62 },
   ],

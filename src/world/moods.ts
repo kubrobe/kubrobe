@@ -25,7 +25,7 @@ export const MOODS: Record<string, Mood> = {
   afternoon: { sun: [236, 27], sunColor: '#ffdcae', sunPower: 7.4, top: '#22508e', horizon: '#aebdd0', glow: '#ffdfae', glowPower: 0.8, fill: 0.75, haze: '#9ba8bc', hazeAmount: 0.9, exposure: 1.12, night: 0, sky: 'day', gain: 0.85 },
   sunset: { sun: [272, 14], sunColor: '#ffb884', sunPower: 9, top: '#2b3f72', horizon: '#e09a72', glow: '#ff6f2c', glowPower: 1.6, fill: 1.35, haze: '#a88a88', hazeAmount: 1.2, exposure: 1.24, night: 0.26, sky: 'sunset', gain: 0.95 },
   dusk: { sun: [285, 5], sunColor: '#ff9468', sunPower: 3.4, top: '#1b3060', horizon: '#b5786e', glow: '#ff6e34', glowPower: 1.6, fill: 1.5, haze: '#5d6480', hazeAmount: 1.3, exposure: 1.42, night: 0.85, sky: 'dusk', gain: 0.9 },
-  night: { sun: [205, 36], sunColor: '#8aa2e8', sunPower: 1.9, top: '#050d28', horizon: '#242c50', glow: '#5a4458', glowPower: 0.35, fill: 1.25, haze: '#1d2444', hazeAmount: 1.1, exposure: 1.55, night: 1, sky: 'dusk', gain: 0.16 },
+  night: { sun: [205, 36], sunColor: '#8aa2e8', sunPower: 1.9, top: '#050d28', horizon: '#242c50', glow: '#5a4458', glowPower: 0.35, fill: 1.9, haze: '#1d2444', hazeAmount: 1.1, exposure: 1.55, night: 1, sky: 'dusk', gain: 0.16 },
 };
 
 /** Two moods mixed, ready for the shaders. One shared object, updated in place. */

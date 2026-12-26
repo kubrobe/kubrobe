@@ -5,12 +5,24 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export interface PlaceContext {
   /** Terrain height at world x, z. */
   height: (x: number, z: number) => number;
+  /** Height of the drawn ground, for things that lie flat on it. */
+  surface: (x: number, z: number) => number;
   /** Shared switch: 0 by day, 1 at night. Lamps and windows follow it. */
   night: { value: number };
   noise: THREE.Texture;
+  /** Photographed grass, earth, asphalt and paving, one per layer. */
+  ground: THREE.DataArrayTexture;
   /** False on phones: skip the finest parts. */
   fine: boolean;
   renderer: THREE.WebGLRenderer;
+  /** Middle of a town's map, where its lists of roads and trees count from. */
+  townCentre: (id: string) => [number, number];
+  /** Plants trees at these map positions, x and z in turn. */
+  plant: (at: number[], season: 'uz' | 'kr' | 'winter', size: [number, number], bush?: boolean) => THREE.Object3D;
+  /** Walls with real windows (facade.ts) for shapes whose uv is in metres: the style, a number that varies it, floors. */
+  wall: (style: number, seed: number, floors?: number) => THREE.MeshStandardMaterial;
+  /** The driving lane nearest to x, z on a road wide enough for a bus, with the way it runs. */
+  lane: (x: number, z: number) => { x: number; z: number; dx: number; dz: number } | undefined;
 }
 
 export class Kit {
@@ -71,6 +83,17 @@ export class Kit {
     this.buckets.clear();
     return this.group;
   }
+}
+
+/** A flat sheet that follows the ground: a grid cut from x0..x1, z0..z1 round `at`, turned by `ry`, lifted by `lift`. uv is in metres. */
+export function drape(ctx: PlaceContext, at: readonly [number, number], x0: number, x1: number, z0: number, z1: number, ry: number, lift: number, step = 4) {
+  const nx = Math.max(1, Math.ceil((x1 - x0) / step)), nz = Math.max(1, Math.ceil((z1 - z0) / step)), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz), p = g.attributes.position!, u = g.attributes.uv!, base = ctx.height(...at), c = Math.cos(ry), s = Math.sin(ry);
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i) + (x0 + x1) / 2, b = -p.getY(i) + (z0 + z1) / 2, x = a * c + b * s, z = -a * s + b * c;
+    u.setXY(i, a - x0, b - z0); p.setXYZ(i, x, ctx.surface(x + at[0], z + at[1]) - base + lift, z);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 export const canvasTexture = (w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, repeat = true, color = true) => {

@@ -1,9 +1,9 @@
 ---
 import Base from '@/layouts/Base.astro';
-import Flight from '@/components/flight/Flight.astro';
+import Isles from '@/components/Isles.astro';
 import { getWork, getCertifications } from '@/lib/entries';
 const [work, certs] = await Promise.all([getWork(), getCertifications()]);
 ---
-<Base flight>
-  <Flight work={work} certs={certs} />
+<Base home>
+  <Isles work={work} certs={certs} />
 </Base>

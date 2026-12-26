@@ -1,10 +1,10 @@
 ---
 /**
- * Everything on the site in one place: the stops of the journey, the pages and the ways to get in touch.
+ * Everything on the site in one place: the places on the islands, the pages and the ways to get in touch.
  * A native modal dialog. Without JavaScript the Menu button leads to the same links in the footer.
  */
 import type { NavItem } from '@/lib/nav';
-import { stops } from '@/data/journey';
+import { journey } from '@/data/islands';
 import { contact, externalAttrs } from '@/data/site';
 interface Props { nav: NavItem[] }
 const { nav } = Astro.props;
@@ -14,7 +14,7 @@ const { nav } = Astro.props;
     <button type="button" class="kb-menu-x" data-menu-close autofocus>Close</button>
     <nav aria-label="The journey" class="kb-menu-a">
       <h2>The journey</h2>
-      <ol>{stops.filter((s) => s.menu).map((s) => <li><a href={`/#${s.id}`}>{s.menu}</a></li>)}</ol>
+      <ol>{journey.map((s) => <li><a href={`/#${s.id}`}>{s.label}</a></li>)}</ol>
     </nav>
     <div class="kb-menu-b">
       <nav aria-label="Pages">
@@ -59,11 +59,11 @@ const { nav } = Astro.props;
     document.querySelectorAll('[data-menu-open]').forEach((b) => { b.setAttribute('role', 'button'); b.addEventListener('click', open); b.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === ' ') open(e); }); });
     dlg.addEventListener('click', (e) => { if ((e.target as Element).closest('a, [data-menu-close]')) dlg.close(); });
   }
-  // The flight is always dark; the choice is for the pages with more to read.
+  // The home page is always dark; the choice is for the pages with more to read.
   const sync = () => {
     const light = root.dataset['theme'] === 'light';
     if (theme) theme.textContent = light ? 'Dark pages' : 'Light pages';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light && !document.querySelector('[data-fl]') ? '#f3f1ec' : '#080808');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light && !document.querySelector('[data-isl]') ? '#f3f1ec' : '#080808');
   };
   sync();
   theme?.addEventListener('click', () => {

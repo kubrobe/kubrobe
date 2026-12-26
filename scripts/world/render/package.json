@@ -1,0 +1,11 @@
+{
+  "name": "world-render",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "esbuild": "0.28.2",
+    "gl": "9.0.0-rc.10",
+    "sharp": "0.35.6"
+  }
+}

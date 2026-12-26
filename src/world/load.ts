@@ -3,13 +3,24 @@ import * as THREE from 'three';
 import { file, type Rect } from './atlas';
 
 /** Set once at the start: phones get large pictures at a smaller size, to spare their memory. */
-export const limit = { px: 4096 };
+export const limit = { px: 4096, small: false };
+/** Phones fetch smaller copies (scripts/world/phone.py) instead of shrinking the large ones in memory. */
+const picture = (name: string) => file(limit.small ? `m/${name}` : name);
+/** One picture is unpacked at a time on phones: several at once can need more memory than a phone gives a page. */
+let turn: Promise<unknown> = Promise.resolve();
+const queued = <T>(job: () => Promise<T>): Promise<T> => {
+  if (!limit.small) return job();
+  const mine = turn.then(job, job);
+  turn = mine.catch(() => {});
+  return mine;
+};
 /** Called with the bytes of every finished file. */
 export const progress = { bytes: 0, on: () => {} };
 const count = (n: number) => { progress.bytes += n; progress.on(); };
 
-export async function image(name: string, { color = true, aniso = 4 } = {}): Promise<THREE.Texture> {
-  const res = await fetch(file(name));
+export const image = (name: string, opts: { color?: boolean; aniso?: number } = {}) => queued(() => fetchImage(name, opts));
+async function fetchImage(name: string, { color = true, aniso = 4 }: { color?: boolean; aniso?: number }): Promise<THREE.Texture> {
+  const res = await fetch(picture(name));
   if (!res.ok) throw new Error(`${name}: ${res.status}`);
   const blob = await res.blob();
   count(blob.size);
@@ -33,10 +44,12 @@ export async function image(name: string, { color = true, aniso = 4 } = {}): Pro
   return t;
 }
 
+type StackOptions = { color?: boolean; alpha?: string };
 /** Square pictures stacked in one tall file become the layers of one texture. `alpha` names a second, grey file for the fourth channel. */
-export async function pictureStack(name: string, layers: number, size: number, { color = true, alpha = '' } = {}): Promise<THREE.DataArrayTexture> {
+export const pictureStack = (name: string, layers: number, size: number, opts: StackOptions = {}) => queued(() => fetchStack(name, layers, size, opts));
+async function fetchStack(name: string, layers: number, size: number, { color = true, alpha = '' }: StackOptions): Promise<THREE.DataArrayTexture> {
   const read = async (file_: string) => {
-    const res = await fetch(file(file_));
+    const res = await fetch(picture(file_));
     if (!res.ok) throw new Error(`${file_}: ${res.status}`);
     const blob = await res.blob();
     count(blob.size);
@@ -108,6 +121,15 @@ export const treeSpots = async (id: string) => new Int16Array(await unzip(`${id}
 export async function streetThings(id: string): Promise<{ cars: Int16Array; lamps: Int16Array }> {
   const buf = await unzip(`${id}.p.gz`), [nc, nl] = new Uint32Array(buf, 0, 2) as unknown as [number, number];
   return { cars: new Int16Array(buf, 8, nc * 3), lamps: new Int16Array(buf, 8 + nc * 6, nl * 3) };
+}
+
+/** Road centre lines, small ones first. */
+export interface RoadList { count: number; rank: Uint8Array; width: Uint8Array; points: Uint16Array; xy: Int16Array; near: Uint8Array; }
+export async function roadLines(id: string): Promise<RoadList> {
+  const buf = await unzip(`${id}.r.gz`), [count, total] = new Uint32Array(buf, 0, 2) as unknown as [number, number];
+  const rank = new Uint8Array(count), width = new Uint8Array(count), points = new Uint16Array(count), head = new DataView(buf, 8);
+  for (let i = 0; i < count; i++) { rank[i] = head.getUint8(i * 4); width[i] = head.getUint8(i * 4 + 1); points[i] = head.getUint16(i * 4 + 2, true); }
+  return { count, rank, width, points, xy: new Int16Array(buf, 8 + count * 4, total * 2), near: new Uint8Array(buf, 8 + count * 4 + total * 4, total) };
 }
 
 /** Give the page a chance to breathe between heavy steps. */

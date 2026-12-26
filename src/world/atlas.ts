@@ -53,5 +53,5 @@ export const TOWNS: Record<Land, { id: string; rect: Rect }[]> = {
 };
 
 /** Bump when the files in public/world change, so browsers fetch the new ones. */
-const VERSION = 2;
+const VERSION = 4;
 export const file = (name: string) => `/world/${name}?v=${VERSION}`;

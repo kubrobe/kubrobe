@@ -37,26 +37,31 @@ export class Post {
 varying vec2 vUv; uniform sampler2D tDepth; uniform mat4 uProj, uInv; uniform vec2 px;
 vec3 at(vec2 q){ vec4 p = uInv * vec4(q * 2.0 - 1.0, texture2D(tDepth, q).x * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
 void main(){
-  float d = texture2D(tDepth, vUv).x;
+#ifdef PHONE // this picture is half the size: look at the middle of one depth point, not at the seam between two
+  vec2 uv = (floor(vUv / px) + 0.5) * px;
+#else
+  vec2 uv = vUv;
+#endif
+  float d = texture2D(tDepth, uv).x;
   if (d >= 0.999999) { gl_FragColor = vec4(1.0); return; }
-  vec3 p = at(vUv);
+  vec3 p = at(uv);
   float far = -p.z;
   if (far > 2600.0) { gl_FragColor = vec4(1.0); return; }
-  vec3 l = at(vUv - vec2(px.x, 0.0)), r = at(vUv + vec2(px.x, 0.0)), b = at(vUv - vec2(0.0, px.y)), t = at(vUv + vec2(0.0, px.y));
+  vec3 l = at(uv - vec2(px.x, 0.0)), r = at(uv + vec2(px.x, 0.0)), b = at(uv - vec2(0.0, px.y)), t = at(uv + vec2(0.0, px.y));
   vec3 n = normalize(cross(abs(r.z - p.z) < abs(p.z - l.z) ? r - p : p - l, abs(t.z - p.z) < abs(p.z - b.z) ? t - p : p - b));
   float R = clamp(far * 0.02, 1.6, 14.0), spin = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
   vec2 reach = min(vec2(uProj[0][0], uProj[1][1]) * R / far * 0.5, vec2(0.12));
   float sum = 0.0;
   for (int i = 0; i < 12; i++) {
     float k = (float(i) + 0.5) / 12.0, a = spin + float(i) * 2.39996;
-    vec2 q = vUv + vec2(cos(a), sin(a)) * reach * k;
+    vec2 q = uv + vec2(cos(a), sin(a)) * reach * k;
     vec3 v = at(q) - p;
     float len = length(v);
     sum += max(0.0, dot(n, v) / (len + 1e-3) - 0.12) * (1.0 - smoothstep(R, R * 2.2, len));
   }
   float ao = clamp(1.0 - sum / 12.0 * 2.3, 0.2, 1.0);
   gl_FragColor = vec4(vec3(mix(ao, 1.0, smoothstep(900.0, 2600.0, far))), 1.0);
-}`, { tDepth: { value: null }, uProj: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() } });
+}`, { tDepth: { value: null }, uProj: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() } }, levels < 6 ? { defines: { PHONE: '' } } : {});
     this.down = pass(/* glsl */ `
 varying vec2 vUv; uniform sampler2D tA, tB; uniform vec2 px; uniform float uMix, uFirst;
 vec3 s(vec2 o){ vec2 q = vUv + o * px; vec3 c = texture2D(tA, q).rgb; if (uFirst > 0.5) { if (uMix > 0.0) c = mix(c, texture2D(tB, q).rgb, uMix); c = clamp(c, vec3(0.0), vec3(7.0)); float l = max(c.r, max(c.g, c.b)); c *= max(0.0, l - 0.95) / (l + 0.4) + 0.02; } return c; }

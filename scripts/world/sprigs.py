@@ -99,4 +99,3 @@ for d, n in (("", 512), ("m/", 320)):
     t = [finish(c, a, n) for c, a in cells]
     im = np.vstack([np.hstack(t[r * 4:r * 4 + 4]) for r in range(4)]); im = (im * 255).round().astype("u1")[..., [2, 1, 0, 3]]
     Image.fromarray(im).save(f"{out}/{d}sprigs.webp", quality=80, alpha_quality=80, method=5); print(d, os.path.getsize(f"{out}/{d}sprigs.webp"))
-v = im[..., :3] * (im[..., 3:] / 255) + np.float32([150, 175, 205]) * (1 - im[..., 3:] / 255); Image.fromarray(v.astype("u1")).save("/root/w/out/sprigs.jpg")

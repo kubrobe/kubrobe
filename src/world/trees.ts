@@ -20,6 +20,9 @@ const MIX: Record<string, Mix> = {
 };
 export type Season = keyof typeof MIX;
 
+/** How far from the camera twigs stop standing in the way, in metres. The race looks past more of them. */
+export const THIN = { value: 4 };
+
 /** The trees nearest the camera, drawn as real shapes. One per country; `plant` fills it. */
 export class Grove {
   group = new THREE.Group();
@@ -71,7 +74,7 @@ export class Grove {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true });
     m.customProgramCacheKey = () => 'leafy';
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uTwigs: { value: this.a.sprigs }, uSunW: this.sun });
+      Object.assign(s.uniforms, { uTwigs: { value: this.a.sprigs }, uThin: THIN, uSunW: this.sun });
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec4 aLeaf; varying vec4 vLeafT; varying vec2 vTwig; varying vec3 vSunV; uniform vec3 uSunW;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -82,13 +85,13 @@ export class Grove {
         // its own picture casts the shadow, so look a little closer to the sun than that
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#ifdef USE_SHADOWMAP\nworldPosition.xyz += uSunW * instanceMatrix[1][1] * (aLeaf.w > 0.0 ? 0.42 : 0.1);\n#endif');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\n#define SNOW_K 0.8\n#define WET_K 0.0\nuniform sampler2D uTwigs; varying vec4 vLeafT; varying vec2 vTwig; varying vec3 vSunV;')
+        .replace('#include <common>', '#include <common>\n#define SNOW_K 0.8\n#define WET_K 0.0\nuniform sampler2D uTwigs; uniform float uThin; varying vec4 vLeafT; varying vec2 vTwig; varying vec3 vSunV;')
         .replace('#include <map_fragment>', `
           vec4 leaf = texture2D(uTwigs, vTwig); bool wood = vLeafT.w <= 0.0;
           vec2 tx = vTwig * vec2(textureSize(uTwigs, 0)); float lod = max(0.0, 0.5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx)))));
           float alpha = wood ? 1.0 : leaf.a * (1.0 + lod * 0.3); alpha = clamp((alpha - 0.42) / max(fwidth(alpha), 1e-3) + 0.5, 0.0, 1.0); if (alpha < 0.06) discard;
           // twigs right in front of the camera thin out
-          if (length(vViewPosition) < 1.4 + 2.6 * fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453)) discard;
+          if (length(vViewPosition) < uThin * (0.35 + 0.65 * fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453))) discard;
           diffuseColor = vec4(leaf.rgb * vLeafT.rgb, alpha);`)
         .replace('#include <color_fragment>', 'if (!wood) diffuseColor.rgb *= vColor;')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); if (!wood) normal = normalize(normal + vSunV * 0.22); vec3 nonPerturbedNormal = normal;')

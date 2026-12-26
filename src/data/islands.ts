@@ -4,6 +4,8 @@
  * Notes on places are public facts only, and no home is marked.
  */
 import type { Land } from '@/world/atlas';
+import type { Track } from '@/scripts/air';
+import { races } from './races';
 
 /** Metres in the local map (see src/world/atlas.ts), and how the camera looks at it. */
 export interface View { at: readonly [x: number, z: number]; h: number; dist: number; az: number; el: number }
@@ -41,6 +43,8 @@ export interface Island {
   /** Centre and width on phones, in hundredths of the window's width, and on wide screens: centre in hundredths of the picture, width in hundredths of the window. */
   phone: [x: number, y: number, w: number];
   wide: [x: number, y: number, w: number];
+  /** The drone race here. */
+  race: Track;
   spots: Spot[];
 }
 
@@ -50,7 +54,7 @@ const on = (c: readonly [number, number], x: number, z: number) => [c[0] + x, c[
 /** From north to south, as they float down the page. */
 export const islands: Island[] = [
   {
-    id: 'seoul', name: 'Seoul', sub: 'Next: work here', land: 'kr', mood: 'dusk', r: 430,
+    id: 'seoul', name: 'Seoul', sub: 'Next: work here', land: 'kr', mood: 'dusk', race: races.seoul, r: 430,
     home: { at: NAMSAN, h: -52, dist: 1806, az: -44, el: 16 }, open: { at: NAMSAN, h: 60, dist: 900, az: -44, el: 26 }, walk: { at: on(NAMSAN, 74, -2), way: 268, up: 16 },
     phone: [69, 31.6, 64.5], wide: [87, 66, 27],
     spots: [
@@ -59,7 +63,7 @@ export const islands: Island[] = [
     ],
   },
   {
-    id: 'suwon', name: 'Suwon', sub: 'My exchange is coming up', land: 'kr', mood: 'sunset', r: 330,
+    id: 'suwon', name: 'Suwon', sub: 'My exchange is coming up', land: 'kr', mood: 'sunset', race: races.suwon, r: 330,
     home: { at: SUWON, h: -73, dist: 1287, az: -190, el: 28 }, open: { at: SUWON, h: 0, dist: 640, az: -190, el: 36 }, walk: { at: on(SUWON, -40, -58), way: 325, up: 4 },
     phone: [30, 64.5, 60.5], wide: [76, 26, 26],
     spots: [
@@ -68,7 +72,7 @@ export const islands: Island[] = [
     ],
   },
   {
-    id: 'tashkent', name: 'Tashkent', sub: 'The city I study in', land: 'uz', mood: 'afternoon', r: 235,
+    id: 'tashkent', name: 'Tashkent', sub: 'The city I study in', land: 'uz', mood: 'afternoon', race: races.tashkent, r: 235,
     home: { at: SQUARE, h: -42, dist: 917, az: -100, el: 24 }, open: { at: on(SQUARE, 70, 20), h: 8, dist: 420, az: -100, el: 30 },
     phone: [69, 99.3, 63], wide: [60, 73, 28],
     spots: [
@@ -78,7 +82,7 @@ export const islands: Island[] = [
     ],
   },
   {
-    id: 'campus', name: 'Campus', sub: 'Where I study and build', land: 'uz', mood: 'day', r: 175,
+    id: 'campus', name: 'Campus', sub: 'Where I study and build', land: 'uz', mood: 'day', race: races.campus, r: 175,
     home: { at: CAMPUS, h: -38, dist: 682, az: 114, el: 27 }, open: { at: on(CAMPUS, 14, -28), h: 4, dist: 300, az: 114, el: 36 }, walk: { at: on(CAMPUS, 101, -27), way: 288, up: 5 },
     phone: [30, 132.9, 63], wide: [47, 28, 26],
     spots: [
@@ -90,7 +94,7 @@ export const islands: Island[] = [
     ],
   },
   {
-    id: 'bekobod', name: 'Bekobod', sub: 'I’m from here', land: 'uz', mood: 'morning', r: 74,
+    id: 'bekobod', name: 'Bekobod', sub: 'I’m from here', land: 'uz', mood: 'morning', race: races.bekobod, r: 74,
     home: { at: HOOD, h: -16, dist: 289, az: 148, el: 25 }, open: { at: HOOD, h: 0, dist: 165, az: 148, el: 34 },
     phone: [60, 175, 81.5], wide: [21, 68, 38],
     spots: [

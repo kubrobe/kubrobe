@@ -5,6 +5,21 @@ import type { Land } from '@/world/atlas';
 const RAD = Math.PI / 180, EYE = 1.68, STEP = 0.55, BODY = 0.38;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
+/** The height of whatever covers each spot of a square, read once from straight above. */
+export class Cover {
+  private tops: Float32Array;
+  constructor(private world: World, private land: Land, public x: number, public z: number, public r: number, private n: number) { this.tops = world.tops(land, x, z, r, n); }
+  /** Height of whatever covers this spot, or of the ground. */
+  top(x: number, z: number) {
+    const n = this.n, i = Math.floor(((x - this.x + this.r) / (2 * this.r)) * n), j = Math.floor(((this.z + this.r - z) / (2 * this.r)) * n), g = this.world.heightAt(this.land, x, z);
+    if (i < 1 || j < 1 || i > n - 2 || j > n - 2) return g;
+    const at = j * n + i, h = this.tops[at]!;
+    // a single dot high up is a lamp or a branch
+    if (h > g + 2.4) { let k = 0; for (const o of [1, -1, n, -n]) if (this.tops[at + o]! > g + 0.6) k++; if (k < 2) return g; }
+    return Math.max(g, h);
+  }
+}
+
 export class Walk {
   x = 0; z = 0; way = 0; up = 0; y = 0;
   /** Where the stick or the keys point: x to the right, y ahead, each up to 1. */
@@ -12,20 +27,12 @@ export class Walk {
   /** Looking on after the finger has left. */
   spin = { way: 0, up: 0 };
   private to: { x: number; z: number; t: number } | null = null;
-  private map: { x: number; z: number; r: number; n: number; top: Float32Array } | null = null;
+  private map: Cover | null = null;
   private feet = 0; private pace = 0; private speed = { x: 0, z: 0 };
   constructor(private world: World, private land: Land, private calm: boolean) {}
 
-  private scan() { const r = this.world.q.fine ? 240 : 170, n = this.world.q.fine ? 1024 : 768; this.map = { x: this.x, z: this.z, r, n, top: this.world.tops(this.land, this.x, this.z, r, n) }; }
-  /** Height of whatever covers this spot, or of the ground. */
-  private top(x: number, z: number) {
-    const m = this.map!, i = Math.floor(((x - m.x + m.r) / (2 * m.r)) * m.n), j = Math.floor(((m.z + m.r - z) / (2 * m.r)) * m.n), g = this.world.heightAt(this.land, x, z);
-    if (i < 1 || j < 1 || i > m.n - 2 || j > m.n - 2) return g;
-    const at = j * m.n + i, h = m.top[at]!;
-    // a single dot high up is a lamp or a branch
-    if (h > g + 2.4) { let k = 0; for (const o of [1, -1, m.n, -m.n]) if (m.top[at + o]! > g + 0.6) k++; if (k < 2) return g; }
-    return Math.max(g, h);
-  }
+  private scan() { this.map = new Cover(this.world, this.land, this.x, this.z, this.world.q.fine ? 240 : 170, this.world.q.fine ? 1024 : 768); }
+  private top(x: number, z: number) { return this.map!.top(x, z); }
   private free(x: number, z: number, feet: number, body = BODY) { for (const [a, b] of [[0, 0], [body, 0], [-body, 0], [0, body], [0, -body]] as const) if (this.top(x + a, z + b) > feet + STEP) return false; return true; }
 
   /** Finds the nearest open ground to x, z. */

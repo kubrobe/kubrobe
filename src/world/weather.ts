@@ -10,7 +10,7 @@ export class Fall {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     let s = 5 + kind; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, seed = new Float32Array(count * 4); for (let i = 0; i < seed.length; i++) seed[i] = rnd();
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = count;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, defines: { KIND: kind }, uniforms: { uAt: { value: new THREE.Vector3() }, uBox: { value: 30 }, uT: { value: 0 }, uK: { value: 0 }, uTint: { value: new THREE.Color() } },
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, fog: false, defines: { KIND: kind }, uniforms: { uAt: { value: new THREE.Vector3() }, uBox: { value: 30 }, uT: { value: 0 }, uK: { value: 0 }, uTint: { value: new THREE.Color() } },
       vertexShader: /* glsl */ `
 attribute vec4 aSeed; uniform vec3 uAt; uniform float uBox, uT, uK; varying vec2 vQ; varying float vA;
 void main(){

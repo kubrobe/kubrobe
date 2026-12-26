@@ -123,6 +123,6 @@ export async function suwon(ctx: PlaceContext) {
   all.add(k.finish(), woods);
   return all;
 }
-const glassPanel = new THREE.MeshStandardMaterial({ color: '#141c2c', roughness: 0.15, metalness: 0.6 });
+const glassPanel = new THREE.MeshStandardMaterial({ color: '#2a4672', roughness: 0.3, metalness: 0.25 });
 const sign = new THREE.MeshStandardMaterial({ color: '#0f5f58', roughness: 0.5, emissive: '#1fb7a4', emissiveIntensity: 0.9 });
 const lampHead = new THREE.MeshStandardMaterial({ color: '#e8ebee', roughness: 0.4, emissive: '#fff2d8', emissiveIntensity: 1.2 });

@@ -20,7 +20,7 @@ const still = (id: string) => stills[`/src/assets/stills/${picture[id]}.jpg`]!.d
 const ielts = certs.find((c) => c.data.result), edu = profile.education;
 const project = (id: string) => work.find((w) => w.id === id);
 const [first, ...rest] = profile.name.split(' ');
-const V = 2;
+const V = 3;
 ---
 <div class="isl" data-isl>
   {/* a fresh visit begins in space: before anything is painted, decide whether the fall is shown */}
@@ -67,8 +67,18 @@ const V = 2;
       <p class="isl-title" data-map-title></p>
       <p class="isl-sub" data-map-sub></p>
       <div class="isl-chips" data-chips></div>
+      <div class="isl-chips" data-ways hidden></div>
+      <div class="isl-chips isl-acts">
+        <button type="button" class="isl-act" data-walk>Walk here</button>
+        <button type="button" class="isl-act" data-race-go>Race a drone</button>
+        <button type="button" class="isl-act" data-fly aria-expanded="false" aria-label="Fly to another island">Fly to…</button>
+      </div>
       <p class="isl-hint" data-map-hint>Drag to move, pinch to come closer</p>
       <p class="isl-why" data-map-why data-start="This browser can’t draw the 3D map, so here is a picture." data-memory="This device ran out of memory for the 3D map, so here is a picture." data-files="Part of the 3D map didn’t load. Check your connection and open it again."></p>
+    </div>
+    <div class="isl-cross" data-cross hidden>
+      <video muted playsinline preload="none" tabindex="-1" aria-hidden="true" hidden data-cross-film data-east-tall={`/isles/east-tall.mp4?v=${V}`} data-east-wide={`/isles/east-wide.mp4?v=${V}`} data-west-tall={`/isles/west-tall.mp4?v=${V}`} data-west-wide={`/isles/west-wide.mp4?v=${V}`}></video>
+      <i data-cross-veil></i>
     </div>
     <p class="isl-load" role="status" data-map-load hidden><span>Bringing up the map</span><i aria-hidden="true"><b data-map-bar></b></i></p>
     <div class="isl-sheet" data-sheet hidden>
@@ -76,12 +86,21 @@ const V = 2;
       <button type="button" class="isl-x" data-sheet-close><span aria-hidden="true">×</span><span class="sr-only">Close the card</span></button>
     </div>
     <label class="isl-hour"><span class="sr-only">Time of day</span><b data-hour-text>12:30</b><input type="range" min="0" max="24" step="0.05" value="12.5" data-hour /></label>
-    <button type="button" class="isl-walk" data-walk>Walk here</button>
+    <button type="button" class="isl-chip isl-sky" data-sky>Clear</button>
     <div class="isl-feet">
       <div class="isl-stick" data-stick aria-hidden="true"><i data-knob></i></div>
       <p class="isl-how"><span>Tap the ground to walk there. Drag to look round.</span><span>W A S D to walk, drag to look round, Shift to run.</span></p>
+      <p class="isl-how isl-how--race"><span>Push the stick to turn and climb. Fly through the green rings.</span><span>Arrow keys or W A S D to turn and climb, Shift for speed.</span></p>
+      <button type="button" class="isl-boost" data-boost>Faster</button>
       <button type="button" class="isl-chip isl-up" data-walk-end>Back to the air</button>
     </div>
+    <div class="isl-race" data-race>
+      <p class="isl-clock"><b data-race-clock>0.0</b><span data-race-count></span></p>
+      <p class="isl-big" data-race-big aria-hidden="true"></p>
+      <i class="isl-arrow" data-race-arrow hidden></i>
+      <div class="isl-end" data-race-end hidden><p>Finished.</p><p data-race-told></p><button type="button" class="isl-act" data-race-again>Race again</button></div>
+    </div>
+    <button type="button" class="isl-chip isl-hurry" data-hurry>Skip</button>
     <button type="button" class="isl-back" data-map-close><span aria-hidden="true">←</span> Islands</button>
   </div>
 
@@ -212,20 +231,50 @@ const V = 2;
   .isl-hour input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #26345f 0 18%, #d98d5c 27%, #e9e4d6 38% 64%, #e08a52 74%, #4a4675 80%, #26345f 86%); }
   .isl-hour input::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: #fff; border: 0; }
   .isl-hour input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0; }
-  .isl-map:not([data-live]) :is(.isl-hour, .isl-walk) { opacity: 0; visibility: hidden; }
+  .isl-map:not([data-live]) :is(.isl-hour, .isl-sky, .isl-acts) { opacity: 0; visibility: hidden; }
 
   /* on foot */
-  .isl-walk { position: absolute; right: max(var(--kb-margin), env(safe-area-inset-right)); top: calc(68px + env(safe-area-inset-top)); min-height: 44px; padding: 0 20px; border-radius: 999px; background: #fff; color: #0a0b0d; font-size: 0.9375rem; font-weight: 520; cursor: pointer; transition: opacity 300ms; }
+  .isl-sky { position: absolute; right: max(var(--kb-margin), env(safe-area-inset-right)); top: calc(66px + env(safe-area-inset-top)); min-width: 84px; background: rgb(8 9 11 / 0.72); border-color: rgb(255 255 255 / 0.26); transition: opacity 300ms, background-color 200ms, color 200ms; }
+  .isl-acts { margin-top: 10px; transition: opacity 300ms; }
+  .isl-act { flex: none; min-height: 46px; padding: 0 20px; border-radius: 999px; background: #fff; color: #0a0b0d; font-size: 0.9375rem; font-weight: 520; cursor: pointer; transition: background-color 200ms; }
+  .isl-act:hover, .isl-act[aria-expanded='true'] { background: #a9e3cb; }
   .isl-feet { display: none; }
-  .isl-map[data-walk] :is(.isl-foot, .isl-walk) { opacity: 0; visibility: hidden; }
-  .isl-map[data-walk] .isl-feet { display: block; }
+  .isl-map:is([data-walk], [data-race], [data-trip]) .isl-foot, .isl-map:is([data-race], [data-trip]) :is(.isl-hour, .isl-sky) { opacity: 0; visibility: hidden; }
+  .isl-map:is([data-walk], [data-race]) .isl-feet { display: block; }
+  .isl-map:not([data-race]) :is(.isl-boost, .isl-how--race), .isl-map[data-race] .isl-how:not(.isl-how--race) { display: none; }
+
+  /* the race */
+  .isl-race { display: none; }
+  .isl-map[data-race] .isl-race { display: block; }
+  .isl-map[data-race] .isl-back { display: none; }
+  .isl-clock { position: absolute; left: max(var(--kb-margin), env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); display: grid; gap: 4px; text-shadow: 0 1px 14px rgb(0 0 0 / 0.7); }
+  .isl-clock b { font: 500 2.25rem/1 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+  .isl-clock span { font-size: 0.9375rem; }
+  .isl-big { position: absolute; left: 50%; top: 24%; translate: -50% -50%; font-size: 6rem; line-height: 1; font-weight: 560; letter-spacing: -0.05em; text-shadow: 0 2px 30px rgb(0 0 0 / 0.5); pointer-events: none; }
+  .isl-arrow { position: absolute; left: 50%; top: 48%; width: 34px; height: 34px; margin: -17px; background: #6fe3b4; clip-path: polygon(0 12%, 100% 50%, 0 88%, 26% 50%); }
+  .isl-end { position: absolute; left: 50%; top: 40%; translate: -50% -50%; display: grid; gap: 8px; justify-items: center; width: min(20rem, 84vw); padding: 26px 24px 24px; border-radius: 22px; background: #0b0c0e; border: 1px solid rgb(255 255 255 / 0.16); text-align: center; }
+  .isl-end p:first-child { font-size: 1.75rem; line-height: 1.05; font-weight: 560; letter-spacing: -0.035em; }
+  .isl-end .isl-act { margin-top: 12px; }
+  .isl-boost { position: absolute; right: max(26px, env(safe-area-inset-right)); bottom: calc(38px + env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%; background: rgb(8 9 11 / 0.42); border: 1.5px solid rgb(255 255 255 / 0.5); font-size: 0.9375rem; font-weight: 520; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .isl-boost:active { background: #fff; color: #0a0b0d; }
+  .isl-map[data-race] .isl-up { bottom: auto; top: calc(12px + env(safe-area-inset-top)); }
+  .isl-map:has(.isl-end:not([hidden])) :is(.isl-stick, .isl-boost, .isl-how) { display: none; }
+
+  /* on the way: between two countries the Earth is a film, and cloud hides the change */
+  .isl-cross { position: absolute; inset: 0; pointer-events: none; }
+  .isl-cross > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .isl-cross i { background: #cfd5dc; opacity: 0; }
+  .isl-cross video:not([hidden]) + i { visibility: hidden; }
+  .isl-hurry { display: none; position: absolute; right: max(var(--kb-margin), env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); background: rgb(8 9 11 / 0.72); }
+  .isl-map[data-trip] .isl-hurry { display: block; }
+  .isl-map[data-trip] .isl-load { top: auto; bottom: calc(36px + env(safe-area-inset-bottom)); left: max(var(--kb-margin), env(safe-area-inset-left)); translate: none; justify-items: start; text-shadow: 0 1px 12px rgb(0 0 0 / 0.7); }
   .isl-stick { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%; background: rgb(8 9 11 / 0.42); border: 1.5px solid rgb(255 255 255 / 0.5); touch-action: none; }
   .isl-stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: #fff; transition: transform 90ms; }
   .isl-up { position: absolute; right: max(var(--kb-margin), env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); background: rgb(8 9 11 / 0.82); }
   .isl-how { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: calc(166px + env(safe-area-inset-bottom)); max-width: 24ch; font-size: 0.9375rem; line-height: 1.35; text-shadow: 0 1px 12px rgb(0 0 0 / 0.8); animation: isl-how 9s both; pointer-events: none; }
   .isl-how span + span { display: none; }
   @keyframes isl-how { 0%, 25% { opacity: 0; } 32%, 88% { opacity: 1; } to { opacity: 0; } }
-  @media (hover: hover) and (min-width: 60rem) { .isl-stick, .isl-how span:first-child { display: none; } .isl-how { bottom: calc(38px + env(safe-area-inset-bottom)); max-width: none; } .isl-how span + span { display: inline; } }
+  @media (hover: hover) and (min-width: 60rem) { .isl-stick, .isl-boost, .isl-how span:first-child { display: none; } .isl-how { bottom: calc(38px + env(safe-area-inset-bottom)); max-width: none; } .isl-how span + span { display: inline; } }
   .isl-pins { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
   .isl-pin { position: absolute; left: 0; top: 0; padding: 0 0 26px; pointer-events: auto; cursor: pointer; will-change: transform; }
   .isl-pin span { display: flex; align-items: center; min-height: 36px; padding: 0 13px; border-radius: 10px; background: rgb(8 9 11 / 0.82); border: 1px solid rgb(255 255 255 / 0.26); color: #fff; font-size: 0.875rem; font-weight: 520; white-space: nowrap; transition: background-color 200ms, color 200ms; }

@@ -23,8 +23,8 @@ export const MOODS: Record<string, Mood> = {
   morning: { sun: [112, 32], sunColor: '#ffe4c4', sunPower: 7.4, top: '#2f66ae', horizon: '#d9d3d2', glow: '#ffc27a', glowPower: 1.0, fill: 1.9, haze: '#b9c0cc', hazeAmount: 0.95, exposure: 1.3, night: 0, sky: 'sunrise', gain: 1.05 },
   day: { sun: [142, 45], sunColor: '#fff0dc', sunPower: 7.8, top: '#2563b4', horizon: '#bcd6ef', glow: '#ffe8c4', glowPower: 0.6, fill: 1.75, haze: '#aec2da', hazeAmount: 0.72, exposure: 1.3, night: 0, sky: 'day', gain: 1.05 },
   afternoon: { sun: [232, 38], sunColor: '#ffe8ca', sunPower: 7.8, top: '#2a66b2', horizon: '#c6d6e6', glow: '#ffdfae', glowPower: 0.8, fill: 1.75, haze: '#b4c2d2', hazeAmount: 0.76, exposure: 1.3, night: 0, sky: 'day', gain: 1.05 },
-  sunset: { sun: [268, 19], sunColor: '#ffc79a', sunPower: 8.6, top: '#2b3f72', horizon: '#e09a72', glow: '#ff6f2c', glowPower: 1.6, fill: 2.0, haze: '#a88a88', hazeAmount: 1.2, exposure: 1.42, night: 0.26, sky: 'sunset', gain: 0.95 },
-  dusk: { sun: [285, 5], sunColor: '#ff9468', sunPower: 3.4, top: '#1b3060', horizon: '#b5786e', glow: '#ff6e34', glowPower: 1.6, fill: 1.5, haze: '#5d6480', hazeAmount: 1.3, exposure: 1.6, night: 0.85, sky: 'dusk', gain: 0.9 },
+  sunset: { sun: [268, 19], sunColor: '#ffd2ae', sunPower: 8.6, top: '#2b3f72', horizon: '#dca286', glow: '#ff7a3c', glowPower: 1.4, fill: 2.1, haze: '#a39aa8', hazeAmount: 1.05, exposure: 1.42, night: 0.26, sky: 'sunset', gain: 0.95 },
+  dusk: { sun: [285, 5], sunColor: '#ff9468', sunPower: 3.4, top: '#1b3060', horizon: '#b5786e', glow: '#ff6e34', glowPower: 1.6, fill: 2.3, haze: '#5d6480', hazeAmount: 1.3, exposure: 1.6, night: 0.85, sky: 'dusk', gain: 0.9 },
   night: { sun: [205, 36], sunColor: '#8aa2e8', sunPower: 2.6, top: '#07112e', horizon: '#2a3560', glow: '#5a4458', glowPower: 0.35, fill: 3.0, haze: '#1d2444', hazeAmount: 1.1, exposure: 1.55, night: 1, sky: 'dusk', gain: 0.16 },
 };
 

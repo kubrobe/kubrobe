@@ -402,6 +402,15 @@ export class World {
     this.draw(land, moodKey, time, 0, 20, y, x, z);
   }
 
+  /** Looks from one point at another, leaning over by `roll`, for flying. `dist` says how close the nearest thing is. */
+  look(land: Land, eye: THREE.Vector3, at: THREE.Vector3, roll: number, fov: number, dist: number, time: number, moodKey: string) {
+    const cam = this.camera; cam.fov = fov; cam.aspect = this.w / this.h; cam.clearViewOffset(); this.land = land; this.r.info.reset();
+    cam.position.copy(eye); cam.position.y = Math.max(eye.y, this.heightAt(land, eye.x, eye.z) + 1.2); cam.up.set(0, 1, 0); cam.lookAt(at); cam.rotateZ(roll);
+    this.draw(land, moodKey, time, 0, dist, at.y, at.x, at.z);
+  }
+  /** A country's scene, for things that are only sometimes in it. */
+  stage(land: Land) { return this.c[land].scene; }
+
   /**
    * What stands on the ground round x, z, seen from straight above: how high the top of things is over the ground, in metres, on a square grid.
    * Plants, people and wires are left out: nobody bumps into those here.

@@ -104,7 +104,7 @@ export class Ground {
   private material(l: LevelData, index: number) {
     const parent = index > 0 ? this.levels[Math.min(index, 2) - 1]! : null, n = l.details.length, shared = this.shared;
     const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-    m.customProgramCacheKey = () => `ground${n}${parent ? 'p' : ''}`;
+    m.customProgramCacheKey = () => `ground${n}${parent ? 'p' : ''}${index > 1 ? 'n' : ''}`;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared, {
         uPhoto: { value: this.photos }, uLush: { value: this.lush },
@@ -132,6 +132,21 @@ uniform sampler2D uBase, uNoise; uniform vec4 uBaseR; uniform mediump sampler2DA
 vec3 grit(float layer, float metres){ vec2 q = vW.xz / metres; return texture(uPhoto, vec3(q, layer)).rgb / max(textureLod(uPhoto, vec3(q, layer), 12.0).rgb, vec3(0.02)); } uniform float uNight, uTime, uLush;
 ${parent ? 'uniform sampler2D uParent; uniform vec4 uParentR;' : ''}
 ${decl}
+float h1(vec2 p){ return fract(sin(dot(p, vec2(12.71, 31.17))) * 4375.85); }
+// what the picture from orbit is too coarse for: fields with their furrows, tracks and rows of trees between them, and villages
+vec3 fields(vec3 land, vec2 p, float px){
+  vec2 c = floor(p / 3700.0 + (texture2D(uNoise, p / 21000.0).rg - 0.5) * 1.6); float a = (h1(c) - 0.5) * 1.5; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * p;
+  float row = floor(q.y / 260.0), w = 250.0 + 330.0 * h1(vec2(row, c.x)); q.x += h1(vec2(row, 3.0)) * 900.0; vec2 cell = vec2(floor(q.x / w), row), f = vec2(fract(q.x / w) * w, fract(q.y / 260.0) * 260.0);
+  float id = h1(cell + c * 7.0), id2 = h1(cell * 1.7 + 9.0), soft = clamp(px, 2.0, 60.0), lum = mix(0.12, dot(land, vec3(0.3, 0.56, 0.14)), 0.62);
+  vec3 crop = id < 0.3 ? vec3(0.84, 1.1, 0.6) : id < 0.55 ? vec3(1.22, 1.05, 0.74) : id < 0.8 ? vec3(0.74, 0.7, 0.68) : vec3(1.02, 1.0, 0.9); crop *= 0.82 + 0.36 * id2;
+  float along = id2 > 0.5 ? f.x : f.y; crop *= 1.0 + 0.16 * sin(along * 0.7) * (1.0 - smoothstep(0.8, 3.5, px)) + 0.1 * sin(along * 0.11 + id * 9.0) * (1.0 - smoothstep(8.0, 26.0, px));
+  vec3 o = mix(max(land, lum * 0.5), lum * mix(vec3(1.08, 1.0, 0.84), vec3(1.0), 0.3), 0.35) * crop; o = mix(o, vec3(0.06, 0.088, 0.034) * (0.5 + lum * 3.0), id < 0.3 ? 0.42 : 0.0);
+  float e = min(min(f.x, w - f.x), min(f.y, 260.0 - f.y)), path = 1.0 - smoothstep(3.0, 3.0 + soft, e), rowed = step(0.55, h1(vec2(row, 5.0))) * (1.0 - smoothstep(9.0, 9.0 + soft, f.y));
+  o = mix(o, vec3(lum) * vec3(1.35, 1.2, 1.0), path * 0.55 * min(1.0, 14.0 / soft));
+  float tree = smoothstep(0.35, 0.6, texture2D(uNoise, p / 34.0).b); o = mix(o, vec3(0.03, 0.045, 0.018) + lum * 0.12, rowed * mix(0.75, tree, 1.0 - smoothstep(4.0, 14.0, px)) * min(1.0, 22.0 / soft));
+  if (id > 0.93 && px < 40.0 && px > 1.0) { vec2 k = q / vec2(27.0, 34.0), i = floor(k), g = fract(k) - 0.5 + (vec2(h1(i), h1(i + 5.0)) - 0.5) * 0.3; float hs = step(0.25, h1(i + 2.0)) * (1.0 - smoothstep(0.24, 0.24 + soft / 27.0, abs(g.x))) * (1.0 - smoothstep(0.17, 0.17 + soft / 34.0, abs(g.y))); float t = h1(i + 8.0); vec3 roof = t < 0.6 ? vec3(0.42, 0.42, 0.41) : t < 0.8 ? vec3(0.36, 0.13, 0.08) : vec3(0.2, 0.28, 0.33); o = mix(o * 0.9, roof * (0.8 + 0.4 * step(0.0, g.y)), hs * 0.9 * smoothstep(1.0, 2.0, px)); }
+  return o;
+}
 float rim(vec2 q, float w){ vec2 e = smoothstep(vec2(0.0), vec2(w), q) * smoothstep(vec2(0.0), vec2(w), 1.0 - q); return e.x * e.y; }
 float gWater, gLamp, gShore, gRelief, gClose;
 float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) => `q = (w - uDetR${i}.xy) * uDetR${i}.zw; if (rim(q, 0.01) > 0.0) s += textureLod(uMask${i}, q, lod).b;`).join(' ')} return s; }`)
@@ -147,6 +162,11 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
         ${paint}
         // the pictures from orbit are a little gaudy: bring them back to dust and dry grass
         land = mix(vec3(dot(land, vec3(0.3, 0.56, 0.14))) * vec3(1.05, 1.0, 0.88), land, 0.62) * mix(0.8, 1.0, near);
+        float px = max(length(dFdx(vW.xz)), length(dFdy(vW.xz)));
+        if (near < 0.99 && px < 130.0) {
+          vec3 up = normalize(cross(dFdx(vW), dFdy(vW))); float flat_ = smoothstep(0.985, 0.997, abs(up.y)), open_ = smoothstep(-0.004, 0.006, max(land.r, land.g) - land.b * 1.02);
+          land = mix(land, fields(land, vW.xz, px), flat_ * open_ * ${index > 1 ? '0.35' : '1.0'} * (1.0 - near) * (1.0 - smoothstep(50.0, 130.0, px)));
+        }
         // grain at three scales keeps the ground alive close up; it averages out far away
         float g1 = texture2D(uNoise, vW.xz / 310.0).g, g2 = texture2D(uNoise, vW.xz / 47.0).g, g3 = texture2D(uNoise, vW.xz / 9.0).b;
         gWater = smoothstep(0.42, 0.6, mask.r);

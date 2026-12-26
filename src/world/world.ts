@@ -1,4 +1,4 @@
-/** Puts it all together: loads each country when it is needed and draws one frame for a moment of the journey. */
+/** Puts it all together: loads each country when it is needed and draws one frame of its map. */
 import * as THREE from 'three';
 import { LEVELS, TOWNS, file, toXZ, type Land } from './atlas';
 import { breathe, footprints, heights, image, limit, roadLines, streetThings, treeSpots } from './load';
@@ -8,12 +8,10 @@ import { Roads } from './roads';
 import { plant } from './trees';
 import { loadAssets, type Assets } from './assets';
 import { furnish } from './streets';
-import { Sky, installHaze, noiseTexture, type Skies } from './sky';
-import { Globe } from './globe';
+import { EDGE, Sky, installHaze, noiseTexture, type Skies } from './sky';
 import { Post } from './post';
 import { Light, MOODS } from './moods';
-import { aimGlobe, aimLocal, type Path, type Pose } from './rig';
-import { path } from './journey';
+import { aimLocal, type Pose } from './rig';
 import type { PlaceContext } from './places/kit';
 
 export interface Quality { fine: boolean; dpr: number; samples: number; shadow: number; trees: number; step: number; bloom: number; /** The second try, after a phone ran out of memory. */ lite?: boolean; }
@@ -61,6 +59,8 @@ class Country {
   private envScene = new THREE.Scene();
   private envTarget?: THREE.WebGLRenderTarget;
   private envKey = '';
+  /** Glows and smoke draw themselves and know nothing of the edge: they stay out until the map is whole. */
+  private loose?: THREE.Object3D[];
   private shadeKey = '';
   /** The maps of this country, and the pictures every country shares. */
   private maps: THREE.Texture[] = [];
@@ -174,13 +174,15 @@ class Country {
   }
 
   /** Light, air and shadows for this moment. */
-  prepare(r: THREE.WebGLRenderer, pmrem: THREE.PMREMGenerator, l: Light, moodKey: string, cam: THREE.PerspectiveCamera, focus: THREE.Vector3, altitude: number, time: number) {
+  prepare(r: THREE.WebGLRenderer, pmrem: THREE.PMREMGenerator, l: Light, moodKey: string, cam: THREE.PerspectiveCamera, focus: THREE.Vector3, altitude: number, time: number, show = 1) {
     this.night.value = l.night;
+    if (!this.loose) { this.loose = []; this.scene.traverse((o) => { if (((o as THREE.Mesh).material as THREE.Material | undefined)?.type === 'ShaderMaterial' && o !== this.sky.mesh) this.loose!.push(o); }); }
+    for (const o of this.loose) o.visible = EDGE.z === 0;
     this.ground.shared.uTime.value = time;
     for (const { o, x, z } of this.local) o.visible = Math.hypot(x - focus.x, z - focus.z) < 45_000 + altitude * 4;
     for (const f of this.ticks) f(time, focus);
     this.sky.mesh.position.copy(cam.position);
-    this.sky.update(l, altitude, time);
+    this.sky.update(l, altitude, time, true, show);
     if (moodKey !== this.envKey) {
       this.envKey = moodKey;
       this.envSky.update(l, 0, 0, false);
@@ -191,7 +193,7 @@ class Country {
     }
     this.scene.environmentIntensity = l.fill * 1.1;
     this.sun.color.copy(l.sunColor); this.sun.intensity = l.sunPower;
-    this.fog.color.copy(l.haze);
+    this.fog.color.copy(l.haze).multiplyScalar(show);
     // the higher the camera, the less air it looks through
     const thin = 1 + altitude / 1500;
     this.fog.near = 120 + altitude * 0.6; this.fog.far = (15000 * thin) / l.hazeAmount;
@@ -217,16 +219,17 @@ class Country {
 export class World {
   camera = new THREE.PerspectiveCamera(38, 1, 1, 1e6);
   light = new Light();
-  ready = { globe: false, uz: false, kr: false };
+  ready = { uz: false, kr: false };
   /** Point the camera looks at now, in the local map. */
   focus = new THREE.Vector3();
   land: Land = 'uz';
   altitude = 0;
+  /** How much of the sky and the haze is there, 0 to 1. */
+  show = 1;
   private r: THREE.WebGLRenderer;
   private post: Post;
   private noise: THREE.Texture;
   private pmrem: THREE.PMREMGenerator;
-  private globe?: Globe;
   private c!: Record<Land, Country>;
   private assets!: Assets;
   private region!: Record<Land, THREE.Texture>;
@@ -262,25 +265,25 @@ export class World {
     this.post.size(Math.round(w * dpr), Math.round(h * dpr));
   }
 
-  async loadGlobe() {
-    const sky = (n: string) => image(`sky_${n}.webp`).then((t) => { t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; });
-    const phone = limit.px;
-    limit.px = 4096;
-    const [sunrise, noon, sunset, dusk] = await Promise.all([sky('sunrise'), sky('day'), sky('sunset'), sky('dusk')]);
-    limit.px = phone;
-    const skies = { sunrise, day: noon, sunset, dusk };
-    this.skies = skies;
-    this.c = { uz: new Country('uz', this.noise, this.q, skies), kr: new Country('kr', this.noise, this.q, skies) };
-    this.assets = await loadAssets(this.q.fine);
-    const [day, night, data, uz, kr, uzWide, krWide] = await Promise.all([image('earth_day.webp', { aniso: 8 }), image('earth_night.webp'), image('earth_data.webp', { color: false }), image('uz_region.webp', { aniso: 8 }), image('kr_region.webp', { aniso: 8 }), image('uz_wide.webp', { aniso: 8 }), image('kr_wide.webp', { aniso: 8 })]);
-    this.region = { uz, kr };
-    this.globe = new Globe({ day, night, data, uz, kr, uzWide, krWide }, this.noise);
-    this.ready.globe = true;
+  /** Skies, surfaces and the wide picture of one country: all that a map needs before its towns. */
+  async loadBase(land: Land) {
+    if (!this.skies) {
+      const sky = (n: string) => image(`sky_${n}.webp`).then((t) => { t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; });
+      const phone = limit.px;
+      limit.px = 4096;
+      const [sunrise, day, sunset, dusk] = await Promise.all([sky('sunrise'), sky('day'), sky('sunset'), sky('dusk')]);
+      limit.px = phone;
+      this.skies = { sunrise, day, sunset, dusk };
+      this.assets = await loadAssets(this.q.fine);
+      this.c = { uz: new Country('uz', this.noise, this.q, this.skies), kr: new Country('kr', this.noise, this.q, this.skies) };
+    }
+    this.region ??= {} as Record<Land, THREE.Texture>;
+    this.region[land] ??= await image(`${land}_region.webp`, { aniso: 8 });
   }
   async loadLand(land: Land, places: Place[]) {
     await this.c[land].load(this.r, this.region[land], this.assets, places);
     if (!this.q.fine) {
-      const pose = path.at(land === 'uz' ? 2.7 : 15.1), cam = this.warm, c = this.c[land];
+      const [lon, lat] = land === 'uz' ? [69.186, 40.21751] : [127.0458, 37.2825], pose: Pose = { lon, lat, h: 4, dist: 300, az: 148, el: 21, ox: 0, oy: 0, fov: 38 }, cam = this.warm, c = this.c[land];
       aimLocal(cam, land, pose, 0, c.ground.height); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       const [x, z] = toXZ(land, pose.lon, pose.lat);
       this.light.mix(MOODS.morning!, MOODS.morning!, 0);
@@ -302,47 +305,31 @@ export class World {
     this.c[land] = new Country(land, this.noise, this.q, this.skies);
   }
 
+  /** Cuts the land to a circle round x, z; 0 gives the whole map back. */
+  edge(x: number, z: number, r: number, soft = 0.5) { EDGE.x = x; EDGE.y = z; EDGE.z = r; EDGE.w = soft; }
   heightAt(land: Land, x: number, z: number) { return this.c[land].ground.height(x, z); }
 
-  /** Draws one moment. `spin` is what the visitor added by dragging, in degrees. */
-  draw(path: Path, t: number, land: Land, time: number, spin: { az: number; el: number }, dim = 0) {
-    const pose = path.at(t), [i, j, u] = path.span(t);
-    this.light.mix(MOODS[path.keys[i]!.mood]!, MOODS[path.keys[j]!.mood]!, u);
-    const step = path.keys[i]!.mood === path.keys[j]!.mood ? '' : Math.round(u * 10);
-    this.shoot(pose, land, time, spin, dim, step === 0 || step === '' ? path.keys[i]!.mood : step === 10 ? path.keys[j]!.mood : `${path.keys[i]!.mood}-${path.keys[j]!.mood}-${step}`);
-  }
-
+  /** Draws one frame. `spin` is what the visitor added by dragging, in degrees. */
   shoot(pose: Pose, land: Land, time: number, spin: { az: number; el: number }, dim: number, moodKey: string) {
     const cam = this.camera, aspect = this.w / this.h, narrow = THREE.MathUtils.clamp((1.35 - aspect) / 0.75, 0, 1);
     const p = { ...pose, az: pose.az + spin.az, el: THREE.MathUtils.clamp(pose.el + spin.el, 3, 89.4), dist: pose.dist * (1 + 0.28 * narrow) };
-    cam.fov = pose.fov * (1 + 0.32 * narrow); cam.aspect = aspect;
-    const ox = pose.ox * (1 - narrow), oy = pose.oy * (1 - narrow) + 0.16 * narrow;
+    if (pose.free) p.dist = pose.dist;
+    cam.fov = pose.free ? pose.fov : pose.fov * (1 + 0.32 * narrow); cam.aspect = aspect;
+    const ox = pose.free ? pose.ox : pose.ox * (1 - narrow), oy = pose.free ? pose.oy : pose.oy * (1 - narrow) + 0.16 * narrow;
     cam.setViewOffset(this.w, this.h, (-ox * this.w) / 2, (oy * this.h) / 2, this.w, this.h);
     this.land = land;
-    const c = this.c[land], far = Math.log(p.dist), space = this.ready[land] ? THREE.MathUtils.smoothstep(far, Math.log(105000), Math.log(215000)) : 1;
+    const c = this.c[land], [x, z] = toXZ(land, p.lon, p.lat), g = c.ground.height(x, z);
     this.r.info.reset();
-    if (space < 1) {
-      const [x, z] = toXZ(land, p.lon, p.lat), g = c.ground.height(x, z);
-      aimLocal(cam, land, p, g, c.ground.height);
-      const above = cam.position.y - c.ground.height(cam.position.x, cam.position.z);
-      this.altitude = above;
-      cam.near = THREE.MathUtils.clamp(Math.min(p.dist * 0.08, above * 0.3), 0.6, 4000); cam.far = 420000 + above * 2;
-      cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-      this.focus.set(x, g + p.h, z);
-      c.prepare(this.r, this.pmrem, this.light, moodKey, cam, this.focus, above, time);
-      this.groundView.copy(cam);
-      this.r.setRenderTarget(this.post.a); this.r.clear(); this.r.render(c.scene, cam);
-    }
-    if (space > 0 && this.globe) {
-      const only = space >= 1, to = only ? this.post.a : this.post.b;
-      aimGlobe(cam, p);
-      const alt = cam.position.length() - 1;
-      if (only) this.altitude = alt * 6371000;
-      cam.near = Math.max(alt * 0.3, 1e-4); cam.far = 80; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-      this.globe.update(this.light, p.lon, p.lat, time, THREE.MathUtils.smoothstep(far, Math.log(500000), Math.log(2600000)));
-      this.r.setRenderTarget(to); this.r.clear(); this.r.render(this.globe.scene, cam);
-    }
-    this.post.finish(space > 0 && space < 1 ? space : 0, this.light.exposure, 0.6 + 0.5 * this.light.night, time, dim, space < 1 ? this.groundView : undefined);
+    aimLocal(cam, land, p, g, c.ground.height);
+    const above = cam.position.y - c.ground.height(cam.position.x, cam.position.z);
+    this.altitude = above;
+    cam.near = THREE.MathUtils.clamp(Math.min(p.dist * 0.08, above * 0.3), 0.6, 4000); cam.far = 420000 + above * 2;
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    this.focus.set(x, g + p.h, z);
+    c.prepare(this.r, this.pmrem, this.light, moodKey, cam, this.focus, above, time, this.show);
+    this.groundView.copy(cam);
+    this.r.setRenderTarget(this.post.a); this.r.clear(); this.r.render(c.scene, cam);
+    this.post.finish(0, this.light.exposure, 0.6 + 0.5 * this.light.night, time, dim, this.groundView);
   }
 
   dispose() { this.r.dispose(); }

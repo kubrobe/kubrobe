@@ -1,6 +1,6 @@
 ---
 import type { NavItem } from '@/lib/nav';
-interface Props { nav: NavItem[]; /** Over the flight on the home page: no bar, and the distance from home. */ over?: boolean }
+interface Props { nav: NavItem[]; /** Over the islands on the home page: no bar. */ over?: boolean }
 const { nav, over = false } = Astro.props;
 const path = Astro.url.pathname;
 const isActive = (href: string) => path.startsWith(href) || path === href.replace(/\/$/, '');
@@ -8,13 +8,11 @@ const isActive = (href: string) => path.startsWith(href) || path === href.replac
 <header class:list={['kb-header', over ? 'kb-header--over' : 'kb-bar']}>
   <div class="kb-header-in">
     <a href="/" class="kb-brand">KUBROBE<span class="sr-only">, home</span></a>
-    {over
-      ? <p class="kb-km" data-km-wrap aria-hidden="true"><span data-km></span> <span>from Bekobod</span></p>
-      : (
+    {!over && (
         <nav aria-label="Primary" class="kb-topnav">
           <ul>{nav.map((n) => <li><a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a></li>)}</ul>
         </nav>
-      )}
+    )}
     <a href="#kb-foot" class="kb-menu-btn" data-menu-open aria-haspopup="dialog">Menu</a>
   </div>
 </header>
@@ -31,10 +29,7 @@ const isActive = (href: string) => path.startsWith(href) || path === href.replac
   .kb-header--over a { pointer-events: auto; }
   .kb-header-in { display: flex; align-items: center; gap: 20px; height: var(--kb-bar-h); padding-inline: max(var(--kb-margin), env(safe-area-inset-left)) max(var(--kb-margin), env(safe-area-inset-right)); }
   .kb-brand { display: inline-flex; min-height: 44px; align-items: center; margin-right: auto; font-weight: 620; font-size: 1.0625rem; letter-spacing: -0.01em; text-decoration: none; }
-  .kb-header--over .kb-brand, .kb-km { text-shadow: 0 1px 12px rgb(0 0 0 / 0.5); }
-  .kb-km { font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  html:not([data-flight]) .kb-km { display: none; }
-  .kb-km > :last-child { opacity: 0.75; }
+  .kb-header--over .kb-brand { text-shadow: 0 1px 12px rgb(0 0 0 / 0.5); }
   .kb-topnav { display: none; }
   .kb-topnav ul { display: flex; gap: 26px; }
   .kb-topnav a { display: inline-flex; min-height: 44px; align-items: center; color: var(--kb-ink); text-decoration: none; font-size: 0.9375rem; transition: opacity 160ms; }
@@ -43,6 +38,5 @@ const isActive = (href: string) => path.startsWith(href) || path === href.replac
   @media (min-width: 60rem) { .kb-topnav { display: block; } }
   .kb-menu-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--kb-ink); color: var(--kb-surface); font-size: 0.9375rem; font-weight: 520; text-decoration: none; cursor: pointer; }
   .kb-header--over .kb-menu-btn { background: #fff; color: #0a0b0d; }
-  @media (max-width: 29.99rem) { .kb-km > :last-child { display: none; } }
   @media print { .kb-menu-btn { display: none; } }
 </style>

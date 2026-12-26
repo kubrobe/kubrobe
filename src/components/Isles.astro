@@ -1,0 +1,250 @@
+---
+/**
+ * The home page: five places floating as islands on black. Each is a link to its words, which stand further down
+ * as ordinary sections. With JavaScript a tap opens the island into a map instead (src/scripts/isles.ts), and the
+ * same sections become the cards on it.
+ */
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import PlayPhone from './PlayPhone.astro';
+import ScoreCard from './ScoreCard.astro';
+import CopyEmail from './CopyEmail.astro';
+import { islands, spots } from '@/data/islands';
+import { profile, yearLabel } from '@/data/profile';
+import { contact, externalAttrs } from '@/data/site';
+interface Props { work: CollectionEntry<'work'>[]; certs: CollectionEntry<'certifications'>[] }
+const { work, certs } = Astro.props;
+const stills = import.meta.glob<{ default: ImageMetadata }>('/src/assets/stills/*.jpg', { eager: true });
+const picture: Record<string, string> = { seoul: 'seoul', suwon: 'suwon', tashkent: 'city', campus: 'tashkent', bekobod: 'bekobod' };
+const still = (id: string) => stills[`/src/assets/stills/${picture[id]}.jpg`]!.default;
+const ielts = certs.find((c) => c.data.result), edu = profile.education;
+const project = (id: string) => work.find((w) => w.id === id);
+const [first, ...rest] = profile.name.split(' ');
+const V = 1;
+---
+<div class="isl" data-isl>
+  <div class="isl-sea" data-sea>
+    <div class="isl-top">
+      <h1>{first} <span>{rest.join(' ')}</span></h1>
+      <p class="isl-say">{profile.statement.replaceAll('*', '')}</p>
+      <p class="isl-ask">Choose an island to open its map</p>
+    </div>
+    <ul class="isl-all">
+      {islands.map((i, n) => (
+        <li class="isl-one" data-island={i.id} style={`--px:${i.phone[0]};--py:${i.phone[1]};--pw:${i.phone[2]};--wx:${i.wide[0]};--wy:${i.wide[1]};--ww:${i.wide[2]};--n:${n}`}>
+          <a href={`#${i.spots[0]!.id}`} data-go={i.id}>
+            <span class="isl-film" data-film>
+              <img src={`/isles/${i.id}.webp?v=${V}`} width="1000" height="640" alt="" loading={n < 3 ? 'eager' : 'lazy'} decoding="async" />
+              <video muted loop playsinline preload="none" width="1000" height="640" tabindex="-1" aria-hidden="true" data-src={`/isles/${i.id}.mp4?v=${V}`}></video>
+            </span>
+            <span class="isl-name">{i.name}</span>
+            <span class="sr-only">. {i.sub}. Open the map</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="isl-map" role="dialog" aria-modal="true" data-map hidden>
+    {islands.map((i) => <div data-pic={i.id} class="isl-pic" hidden><Image src={still(i.id)} alt="" widths={[800, 1600]} sizes="100vw" loading="lazy" quality={72} /></div>)}
+    <canvas data-map-canvas tabindex="0" aria-label="Map. Arrow keys move, plus and minus zoom, Q and E turn."></canvas>
+    <div class="isl-pins">
+      {spots.map((s) => <button type="button" class="isl-pin" data-spot={s.id} hidden><span>{s.name}</span></button>)}
+    </div>
+    <div class="isl-foot">
+      <p class="isl-title" data-map-title></p>
+      <p class="isl-sub" data-map-sub></p>
+      <div class="isl-chips" data-chips></div>
+      <p class="isl-hint" data-map-hint>Drag to move, pinch to come closer</p>
+      <p class="isl-why" data-map-why data-start="This browser can’t draw the 3D map, so here is a picture." data-memory="This device ran out of memory for the 3D map, so here is a picture." data-files="Part of the 3D map didn’t load. Check your connection and open it again."></p>
+    </div>
+    <p class="isl-load" role="status" data-map-load hidden><span>Bringing up the map</span><i aria-hidden="true"><b data-map-bar></b></i></p>
+    <div class="isl-sheet" data-sheet hidden>
+      <div class="isl-sheet-b" data-sheet-body></div>
+      <button type="button" class="isl-x" data-sheet-close><span aria-hidden="true">×</span><span class="sr-only">Close the card</span></button>
+    </div>
+    <button type="button" class="isl-back" data-map-close><span aria-hidden="true">←</span> Islands</button>
+  </div>
+
+  <div class="isl-panels" data-panels>
+    {spots.map((s) => {
+      const w = project(s.id);
+      return (
+        <section id={s.id} class="isl-panel" aria-labelledby={`${s.id}-h`}>
+          <h2 id={`${s.id}-h`} tabindex="-1">{s.line[0]}{s.line[1] && <>{' '}<span>{s.line[1]}</span></>}</h2>
+          {s.note && <p>{s.note}</p>}
+          {s.id === 'about' && <><p>{profile.intro}</p><p><a href="/about/" class="isl-pill">About me</a></p></>}
+          {s.id === 'studies' && (
+            <dl class="isl-facts">
+              <div><dt>{edu.degree}</dt><dd>{edu.major}</dd></div>
+              {edu.year && <div><dt>Now</dt><dd>{yearLabel(edu.year)}</dd></div>}
+              <div><dt>Graduating</dt><dd>{edu.expectedGraduation}</dd></div>
+            </dl>
+          )}
+          {w && <><p>{w.data.summary}</p><p><a href={`/work/${w.id}/`} class="isl-pill">Open the project</a></p><div class="isl-prop"><PlayPhone app={s.id} /></div></>}
+          {s.id === 'tools' && <ul class="isl-tools">{profile.tools.map((t) => <li><span>{t.tools.join(', ')}</span><small>{t.where.map((x) => x.label).join(', ')}</small></li>)}</ul>}
+          {s.id === 'ielts' && ielts && <><p>{ielts.data.title}: {ielts.data.note}. Tap the card to turn it over.</p><div class="isl-prop"><ScoreCard cert={ielts} /></div></>}
+          {s.id === 'exchange' && <p><span class="isl-soon">Coming up</span> My exchange at the main campus in South Korea.</p>}
+          {s.id === 'contact' && (
+            <div class="isl-contact">
+              {contact.email && <CopyEmail email={contact.email} compact />}
+              <ul>{contact.channels.filter((c) => c.kind !== 'email').map((c) => (
+                <li><a href={c.href} {...(c.external ? externalAttrs : {})} class="kb-draw">{c.kind === 'phone' ? c.handle : c.label}<span class="sr-only">{c.external ? ` (${c.handle}, opens in a new tab)` : ', call'}</span></a></li>
+              ))}</ul>
+            </div>
+          )}
+        </section>
+      );
+    })}
+  </div>
+</div>
+
+<style is:global>
+  .isl { --kb-ink: #fff; --kb-ink-2: rgb(255 255 255 / 0.82); --kb-ink-3: rgb(255 255 255 / 0.66); --kb-rule: rgb(255 255 255 / 0.16); --kb-rule-2: rgb(255 255 255 / 0.32); --kb-surface: #0a0b0d; --kb-raised: #16181b; --kb-jade: #7fd0b0; color-scheme: dark; position: relative; color: #fff; background: #000; margin-top: calc(-1 * var(--kb-bar-h) - env(safe-area-inset-top)); }
+  .isl :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .isl [hidden] { display: none !important; }
+
+  /* ---- the islands ---- */
+  .isl-sea { position: relative; overflow: clip; height: 213vw; }
+  .isl-top { position: absolute; left: max(var(--kb-margin), env(safe-area-inset-left)); top: calc(var(--kb-bar-h) + env(safe-area-inset-top) + 2vw); z-index: 1; pointer-events: none; }
+  .isl-top h1 { font-size: 7.4vw; line-height: 1.02; font-weight: 560; letter-spacing: -0.04em; }
+  .isl-top h1 span { display: block; }
+  .isl-say { display: none; }
+  .isl-ask { margin-top: 10px; max-width: 17ch; font-size: 0.875rem; line-height: 1.35; color: rgb(255 255 255 / 0.72); }
+  .isl-one { position: absolute; left: calc(var(--px) * 1vw); top: calc(var(--py) * 1vw); width: calc(var(--pw) * 1vw); translate: -50% -50%; transition: opacity 420ms; }
+  .isl-one a { display: block; position: relative; color: #fff; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform 580ms var(--kb-ease-out); }
+  .isl-film { display: block; position: relative; aspect-ratio: 1000 / 640; mix-blend-mode: screen; transition: filter 300ms; }
+  .isl-film > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .isl-film video { opacity: 0; transition: opacity 500ms; }
+  .isl-film video[data-on] { opacity: 1; }
+  .isl-name { position: absolute; left: 50%; top: 92%; translate: -50% 0; font-size: 1rem; font-weight: 520; letter-spacing: -0.01em; white-space: nowrap; transition: opacity 240ms; }
+  .isl-one a:active .isl-film { filter: brightness(1.25); }
+  .isl-one a:focus-visible { outline: none; }
+  .isl-one a:focus-visible .isl-name { outline: 2px solid #fff; outline-offset: 6px; border-radius: 4px; }
+  @media (hover: hover) { .isl-one a:hover .isl-film { filter: brightness(1.18); } .isl-one a:hover .isl-name { text-decoration: underline; text-underline-offset: 5px; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .isl-film { animation: isl-float calc(7s + var(--n) * 0.9s) ease-in-out calc(var(--n) * -2.3s) infinite alternate; }
+    .isl[data-open] .isl-film { animation-play-state: paused; }
+    @keyframes isl-float { from { transform: translateY(-1.6%); } to { transform: translateY(1.6%); } }
+  }
+  @media (min-width: 60rem) {
+    .isl-sea { height: max(100svh, 56vw); }
+    .isl-top { top: 17%; max-width: 30vw; }
+    .isl-top h1 { font-size: clamp(2.75rem, 5vw, 6rem); line-height: 0.96; }
+    .isl-say { display: block; margin-top: 18px; max-width: 24ch; font-size: clamp(1.0625rem, 0.9rem + 0.4vw, 1.375rem); line-height: 1.4; color: rgb(255 255 255 / 0.82); }
+    .isl-ask { margin-top: 14px; max-width: none; font-size: 1rem; }
+    .isl-one { left: calc(var(--wx) * 1%); top: calc(var(--wy) * 1%); width: calc(var(--ww) * 1vw); }
+    .isl-name { font-size: 1.125rem; }
+  }
+
+  /* one island comes forward, the rest step back */
+  .isl[data-open] .isl-one:not([data-up]), .isl[data-open] .isl-top { opacity: 0; }
+  .isl-top { transition: opacity 300ms; }
+  .isl[data-open] .isl-one { z-index: 2; }
+  .isl[data-open] .isl-name { opacity: 0; }
+  .isl[data-open] .isl-sea { overflow: visible; }
+  .isl-one[data-up] a { transform: translate(var(--dx), var(--dy)) scale(var(--k)); }
+
+  /* ---- the map ---- */
+  .isl-map { position: fixed; inset: 0; z-index: 60; overflow: clip; animation: isl-in 420ms both; }
+  html:has(.isl[data-open]) :is(.kb-header, .kb-foot) { visibility: hidden; }
+  html:has(.isl) body { background: #000; }
+  @keyframes isl-in { from { opacity: 0; } }
+  .isl-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 700ms; touch-action: none; outline: none; cursor: grab; pointer-events: none; }
+  .isl-map canvas:active { cursor: grabbing; }
+  .isl-map[data-live] canvas { opacity: 1; pointer-events: auto; }
+  .isl-map canvas:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  .isl-pic { display: none; }
+  .isl-map[data-still] .isl-pic { display: block; position: absolute; inset: 0; background: #000; }
+  .isl-pic img { width: 100%; height: 100%; object-fit: cover; }
+  .isl-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 96px 0 calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(0 0 0 / 0.82)); pointer-events: none; transition: opacity 260ms; }
+  .isl-foot > :not(.isl-chips) { padding-inline: max(var(--kb-margin), env(safe-area-inset-left)); }
+  .isl-title { font-size: clamp(2.125rem, 1.6rem + 2vw, 3.5rem); line-height: 1; font-weight: 560; letter-spacing: -0.04em; }
+  .isl-sub { margin-top: 8px; color: rgb(255 255 255 / 0.82); }
+  .isl-chips { display: flex; gap: 8px; margin-top: 16px; padding-inline: max(var(--kb-margin), env(safe-area-inset-left)); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+  .isl-chips::-webkit-scrollbar { display: none; }
+  .isl-chip { flex: none; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.34); background: rgb(8 9 11 / 0.6); color: #fff; font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: background-color 200ms, color 200ms; }
+  .isl-chip:hover, .isl-chip[aria-current] { background: #fff; color: #0a0b0d; }
+  .isl-hint, .isl-why { margin-top: 12px; font-size: 0.875rem; color: rgb(255 255 255 / 0.72); transition: opacity 300ms; }
+  .isl-map:not([data-live]) .isl-hint, .isl-hint[data-off] { opacity: 0; }
+  .isl-map[data-still] .isl-hint, .isl-map:not([data-still]) .isl-why { display: none; }
+  .isl-back { position: absolute; left: max(var(--kb-margin), env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: #fff; color: #0a0b0d; font-size: 0.9375rem; font-weight: 520; cursor: pointer; }
+  .isl-pins { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+  .isl-pin { position: absolute; left: 0; top: 0; padding: 0 0 26px; pointer-events: auto; cursor: pointer; will-change: transform; }
+  .isl-pin span { display: flex; align-items: center; min-height: 36px; padding: 0 13px; border-radius: 10px; background: rgb(8 9 11 / 0.82); border: 1px solid rgb(255 255 255 / 0.26); color: #fff; font-size: 0.875rem; font-weight: 520; white-space: nowrap; transition: background-color 200ms, color 200ms; }
+  .isl-pin::before { content: ''; position: absolute; left: 50%; bottom: 3px; width: 1.5px; height: 23px; background: #fff; }
+  .isl-pin::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 7px; height: 7px; margin-left: -2.75px; border-radius: 50%; background: #fff; }
+  .isl-pin:hover span, .isl-pin:focus-visible span { background: #fff; color: #0a0b0d; }
+  .isl-load { position: absolute; left: 50%; top: calc(76px + env(safe-area-inset-top)); translate: -50% 0; display: grid; gap: 8px; justify-items: center; font-size: 0.9375rem; }
+  .isl-load i { display: block; width: 160px; height: 2px; background: rgb(255 255 255 / 0.25); }
+  .isl-load b { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform 300ms; }
+
+  /* the card with a spot's words: from below on phones, at the side on wide screens */
+  .isl-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 54svh; display: flex; border-radius: 22px 22px 0 0; background: #0b0c0e; border-top: 1px solid rgb(255 255 255 / 0.16); }
+  .isl-sheet-b { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 26px max(var(--kb-margin), env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom)); }
+  .isl-x { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; background: #0b0c0e; font-size: 1.625rem; line-height: 1; cursor: pointer; }
+  .isl-map[data-sheet] .isl-foot { opacity: 0; visibility: hidden; }
+  @media (min-width: 60rem) {
+    .isl-sheet { left: max(var(--kb-margin), env(safe-area-inset-left)); right: auto; top: 76px; bottom: 28px; width: min(27rem, 34vw); max-height: none; height: fit-content; max-height: calc(100svh - 104px); border-radius: 22px; border: 1px solid rgb(255 255 255 / 0.16); }
+    .isl-sheet-b { padding: 28px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .isl-sheet { animation: isl-up 420ms var(--kb-ease-out); } @keyframes isl-up { from { opacity: 0; transform: translateY(28px); } } }
+
+  /* ---- the words: cards on the map, or a plain page without it ---- */
+  .isl-panel { display: grid; gap: 16px; justify-items: start; }
+  .isl-panel h2 { padding-right: 44px; font-size: clamp(1.75rem, 1.5rem + 1vw, 2.375rem); line-height: 1.04; font-weight: 560; letter-spacing: -0.035em; text-wrap: balance; outline: none; }
+  .isl-panel h2 span { color: rgb(255 255 255 / 0.62); }
+  .isl-panel > p { max-width: 44ch; line-height: 1.55; color: rgb(255 255 255 / 0.88); text-wrap: pretty; }
+  .isl-pill { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 999px; background: #fff; color: #0a0b0d; font-weight: 520; text-decoration: none; transition: background-color 200ms; }
+  .isl-pill:hover { background: #d8efe5; }
+  .isl-facts { display: grid; gap: 14px; }
+  .isl-facts dt { font-size: 0.9375rem; color: rgb(255 255 255 / 0.7); }
+  .isl-facts dd { margin: 0; font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.02em; font-weight: 500; }
+  .isl-tools { display: grid; gap: 14px; }
+  .isl-tools span { display: block; font-size: 1.1875rem; line-height: 1.3; font-weight: 500; letter-spacing: -0.015em; }
+  .isl-tools small { font-size: 0.9375rem; color: rgb(255 255 255 / 0.72); }
+  .isl-soon { display: inline-block; margin-right: 6px; padding: 2px 12px; border: 1px solid rgb(255 255 255 / 0.6); border-radius: 999px; font-size: 0.9375rem; }
+  .isl-contact { display: grid; gap: 10px; }
+  .isl-contact ul { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .isl-contact ul a { display: inline-flex; min-height: 44px; align-items: center; }
+  .isl-prop { justify-self: center; padding-top: 8px; max-width: 100%; }
+  .isl .kb-btn { border-radius: 999px; }
+  .isl .kb-play { --pw: min(16rem, 66vw); }
+  .isl .kb-play-phone { border-color: rgb(255 255 255 / 0.28); }
+  .isl .kb-play :is(.kb-play-modes, .kb-play-chips) button { border-radius: 999px; min-height: 40px; font-family: var(--font-sans); }
+  .isl .kb-play-hint { color: rgb(255 255 255 / 0.8); font-family: var(--font-sans); }
+  html[data-js] .isl-panels { display: none; }
+  html:not([data-js]) .isl-panels { display: grid; gap: 72px; padding: 72px max(var(--kb-margin), env(safe-area-inset-left)); max-width: 46rem; }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-isl]')!;
+  // the films play only while they can be seen, and only for people who want motion and have the data for it
+  const saver = Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const map = root.querySelector<HTMLElement>('[data-map]')!, films = [...root.querySelectorAll<HTMLVideoElement>('video[data-src]')];
+  if (!saver) {
+    const seen = new Set<Element>();
+    const play = (v: HTMLVideoElement) => {
+      // an open map gets the whole device: the other films stop at once, its own when the map is there
+      const open = root.dataset['open'], other = open && (map.hasAttribute('data-live') || v.closest<HTMLElement>('[data-island]')!.dataset['island'] !== open);
+      if (calm.matches || !seen.has(v) || document.hidden || other) { v.pause(); return; }
+      if (!v.src) v.src = v.dataset['src']!;
+      void v.play().then(() => { v.dataset['on'] = ''; }).catch(() => undefined);
+    };
+    const io = new IntersectionObserver((list) => { for (const e of list) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); play(e.target as HTMLVideoElement); } }, { rootMargin: '10% 0px' });
+    films.forEach((v) => io.observe(v));
+    const again = new MutationObserver(() => films.forEach(play)); again.observe(root, { attributes: true, attributeFilter: ['data-open'] }); again.observe(map, { attributes: true, attributeFilter: ['data-live'] });
+    calm.addEventListener('change', () => films.forEach(play)); document.addEventListener('visibilitychange', () => films.forEach(play));
+  }
+  const begin = () => import('@/scripts/isles').then((m) => m.start(root));
+  let started: Promise<void> | undefined;
+  const ready = () => (started ??= begin());
+  // the map's code comes once the page has settled, or at the first touch
+  if ('requestIdleCallback' in window) requestIdleCallback(() => void ready(), { timeout: 2500 }); else setTimeout(() => void ready(), 1200);
+  root.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('[data-go]');
+    if (!a || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); e.stopPropagation();
+    void ready().then(() => root.dispatchEvent(new CustomEvent('isle', { detail: a.dataset['go'] })));
+  });
+</script>

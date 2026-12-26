@@ -1,6 +1,6 @@
 # KUBROBE
 
-Personal site of Kubrobe. The home page is one scroll-driven 3D flight from space to Bekobod, Tashkent, Suwon and Seoul; the other pages open on stills from it.
+Personal site of Kubrobe. The home page is five floating islands on black (Bekobod, the campus, Tashkent, Suwon, Seoul); tapping one opens it into a live 3D map. The other pages open on stills from those maps.
 
 Astro 7 (static output) · Tailwind CSS 4 · strict TypeScript · no UI framework · three.js on the home page only.
 
@@ -29,11 +29,11 @@ npm run dev        # http://localhost:4321
 - `src/content/{work,writing,certifications}`: markdown entries with a typed schema (`src/content.config.ts`). `draft: true` never publishes; `placeholder: true` shows only in the placeholder build. See `src/content/README.md`.
 - `src/data/apps.ts`: the screens and tap spots of the playable phone.
 - `src/pages`: home, about, work (list and case study), writing, certifications, 404, `robots.txt`.
-- `src/components`: shared pieces. `flight/` holds the home page; `Gallery`, `DeviceStage` and `Lightbox` present project screens.
+- `src/components`: shared pieces. `Isles.astro` is the home page; `Gallery`, `DeviceStage` and `Lightbox` present project screens.
 - `src/styles/global.css`: tokens (dark and light palettes), type, prose. `src/styles/motion.css`: all motion of the inner pages (CSS only).
-- `src/world`, `src/data/journey.ts`, `src/scripts/flight.ts`: the 3D world, the words of the journey, and the script that joins them. Map files are in `public/world`, made by `scripts/world`.
+- `src/world`, `src/data/islands.ts`, `src/scripts/isles.ts`: the 3D world, the islands with the places on them, and the script that joins them. Map files are in `public/world`, made by `scripts/world`; the island films in `public/isles` are drawn from the same models by `scripts/world/render/isle.mjs`.
 - `src/lib`: entry helpers, nav, text helpers.
-- Scripts in pages: theme toggle (inline, applied before first paint), copy-email, lightbox stepping, contents scroll-spy. The home page starts with about 4 KB of gzipped JS; the 3D flight (about 165 KB gzipped, plus map files) loads after it.
+- Scripts in pages: theme toggle (inline, applied before first paint), copy-email, lightbox stepping, contents scroll-spy. The home page starts with a few KB of JS and plays the island films only while they are in view; the 3D code and map files load when an island is opened.
 
 Brand assets (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `og.png`) are generated from the Geist wordmark by `scripts/brand/` (see its README).
 

@@ -15,10 +15,10 @@ interface Props {
   type?: 'website' | 'article' | undefined;
   /** Hide this page from search engines. The placeholder build is always hidden. */
   noindex?: boolean | undefined;
-  /** The home page: the header floats over the picture. */
-  flight?: boolean | undefined;
+  /** The home page: the header floats over the islands. */
+  home?: boolean | undefined;
 }
-const { title, description, type, noindex = false, flight = false } = Astro.props;
+const { title, description, type, noindex = false, home = false } = Astro.props;
 const nav = await getNav();
 ---
 <!doctype html>
@@ -28,16 +28,11 @@ const nav = await getNav();
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#080808" />
     <meta name="color-scheme" content="dark light" />
-    <script is:inline define:vars={{ flight }}>
+    <script is:inline define:vars={{ home }}>
+      document.documentElement.dataset.js = '';
       try { var t = localStorage.getItem('kb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f1ec'); } catch (e) {}
-      /* The flight on the home page: only when this browser can draw it. People who asked for less motion or less data get pictures first, and a button (Flight.astro). */
-      if (flight) {
-        var why = 'start';
-        try {
-          if ('DecompressionStream' in window && document.createElement('canvas').getContext('webgl2')) why = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'motion' : navigator.connection && navigator.connection.saveData ? 'data' : '';
-        } catch (e) {}
-        document.documentElement.dataset[why ? 'still' : 'flight'] = why;
-      }
+      /* The maps on the home page need WebGL 2. Without it an island opens as a picture (Isles.astro). */
+      if (home) { var ok = false; try { ok = 'DecompressionStream' in window && !!document.createElement('canvas').getContext('webgl2'); } catch (e) {} if (!ok) document.documentElement.dataset.still = ''; }
     </script>
     <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -48,7 +43,7 @@ const nav = await getNav();
   </head>
   <body>
     <a href="#main" class="sr-only z-[60] bg-ink px-3 py-2 text-surface focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
-    <SiteHeader nav={nav} over={flight} />
+    <SiteHeader nav={nav} over={home} />
     {showPlaceholders && (
       <aside aria-label="Preview notice" class="kb-wrap kb-meta border-b border-dashed border-ink-3 py-2 text-ink-2">
         Placeholder preview. Bracketed items are fixtures, not real content, and this build is not indexed.

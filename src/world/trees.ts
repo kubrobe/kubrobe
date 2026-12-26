@@ -2,6 +2,7 @@
  * Street trees and woods. Each tree is one upright picture that turns to the camera, chosen from
  * four sides and two heights of a modelled tree, and lit with that side's own surface directions.
  */
+import { EDGE_GLSL } from './sky';
 import * as THREE from 'three';
 import type { Rect } from './atlas';
 import type { Assets } from './assets';
@@ -45,7 +46,8 @@ varying vec2 vLeaf; varying vec3 vTint, vRight, vUp; varying float vDepthIn;`)
         vRight = (viewMatrix * vec4(right, 0.0)).xyz; vUp = (viewMatrix * vec4(upv, 0.0)).xyz;
         vDepthIn = position.y + 0.5;
         vec4 mvPosition = viewMatrix * vec4(world, 1.0);
-        gl_Position = projectionMatrix * mvPosition;`)
+        gl_Position = projectionMatrix * mvPosition;
+${EDGE_GLSL}`)
       .replace('#include <worldpos_vertex>', `
         #if defined( USE_SHADOWMAP )
           vec4 worldPosition = vec4(mid + right * position.x * half_ + vec3(0.0, position.y * tall * 0.6, 0.0) + to * half_, 1.0);

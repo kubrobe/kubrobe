@@ -37,11 +37,8 @@ export class Post {
 varying vec2 vUv; uniform sampler2D tDepth; uniform mat4 uProj, uInv; uniform vec2 px;
 vec3 at(vec2 q){ vec4 p = uInv * vec4(q * 2.0 - 1.0, texture2D(tDepth, q).x * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
 void main(){
-#ifdef PHONE // this picture is half the size: look at the middle of one depth point, not at the seam between two
-  vec2 uv = (floor(vUv / px) + 0.5) * px;
-#else
-  vec2 uv = vUv;
-#endif
+  // this picture is half the size: look at the middle of one depth point, not at the seam between two
+  vec2 uv = (floor(vUv / px + 0.25) + 0.5) * px;
   float d = texture2D(tDepth, uv).x;
   if (d >= 0.999999) { gl_FragColor = vec4(1.0); return; }
   vec3 p = at(uv);

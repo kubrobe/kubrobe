@@ -1,0 +1,275 @@
+/**
+ * The home page's islands. Each floats as a short film; opening one brings its land up from the dark until it is a whole map:
+ * drag to move, pinch or wheel to come closer, two fingers or the right button to turn.
+ */
+import * as THREE from 'three';
+import { World, quality } from '@/world/world';
+import { PLACES } from '@/world/places';
+import { K, ORIGIN, type Land } from '@/world/atlas';
+import { MOODS } from '@/world/moods';
+import { progress } from '@/world/load';
+import { islands, type Island, type Spot, type View } from '@/data/islands';
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)), RAD = Math.PI / 180, FOV = 34;
+const ease = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
+/** Rough size of what a country fetches, for the bar only. */
+const SIZE = { wide: { uz: 11e6, kr: 10e6 }, phone: { uz: 6.2e6, kr: 5.6e6 } };
+interface Cam { x: number; z: number; h: number; dist: number; az: number; el: number; oy: number; ox: number }
+
+export function start(root: HTMLElement) {
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!, page = document.documentElement;
+  const map = $('[data-map]'), title = $('[data-map-title]'), sub = $('[data-map-sub]'), load = $('[data-map-load]'), bar = $('[data-map-bar]'), why = $('[data-map-why]');
+  const sheet = $('[data-sheet]'), body = $('[data-sheet-body]'), panels = $('[data-panels]'), chips = $('[data-chips]'), hint = $('[data-map-hint]');
+  let canvas = $<HTMLCanvasElement>('[data-map-canvas]');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 59.99rem)');
+  const cards = new Map(islands.map((i) => [i.id, $(`[data-island="${i.id}"]`)]));
+
+  // ---- the world, made on the first opening ----
+  let world: World | undefined, q = quality(), scale = 1, run = 0;
+  const phone = !q.fine, sizes = SIZE[phone ? 'phone' : 'wide'];
+  const lost = (e: Event) => {
+    e.preventDefault(); run++; world = undefined;
+    if (document.hidden) document.addEventListener('visibilitychange', () => { if (now) void raise(now); }, { once: true });
+    else if (!q.lite) { q = quality(true); if (now) void raise(now); }
+    else still('memory');
+  };
+  const make = () => {
+    if (world) return world;
+    const fresh = canvas.cloneNode() as HTMLCanvasElement;
+    canvas.replaceWith(fresh); canvas = fresh;
+    world = new World(canvas, q); scale = 1;
+    canvas.addEventListener('webglcontextlost', lost);
+    return world;
+  };
+  const size = () => { if (world && now) { world.size(innerWidth, innerHeight, q.dpr * scale); stale = true; } };
+
+  // ---- the camera ----
+  let now: Island | null = null, spot: Spot | null = null, live = false, stale = true, touched = false;
+  const cam: Cam = { x: 0, z: 0, h: 0, dist: 1, az: 0, el: 30, ox: 0, oy: 0 }, push = { x: 0, z: 0, az: 0, el: 0, zoom: 0 };
+  const from = (v: View): Cam => ({ x: v.at[0], z: v.at[1], h: v.h, dist: v.dist * (innerWidth < innerHeight ? 1.28 : 1), az: v.az, el: v.el, ...slide() });
+  /** Leaves room for the words: below on phones, on the left on wide screens. */
+  const slide = () => (sheet.hidden ? { ox: 0, oy: 0 } : narrow.matches ? { ox: 0, oy: 0.42 } : { ox: 0.26, oy: 0 });
+  let fly: { a: Cam; b: Cam; t: number; time: number; up: number; edge?: [number, number]; done?: () => void } | null = null;
+  const go = (b: Cam, time?: number, edge?: [number, number], done?: () => void) => {
+    const a = { ...cam }, far = Math.hypot(b.x - a.x, b.z - a.z);
+    b.az = a.az + ((((b.az - a.az) % 360) + 540) % 360) - 180;
+    push.x = push.z = push.az = push.el = push.zoom = 0;
+    fly = { a, b, t: 0, time: calm.matches ? 0.01 : time ?? clamp(1.1 + Math.log10(1 + far / 60) * 1.1, 1.1, 4), up: Math.max(0, Math.log((far * 0.9) / Math.max(a.dist, b.dist) || 1)), ...(edge && { edge }), ...(done && { done }) };
+  };
+  /** The place on the map a card on the home page shows, at the size it has on screen. */
+  const asCard = (i: Island): Cam => {
+    const r = cards.get(i.id)!.querySelector('[data-film]')!.getBoundingClientRect(); // the film is the full width of a square picture seen through 30 degrees
+    return { x: i.home.at[0], z: i.home.at[1], h: i.home.h, dist: (i.home.dist * Math.tan(15 * RAD) * innerHeight) / (r.width * Math.tan((FOV / 2) * RAD)), az: i.home.az, el: i.home.el, ox: ((r.left + r.width / 2) * 2) / innerWidth - 1, oy: 1 - ((r.top + r.height / 2 - r.width * 0.01) * 2) / innerHeight };
+  };
+
+  // ---- markers ----
+  const pins = new Map(islands.flatMap((i) => i.spots.map((s) => [s.id, $<HTMLButtonElement>(`[data-spot="${s.id}"]`)] as const))), wide = new Map<string, number>(), ground: Record<string, number> = {}, at = new THREE.Vector3();
+  const place = () => {
+    const taken: [number, number, number, number][] = [];
+    for (const i of islands) for (const s of i.spots) {
+      const el = pins.get(s.id)!;
+      let ok = i === now && live && (!fly || !fly.edge) && world!.ready[i.land];
+      if (ok) {
+        at.set(s.at[0], (ground[s.id] ??= world!.heightAt(i.land, s.at[0], s.at[1])) + s.pin, s.at[1]).project(world!.camera);
+        const x = (at.x * 0.5 + 0.5) * innerWidth, y = (0.5 - at.y * 0.5) * innerHeight, floor = sheet.hidden || !narrow.matches ? innerHeight - 150 : innerHeight * 0.46;
+        let w = wide.get(s.id); if (!w) { el.hidden = false; w = el.offsetWidth; if (w) wide.set(s.id, w); }
+        const box: [number, number, number, number] = [x - w / 2, y - 62, x + w / 2, y];
+        ok = at.z < 1 && x > 8 && x < innerWidth - 8 && y > 76 && y < floor && (sheet.hidden || narrow.matches || x - w / 2 > sheet.getBoundingClientRect().right + 8) && !taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+        if (ok) { taken.push(box); el.style.transform = `translate3d(${clamp(x, w / 2 + 8, innerWidth - w / 2 - 8).toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%)`; }
+      }
+      if (el.hidden === ok) el.hidden = !ok;
+    }
+  };
+
+  // ---- one frame ----
+  let before = 0, last = 0, begun = performance.now(), frames = 0, slow = 0, crawl = 0, ticking = false;
+  const frame = (t: number) => {
+    if (!now || !live || !world) { ticking = false; return; }
+    requestAnimationFrame(frame);
+    const gap = t - before, dt = Math.min(0.09, gap / 1000); before = t;
+    if (document.hidden) return;
+    let moving = Boolean(fly);
+    if (fly) {
+      const f = fly; f.t = Math.min(1, f.t + dt / f.time);
+      const u = ease(f.t), m = (a: number, b: number) => a + (b - a) * u;
+      cam.x = m(f.a.x, f.b.x); cam.z = m(f.a.z, f.b.z); cam.h = m(f.a.h, f.b.h); cam.az = m(f.a.az, f.b.az); cam.ox = m(f.a.ox, f.b.ox); cam.oy = m(f.a.oy, f.b.oy);
+      const arc = Math.sin(Math.PI * u) * f.up; cam.dist = Math.exp(m(Math.log(f.a.dist), Math.log(f.b.dist)) + arc); cam.el = m(f.a.el, f.b.el) + arc * 9;
+      if (f.edge) {
+        // the land grows outwards while the camera comes down to it; the sky comes last
+        const e = f.edge[0] + (f.edge[1] - f.edge[0]) * f.t, r = now.r * Math.pow(60, ease(clamp(e, 0, 1)));
+        world.edge(now.home.at[0], now.home.at[1], e >= 1 ? 0 : r, 0.14 + 0.36 * clamp(e * 2, 0, 1)); world.show = ease(clamp((e - 0.3) / 0.6, 0, 1));
+      }
+      if (f.t >= 1) { fly = null; f.done?.(); }
+    } else {
+      const k = Math.exp(-dt * 4.5);
+      if (Math.abs(push.x) + Math.abs(push.z) > cam.dist * 0.002 || Math.abs(push.az) + Math.abs(push.el) > 0.3 || Math.abs(push.zoom) > 0.004) {
+        moving = true; cam.x += push.x * dt; cam.z += push.z * dt; cam.az += push.az * dt; cam.el += push.el * dt; cam.dist *= Math.exp(push.zoom * dt);
+        push.x *= k; push.z *= k; push.az *= k; push.el *= k; push.zoom *= k; keep();
+      } else if (!touched && !calm.matches && !fingers.size && performance.now() - begun < 16_000) { cam.az += dt * 1.6; moving = true; } // a slow turn until a hand takes over
+    }
+    if (!moving && !stale && !fingers.size && t - last < 40) return;
+    last = t; stale = false;
+    const land = now.land, z0 = cam.z, lat = ORIGIN[land][1] - z0 / K;
+    world.light.mix(MOODS[now.mood]!, MOODS[now.mood]!, 0);
+    world.light.exposure *= now.mood === 'sunset' ? 1.5 : 1.22; // a map is looked down on, where long shadows would make it gloomy
+    world.shoot({ lon: ORIGIN[land][0] + cam.x / (K * Math.cos(lat * RAD)), lat, h: cam.h, dist: cam.dist, az: cam.az, el: cam.el, ox: cam.ox, oy: cam.oy, fov: FOV, free: true }, land, (t - begun) / 1000, { az: 0, el: 0 }, 0, now.mood);
+    place();
+    // too heavy for this device: draw fewer pixels
+    const lower = (by: number, least: number) => { if (scale > least) { scale = Math.max(least, scale * by); world!.size(innerWidth, innerHeight, q.dpr * scale); } };
+    if (gap > 90 && gap < 2000) { if (++crawl >= 5) { lower(0.7, 0.42); crawl = 0; } } else if (gap < 60) crawl = 0;
+    if (moving && gap < 250) { frames++; if (gap > 27) slow++; if (frames >= 45) { if (slow > 24) lower(0.82, 0.5); frames = slow = 0; } }
+  };
+  const tick = () => { if (!ticking) { ticking = true; before = performance.now(); requestAnimationFrame(frame); } };
+
+  // ---- hands ----
+  const fingers = new Map<number, { x: number; y: number }>();
+  let hold: { x: number; y: number; d: number; a: number; t: number; turn: boolean } | null = null;
+  /** Keeps the camera near what was built. */
+  const keep = () => {
+    if (!now) return;
+    cam.dist = clamp(cam.dist, 26, 2600); cam.el = clamp(cam.el, 11, 84);
+    let best = Infinity, bx = 0, bz = 0; for (const s of now.spots) { const d = Math.hypot(cam.x - s.at[0], cam.z - s.at[1]); if (d < best) { best = d; bx = s.at[0]; bz = s.at[1]; } }
+    const most = Math.max(420, now.r * 2.4); if (best > most) { cam.x = bx + ((cam.x - bx) * most) / best; cam.z = bz + ((cam.z - bz) * most) / best; push.x = push.z = 0; }
+  };
+  const pan = (dx: number, dy: number) => {
+    const m = (2 * cam.dist * Math.tan((FOV / 2) * RAD)) / innerHeight, a = cam.az * RAD, f = (dy * m) / Math.max(0.35, Math.sin(cam.el * RAD)), r = dx * m;
+    // right on screen is (-cos, -sin) on the map, away from the camera is (-sin, cos); the map follows the finger
+    return [r * Math.cos(a) - f * Math.sin(a), r * Math.sin(a) + f * Math.cos(a)] as const;
+  };
+  const span = () => { const [a, b] = [...fingers.values()]; return b ? { x: (a!.x + b.x) / 2, y: (a!.y + b.y) / 2, d: Math.hypot(b.x - a!.x, b.y - a!.y), a: Math.atan2(b.y - a!.y, b.x - a!.x) } : { x: a!.x, y: a!.y, d: 0, a: 0 }; };
+  const take = () => { touched = true; hint.dataset['off'] = ''; if (fly && !fly.edge) fly = null; };
+  map.addEventListener('pointerdown', (e) => {
+    if (!live || fly?.edge || e.target !== canvas) return;
+    canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); take();
+    push.x = push.z = push.az = push.el = push.zoom = 0;
+    hold = { ...span(), t: performance.now(), turn: e.button === 2 || e.shiftKey };
+  });
+  map.addEventListener('pointermove', (e) => {
+    const f = fingers.get(e.pointerId); if (!f || !hold) return;
+    f.x = e.clientX; f.y = e.clientY;
+    const s = span(), t = performance.now(), dt = Math.max(0.008, (t - hold.t) / 1000), dx = s.x - hold.x, dy = s.y - hold.y, soft = (o: number, v: number) => o * 0.6 + (v / dt) * 0.4;
+    if (hold.turn) { const a = (-dx / innerWidth) * 200, b = (dy / innerHeight) * 90; cam.az += a; cam.el += b; push.az = soft(push.az, a); push.el = soft(push.el, b); }
+    else if (fingers.size > 1 && hold.d) {
+      const z = hold.d / s.d; let a = (s.a - hold.a) / RAD; a = ((a + 540) % 360) - 180;
+      cam.dist *= z; cam.az -= a; cam.el += (dy / innerHeight) * 70;
+    } else { const [x, z] = pan(dx, dy); cam.x += x; cam.z += z; push.x = soft(push.x, x); push.z = soft(push.z, z); }
+    hold = { ...s, t, turn: hold.turn }; keep(); stale = true;
+  });
+  const drop = (e: PointerEvent) => { if (!fingers.delete(e.pointerId)) return; if (hold && performance.now() - hold.t > 90) push.x = push.z = push.az = push.el = 0; hold = fingers.size ? { ...span(), t: performance.now(), turn: false } : null; if (fingers.size) push.x = push.z = 0; };
+  map.addEventListener('pointerup', drop); map.addEventListener('pointercancel', drop);
+  map.addEventListener('contextmenu', (e) => { if (e.target === canvas) e.preventDefault(); });
+  map.addEventListener('wheel', (e) => { if (e.target !== canvas || !live || fly?.edge) return; e.preventDefault(); take(); const d = e.deltaMode ? e.deltaY * 32 : e.deltaY; push.zoom = clamp(push.zoom + d * (e.ctrlKey ? 0.03 : 0.006), -5, 5); }, { passive: false });
+  addEventListener('keydown', (e) => {
+    if (!now) return;
+    if (e.key === 'Escape') { e.preventDefault(); if (going) return; if (!sheet.hidden) fold(true); else shut(); return; }
+    if (e.target !== canvas || !live || fly?.edge) return;
+    const step: Record<string, () => void> = { ArrowLeft: () => slideBy(90, 0), ArrowRight: () => slideBy(-90, 0), ArrowUp: () => slideBy(0, 90), ArrowDown: () => slideBy(0, -90), '+': () => { push.zoom = -2; }, '=': () => { push.zoom = -2; }, '-': () => { push.zoom = 2; }, q: () => { push.az = 70; }, e: () => { push.az = -70; } };
+    const f = step[e.key]; if (f) { e.preventDefault(); take(); f(); }
+  });
+  const slideBy = (dx: number, dy: number) => { const [x, z] = pan(dx, dy); push.x = x * 4; push.z = z * 4; };
+
+  // ---- words ----
+  let closing = false, pushed = false;
+  /** The address follows what is open. Some frames don't allow it, and then the map works without. */
+  const note = (hash: string, push = false) => { try { if (push) { history.pushState({ isle: true }, '', hash); pushed = true; } else history.replaceState(history.state, '', hash); } catch { /* stays as it is */ } };
+  const shut = () => { const i = now; if (!pushed) { leave(); return; } history.back(); setTimeout(() => { if (i && now === i && pushed) leave(); }, 500); };
+  let home: { panel: HTMLElement; next: Node | null } | null = null;
+  const putBack = () => { if (home) { panels.insertBefore(home.panel, home.next); home = null; } };
+  const mark = () => chips.querySelectorAll<HTMLElement>('[data-chip]').forEach((c) => { c.toggleAttribute('aria-current', c.dataset['chip'] === spot?.id); });
+  /** Opens a spot's words and flies to it. */
+  const visit = (s: Spot, focus = true) => {
+    putBack(); spot = s; mark();
+    const panel = document.getElementById(s.id)!;
+    home = { panel, next: panel.nextSibling }; body.replaceChildren(panel); body.scrollTop = 0; sheet.hidden = false; map.dataset['sheet'] = '';
+    if (focus) panel.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    note(`#${s.id}`);
+    if (live && !fly?.edge) { touched = true; go(from(s)); }
+  };
+  const fold = (focus = false) => { if (sheet.hidden) return; const s = spot; putBack(); sheet.hidden = true; delete map.dataset['sheet']; spot = null; mark(); if (live && !fly?.edge) go({ ...cam, ox: 0, oy: 0 }, 0.7); if (focus && s) chips.querySelector<HTMLElement>(`[data-chip="${s.id}"]`)?.focus({ preventScroll: true }); if (now && !closing) note(`#${now.id}`); };
+  $('[data-sheet-close]').addEventListener('click', () => fold(true));
+
+  // ---- opening and closing ----
+  /** No 3D here: a picture of the place behind the same words. */
+  const still = (reason: 'start' | 'memory' | 'files') => { live = false; map.removeAttribute('data-live'); for (const p of pins.values()) p.hidden = true; map.dataset['still'] = reason; why.textContent = why.dataset[reason]!; load.hidden = true; };
+  const busy = (w: boolean) => { load.hidden = !w; };
+  let base = 0;
+  progress.on = () => { if (now) bar.style.transform = `scaleX(${clamp((progress.bytes - base) / sizes[now.land], 0.04, 0.97)})`; };
+  /** Loads what the island needs, then lets the land rise. */
+  const raise = async (i: Island) => {
+    const mine = ++run; live = false; delete map.dataset['still']; map.removeAttribute('data-live');
+    try {
+      const w = make(), land: Land = i.land;
+      if (!w.ready[land]) {
+        base = progress.bytes; bar.style.transform = 'scaleX(0.04)'; busy(true);
+        if (phone) w.leave(land === 'uz' ? 'kr' : 'uz');
+        await w.loadBase(land); if (mine !== run) return;
+        await w.loadLand(land, PLACES[land]); if (mine !== run) return;
+      }
+      busy(false);
+      world!.size(innerWidth, innerHeight, q.dpr * scale);
+      Object.assign(cam, asCard(i)); live = true; touched = false; begun = performance.now(); stale = true;
+      w.edge(i.home.at[0], i.home.at[1], i.r, 0.14); w.show = 0;
+      const first = spot;
+      go(from(first ?? i.open), 3.2, [0, 1], () => { w.edge(0, 0, 0); w.show = 1; stale = true; if (spot !== first) go(spot ? from(spot) : { ...cam, ox: 0, oy: 0 }); });
+      tick(); map.dataset['live'] = '';
+    } catch (err) {
+      if (mine !== run) return;
+      console.error(err);
+      if (phone && !q.lite) { world?.dispose(); world = undefined; q = quality(true); void raise(i); } else still(world ? 'files' : 'start');
+    }
+  };
+  const outside = (off: boolean) => document.querySelectorAll<HTMLElement>('[data-sea], .kb-header, .kb-foot').forEach((e) => { e.inert = off; });
+  let back: HTMLElement | null = null;
+  const enter = (i: Island, s: Spot | null) => {
+    if (going) leave(true);
+    if (now === i) { if (s && s !== spot) visit(s); else if (!s) fold(); return; }
+    if (now) leave(true);
+    now = i; back = cards.get(i.id)!;
+    title.textContent = i.name; sub.textContent = i.sub; map.setAttribute('aria-label', i.name);
+    chips.replaceChildren(...i.spots.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'isl-chip'; b.dataset['chip'] = x.id; b.textContent = x.name; b.addEventListener('click', () => visit(x)); return b; }));
+    map.querySelectorAll<HTMLElement>('[data-pic]').forEach((p) => { p.hidden = p.dataset['pic'] !== i.id; });
+    delete hint.dataset['off'];
+    // the island comes to the middle of the window and grows; the others step back
+    const card = back, r = card.querySelector('[data-film]')!.getBoundingClientRect(), k = Math.min((innerWidth * (narrow.matches ? 1.25 : 0.62)) / r.width, (innerHeight * 0.95) / r.height);
+    card.style.setProperty('--dx', `${innerWidth / 2 - r.left - r.width / 2}px`); card.style.setProperty('--dy', `${innerHeight * (narrow.matches ? 0.44 : 0.47) - r.top - r.height / 2}px`); card.style.setProperty('--k', k.toFixed(3));
+    root.dataset['open'] = i.id; card.dataset['up'] = ''; map.hidden = false; page.style.overflow = 'hidden';
+    outside(true);
+    if (s) visit(s, false);
+    $<HTMLElement>('[data-map-close]').focus({ preventScroll: true });
+    if ('still' in page.dataset) still('start'); else setTimeout(() => { if (now === i) void raise(i); }, calm.matches ? 0 : 620);
+  };
+  /** Set while an island goes back to its place. */
+  let going: { end: () => void; timer: number } | null = null;
+  const leave = (quick = false) => {
+    if (going) { if (quick) going.end(); return; }
+    if (!now) return;
+    const i = now, card = back!; run++;
+    closing = true; fold(); closing = false; map.removeAttribute('data-live');
+    const end = () => {
+      if (going) { clearTimeout(going.timer); going = null; }
+      live = false; now = null; fly = null; map.hidden = true; delete map.dataset['still']; busy(false); for (const p of pins.values()) p.hidden = true;
+      delete root.dataset['open']; delete card.dataset['up']; page.style.overflow = ''; outside(false);
+      card.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+    };
+    if (quick || !live || calm.matches) { end(); return; }
+    world!.edge(i.home.at[0], i.home.at[1], i.r * 60, 0.5);
+    go(asCard(i), 1.1, [1, 0.02]); fly!.up = 0;
+    going = { end, timer: window.setTimeout(end, 900) };
+  };
+  $('[data-map-close]').addEventListener('click', shut);
+
+  // ---- the address: every island and every spot has one, and Back closes the map ----
+  const find = (hash: string) => { const id = decodeURIComponent(hash.slice(1)), i = islands.find((x) => x.id === id || x.spots.some((s) => s.id === id)); return i ? { i, s: i.spots.find((s) => s.id === id) ?? null } : null; };
+  const follow = (hash: string) => { const f = find(hash); if (!f) return false; if (going) leave(true); if (!now) note(hash, true); enter(f.i, f.s); return true; };
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
+    if (!a || a.pathname !== location.pathname || e.metaKey || e.ctrlKey) return;
+    if (follow(a.hash)) e.preventDefault();
+  });
+  root.addEventListener('isle', (e) => follow(`#${(e as CustomEvent<string>).detail}`));
+  for (const [id, el] of pins) el.addEventListener('click', () => { const s = now?.spots.find((x) => x.id === id); if (s) visit(s); });
+  addEventListener('popstate', () => { pushed = Boolean(history.state?.isle); const f = find(location.hash); if (history.state?.isle && f) enter(f.i, f.s); else leave(); });
+  addEventListener('resize', size);
+  addEventListener('hashchange', () => { if (!now) follow(location.hash); });
+  if (location.hash) { const h = location.hash, f = find(h); if (f) { note(location.pathname + location.search); follow(h); } }
+}

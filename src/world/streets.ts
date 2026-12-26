@@ -45,7 +45,7 @@ export function furnish(things: { cars: Int16Array; lamps: Int16Array }, rect: R
     mesh.computeBoundingSphere();
     group.add(mesh);
   };
-  // cars by the places the flight stops at are modelled, the rest are simple shapes
+  // cars by the places the maps open on are modelled, the rest are simple shapes
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 }), cars = spots(things.cars, limit), here = cars.filter(([x, , z]) => near(x + ox, z + oz));
   stand(carGeometry(false), paint, here, 0.2, true); stand(car(), paint, cars.filter((c) => !here.includes(c)), 0.2, true);
   const lamps = spots(things.lamps, limit);

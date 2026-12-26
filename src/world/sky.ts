@@ -8,8 +8,36 @@ const SUN_AT: Record<SkyName, number> = { sunrise: 0.54, day: 0.5, sunset: 0.5, 
 const LOW = -4, HIGH = 62;
 export type Skies = Record<SkyName, THREE.Texture>;
 
+/**
+ * How far the land reaches while an island opens: centre x and z, radius, and how steeply the rest falls away.
+ * Every lit material shares this one object. Radius 0 means the whole map is there.
+ */
+export const EDGE = { x: 0, y: 0, z: 0, w: 1 };
+
+/** For vertex shaders, after mvPosition is known. */
+export const EDGE_GLSL = /* glsl */ `
+#ifdef USE_FOG
+  vGone = 0.0;
+  if (uEdge.z > 0.0) {
+    vec3 edgeV = mvPosition.xyz - viewMatrix[3].xyz;
+    float edgeD = max(0.0, length(vec2(dot(viewMatrix[0].xyz, edgeV), dot(viewMatrix[2].xyz, edgeV)) - uEdge.xy) - uEdge.z) / (uEdge.z * uEdge.w);
+    float drop = min(edgeD * edgeD, 9.0) * 0.9;
+    vGone = drop * 3.6; // grows evenly with depth, also inside one long triangle
+    mvPosition.xyz -= viewMatrix[1].xyz * drop * uEdge.z;
+    gl_Position = projectionMatrix * mvPosition;
+  }
+#endif`;
+
 /** Haze replaces three's fog: it thickens smoothly and glows on the side of the sun. Call once, before any material compiles. */
+let installed = false;
 export function installHaze() {
+  if (installed) return;
+  installed = true;
+  for (const lib of Object.values(THREE.ShaderLib)) if ('fogColor' in lib.uniforms) (lib.uniforms as Record<string, THREE.IUniform>).uEdge = { value: EDGE };
+  THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\nuniform vec4 uEdge; varying float vGone;\n#endif';
+  THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vGone;\n#endif';
+  // past the edge the ground drops into the dark, and everything standing on it goes with it
+  THREE.ShaderChunk.project_vertex += EDGE_GLSL;
   THREE.ShaderChunk.fog_fragment = /* glsl */ `
 #ifdef USE_FOG
   float hazeD = max(0.0, vFogDepth - fogNear) / fogFar;
@@ -20,6 +48,10 @@ export function installHaze() {
     hazeC += directionalLights[0].color * (0.10 * pow(toSun, 5.0) + 0.03 * toSun);
   #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeC, min(hazeK, 0.96));
+  if (vGone > 0.0) { // the broken edge is earth, and it goes dark further down
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.62, 0.47, 0.34) * (0.05 + 0.5 * dot(gl_FragColor.rgb, vec3(0.3333))), smoothstep(0.01, 0.12, vGone));
+    gl_FragColor.rgb *= 1.0 - smoothstep(0.1, 1.0, vGone);
+  }
 #endif`;
 }
 
@@ -60,7 +92,7 @@ export class Sky {
     this.u = {
       uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() },
       uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uGlowPower: { value: 1 }, uNight: { value: 0 }, uHigh: { value: 0 }, uDisc: { value: 1 },
-      uTime: { value: 0 }, uNoise: { value: noise },
+      uTime: { value: 0 }, uShow: { value: 1 }, uNoise: { value: noise },
       uA: { value: skies.day }, uB: { value: skies.day }, uOff: { value: new THREE.Vector2() }, uBlend: { value: 0 }, uGain: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
@@ -68,7 +100,7 @@ export class Sky {
       vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */ `
 varying vec3 vD;
-uniform sampler2D uA, uB; uniform vec2 uOff; uniform float uBlend, uGain;
+uniform sampler2D uA, uB; uniform vec2 uOff; uniform float uBlend, uGain, uShow;
 uniform vec3 uTop, uHorizon, uGlow, uHaze, uSun, uSunColor; uniform float uGlowPower, uNight, uHigh, uDisc, uTime; uniform sampler2D uNoise;
 void main(){
   vec3 d = normalize(vD);
@@ -95,18 +127,18 @@ void main(){
   if (y < 0.0) c = mix(c, uHaze, smoothstep(0.0, -0.05, y));
   float disc = smoothstep(0.99975, 0.99992, s) * uDisc * step(-0.01, y);
   c += uSunColor * disc * mix(22.0, 2.0, uNight);
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(c * uShow, 1.0);
 }`,
     });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = -10;
   }
-  update(l: Light, altitude: number, time: number, disc = true) {
+  update(l: Light, altitude: number, time: number, disc = true, show = 1) {
     const u = this.u;
     u.uTop.value.copy(l.top); u.uHorizon.value.copy(l.horizon); u.uGlow.value.copy(l.glow); u.uHaze.value.copy(l.haze);
     u.uSun.value.copy(l.sunDir); u.uSunColor.value.copy(l.sunColor); u.uGlowPower.value = l.glowPower; u.uNight.value = l.night;
     u.uA.value = this.skies[l.skyA]; u.uB.value = this.skies[l.skyB]; u.uOff.value.set(SUN_AT[l.skyA], SUN_AT[l.skyB]); u.uBlend.value = l.skyMix; u.uGain.value = l.gain;
-    u.uHigh.value = THREE.MathUtils.smoothstep(altitude, 14000, 90000); u.uTime.value = time; u.uDisc.value = disc ? 1 : 0;
+    u.uHigh.value = THREE.MathUtils.smoothstep(altitude, 14000, 90000); u.uTime.value = time; u.uDisc.value = disc ? 1 : 0; u.uShow.value = show;
   }
 }

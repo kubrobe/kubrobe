@@ -1,5 +1,5 @@
 /*
- * Motion for every page except the flight on the home page (that lives in scripts/flight.ts).
+ * Motion for every page except the islands on the home page (those live in scripts/isles.ts).
  *
  *   [data-reveal]         blocks lift into place as they enter
  *   [data-reveal='clip']  pictures unmask from the top
@@ -34,7 +34,7 @@
   /* Printing sees the whole page at once, so nothing may wait on a scroll position. */
   @media print { [data-reveal], .kb-prose > *, .kb-diagram svg * { animation: none !important; } }
 
-  /* Between pages: a short dip through the dark, like the long jumps of the flight. No JavaScript. */
+  /* Between pages: a short dip through the dark, like an island opening. No JavaScript. */
   @view-transition { navigation: auto; }
   ::view-transition { background: #06080c; }
   ::view-transition-old(root) { animation: 260ms ease-in both kb-vt-out; mix-blend-mode: normal; }
@@ -53,7 +53,7 @@
 /* Word-by-word titles: the words are inline blocks so each can move by itself. */
 .kb-wd, .kb-wd > span { display: inline-block; }
 
-/* Reading progress on a project page: the same thin line as on the flight. */
+/* Reading progress on a project page: a thin line. */
 .kb-progress { position: fixed; z-index: 51; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none; transform-origin: left center; transform: scaleX(0); background: var(--kb-ink); opacity: 0; }
 @supports (animation-timeline: scroll()) {
   .kb-progress { opacity: 1; animation: kb-progress linear both; }

@@ -28,10 +28,16 @@ const nav = await getNav();
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#080808" />
     <meta name="color-scheme" content="dark light" />
-    <script is:inline>
+    <script is:inline define:vars={{ flight }}>
       try { var t = localStorage.getItem('kb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f1ec'); } catch (e) {}
-      /* The flight on the home page: only when this browser can draw it, and never for people who asked for less motion or less data. */
-      try { if (location.pathname === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData) && 'DecompressionStream' in window && document.createElement('canvas').getContext('webgl2')) document.documentElement.dataset.flight = ''; } catch (e) {}
+      /* The flight on the home page: only when this browser can draw it. People who asked for less motion or less data get pictures first, and a button (Flight.astro). */
+      if (flight) {
+        var why = 'start';
+        try {
+          if ('DecompressionStream' in window && document.createElement('canvas').getContext('webgl2')) why = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'motion' : navigator.connection && navigator.connection.saveData ? 'data' : '';
+        } catch (e) {}
+        document.documentElement.dataset[why ? 'still' : 'flight'] = why;
+      }
     </script>
     <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

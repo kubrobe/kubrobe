@@ -20,8 +20,14 @@ export class Post {
   private ao: THREE.WebGLRenderTarget[] = [];
 
   constructor(private r: THREE.WebGLRenderer, samples: number, private levels: number) {
-    this.a = this.target(4, 4, samples, true);
-    this.a.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+    this.a = this.scenePicture(samples);
+    // some phones cannot draw into the usual kind of picture: take the next simpler kind until one works
+    if (levels < 6) {
+      const gl = r.getContext() as WebGL2RenderingContext, works = (t: THREE.WebGLRenderTarget) => { r.setRenderTarget(t); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE && gl.getError() === gl.NO_ERROR; r.setRenderTarget(null); return ok; };
+      while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost()) { /* clear old errors */ }
+      if (!works(this.a) && samples) { this.a.dispose(); this.a = this.scenePicture(0); }
+      if (!works(this.a)) { this.a.dispose(); this.type = THREE.UnsignedByteType; this.a = this.scenePicture(0); }
+    }
     this.ao = [this.target(2, 2, 0, false), this.target(2, 2, 0, false)];
     for (let i = 0; i < levels; i++) this.chain.push(this.target(2, 2, 0, false));
     this.mesh.frustumCulled = false;
@@ -74,8 +80,13 @@ void main(){
   vec3 c = texture2D(tA, vUv).rgb;
   if (uAO > 0.0) {
     float ao = 0.0;
+#ifdef PHONE // four reads that fall between points give the same average as sixteen
+    for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) ao += texture2D(tAO, vUv + (vec2(float(x), float(y)) * 2.0 - 1.0) * aoPx).r;
+    ao /= 4.0;
+#else
     for (int x = -1; x < 3; x++) for (int y = -1; y < 3; y++) ao += texture2D(tAO, vUv + (vec2(float(x), float(y)) - 0.5) * aoPx).r;
     ao /= 16.0;
+#endif
     // lamps and lit windows are not dimmed by corners
     c *= mix(1.0, ao, uAO * (1.0 - smoothstep(0.8, 2.0, max(c.r, max(c.g, c.b)))));
   }
@@ -92,11 +103,17 @@ void main(){
   c *= 1.0 - uDim;
   c += (h(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.022;
   gl_FragColor = vec4(c, 1.0);
-}`, { tA: { value: null }, tB: { value: null }, tBloom: { value: null }, tAO: { value: null }, aoPx: { value: new THREE.Vector2() }, uAO: { value: 0 }, uMix: { value: 0 }, uExposure: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uAspect: { value: 1 }, uDim: { value: 0 } });
+}`, { tA: { value: null }, tB: { value: null }, tBloom: { value: null }, tAO: { value: null }, aoPx: { value: new THREE.Vector2() }, uAO: { value: 0 }, uMix: { value: 0 }, uExposure: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uAspect: { value: 1 }, uDim: { value: 0 } }, levels < 6 ? { defines: { PHONE: '' } } : {});
   }
 
+  private type: THREE.TextureDataType = THREE.HalfFloatType;
+  private scenePicture(samples: number) {
+    const t = this.target(4, 4, samples, true);
+    t.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+    return t;
+  }
   private target(w: number, h: number, samples: number, depth: boolean) {
-    return new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, depthBuffer: depth, stencilBuffer: false, generateMipmaps: false });
+    return new THREE.WebGLRenderTarget(w, h, { type: this.type, samples, depthBuffer: depth, stencilBuffer: false, generateMipmaps: false });
   }
   get b() {
     if (!this.bTarget) this.bTarget = this.target(this.a.width, this.a.height, 0, true);

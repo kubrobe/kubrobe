@@ -9,9 +9,11 @@ import { pins } from '@/data/journey';
 
 const START = [69.186, 40.2175] as const;
 /** Rough size of what each stage of loading fetches, for the bar only. */
-const STAGE = { globe: 4.5e6, uz: 8.6e6, kr: 7e6 };
+const STAGE = { globe: 4.5e6, uz: 8.6e6, kr: 7e6 }, STAGE_PHONE = { globe: 1.8e6, uz: 4.6e6, kr: 4e6 };
 /** Until a country has arrived the camera waits above it. */
 const WAIT = { uz: 1.28, kr: 13.72 };
+/** The stretch of the route high above both countries. */
+const SPACE = [12.15, 13.6] as const;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const RAD = Math.PI / 180;
 
@@ -25,7 +27,8 @@ export async function start() {
   const root = document.querySelector<HTMLElement>('[data-fl]');
   if (!root) return;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
-  const canvas = $<HTMLCanvasElement>('[data-fl-canvas]'), shade = $('[data-fl-shade]'), bar = $('[data-fl-bar]');
+  let canvas = $<HTMLCanvasElement>('[data-fl-canvas]');
+  const shade = $('[data-fl-shade]'), bar = $('[data-fl-bar]');
   const load = $('[data-fl-load]'), loadText = $('[data-fl-load-t]'), loadBar = $('[data-fl-load-b]');
   const km = document.querySelector<HTMLElement>('[data-km]');
   const narrow = matchMedia('(max-width: 59.99rem)');
@@ -72,21 +75,31 @@ export async function start() {
   };
 
   // ---- the world ----
-  const q = quality();
+  let q = quality(), run = 0;
+  const phone = !q.fine;
   let world: World;
-  try { world = new World(canvas, q); } catch { giveUp(); return; }
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); giveUp(); });
+  const lost = (e: Event) => {
+    e.preventDefault();
+    // phones take the picture away from pages in the background: draw it again on return, as it was
+    if (document.hidden) { run++; document.addEventListener('visibilitychange', () => again(Boolean(q.lite)), { once: true }); }
+    else if (phone && !q.lite) again(true);
+    else giveUp('memory');
+  };
+  const open3d = (lite: boolean) => { q = quality(lite); world = new World(canvas, q); canvas.addEventListener('webglcontextlost', lost); };
   let dead = false;
-  function giveUp() { dead = true; delete document.documentElement.dataset['flight']; }
+  /** Leaves the page as pictures and words. `why` is shown to the visitor (see Flight.astro). */
+  function giveUp(why: 'start' | 'memory' | 'files') { dead = true; run++; const d = document.documentElement.dataset; delete d['flight']; d['still'] = why; }
+  try { open3d(false); } catch { giveUp('start'); return; }
 
-  let scale = 1;
+  let scale = 1, drawing = false;
   const size = () => { world.size(innerWidth, canvas.clientHeight || innerHeight, q.dpr * scale); measure(); stale = true; };
   let stale = true, cur = 0, vel = 0, dim = 0, jumping = false, before = 0, lastDraw = 0, begun = performance.now();
   const spin = { az: 0, el: 0 }, want = { az: 0, el: 0 };
   let drag: { id: number; x: number; y: number; az: number; el: number; moved: boolean } | null = null;
 
   const held = (t: number) => {
-    if (!world.ready.uz && t > WAIT.uz && t < 12.9) return WAIT.uz;
+    // between the two countries only the globe is drawn, so neither has to be there
+    if (!world.ready.uz && t > WAIT.uz && t < SPACE[0]) return phone && t > 7 ? SPACE[0] : WAIT.uz;
     if (!world.ready.kr && t > WAIT.kr) return WAIT.kr;
     return t;
   };
@@ -140,7 +153,7 @@ export async function start() {
   };
 
   // ---- one frame ----
-  let slow = 0, frames = 0;
+  let slow = 0, frames = 0, crawl = 0;
   const frame = (now: number) => {
     if (dead) return;
     requestAnimationFrame(frame);
@@ -175,6 +188,8 @@ export async function start() {
     bar.style.transform = `scaleX(${(cur / END).toFixed(4)})`;
     if (km) { const p = path.at(t), n = Math.round(toBekobod(p.lon, p.lat, p.dist)); km.textContent = `${n.toLocaleString('en-US')} km`; }
     waiting(t !== cur);
+    // far too heavy: do not wait for a second's worth of frames
+    if (phone && moving && gap > 90 && gap < 2000) { if (++crawl >= 5 && scale > 0.42) { scale = Math.max(0.42, scale * 0.7); world.size(innerWidth, canvas.clientHeight, q.dpr * scale); crawl = 0; } } else if (gap < 60) crawl = 0;
     // too heavy for this device: draw fewer pixels
     if (moving && gap < 250) {
       frames++; if (gap > 27) slow++;
@@ -189,7 +204,7 @@ export async function start() {
     load.hidden = !w;
   };
   const say = () => { loadText.textContent = stage === 'globe' ? 'Loading the Earth' : stage === 'uz' ? 'Building Bekobod and Tashkent' : 'Building Suwon and Seoul'; };
-  progress.on = () => { loadBar.style.transform = `scaleX(${clamp((progress.bytes - from) / STAGE[stage], 0.03, 0.96)})`; };
+  progress.on = () => { loadBar.style.transform = `scaleX(${clamp((progress.bytes - from) / (phone ? STAGE_PHONE : STAGE)[stage], 0.03, 0.96)})`; };
 
   addEventListener('scroll', () => { close(); if (!world.ready.globe) words(timeAt(scrollY)); }, { passive: true });
   addEventListener('resize', size);
@@ -236,22 +251,56 @@ export async function start() {
   const drop = (e: PointerEvent) => { if (drag?.id === e.pointerId) { drag = null; delete root.dataset['drag']; } };
   addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
-  try {
-    size();
-    await world.loadGlobe();
-    root.dataset['live'] = '';
-    begun = performance.now();
-    requestAnimationFrame(frame);
-    const order: Land[] = cur > 12.9 ? ['kr', 'uz'] : ['uz', 'kr'];
-    for (const land of order) {
-      // Korea is several megabytes: fetch it once the visitor has travelled as far as Tashkent.
-      while (land === 'kr' && Math.max(cur, timeAt(scrollY)) < 5) await new Promise((r) => setTimeout(r, 400));
-      stage = land; from = progress.bytes; say();
-      await world.loadLand(land, PLACES[land]);
-      stale = true;
+  /** Phones: fetch Korea's files ahead of time, so they are at hand when Uzbekistan has been put away. */
+  const ahead = async (mine: number) => {
+    while (mine === run && cur < 8) await pause(400);
+    for (const f of world.files('kr')) { if (mine !== run || cur > SPACE[0]) return; try { await (await fetch(f)).arrayBuffer(); } catch { return; } }
+  };
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const fetchLand = async (land: Land) => { stage = land; from = progress.bytes; say(); await world.loadLand(land, PLACES[land]); stale = true; };
+  const fly = async () => {
+    const mine = ++run;
+    try {
+      stage = 'globe'; from = progress.bytes; say(); waiting(true);
+      size();
+      await world.loadGlobe();
+      if (mine !== run) return;
+      root.dataset['live'] = '';
+      begun = performance.now();
+      if (!drawing) { drawing = true; requestAnimationFrame(frame); }
+      if (phone) {
+        void ahead(mine);
+        // one country at a time: a phone does not have the memory for two
+        while (mine === run) {
+          // changed over on the way across, where only the globe is drawn
+          const land: Land = cur < (world.ready.kr ? 12.45 : 12.55) ? 'uz' : 'kr';
+          if (!world.ready[land]) { world.leave(land === 'uz' ? 'kr' : 'uz'); await fetchLand(land); }
+          await pause(250);
+        }
+        return;
+      }
+      const order: Land[] = cur > 12.9 ? ['kr', 'uz'] : ['uz', 'kr'];
+      for (const land of order) {
+        // Korea is several megabytes: fetch it once the visitor has travelled as far as Tashkent.
+        while (land === 'kr' && Math.max(cur, timeAt(scrollY)) < 5) await pause(400);
+        await fetchLand(land);
+      }
+    } catch (err) {
+      if (mine !== run) return;
+      console.error(err);
+      if (phone && !q.lite) again(true); else giveUp('files');
     }
-  } catch (err) {
-    console.error(err);
-    giveUp();
+  };
+  /** Starts over on a fresh canvas; `lite` with a lighter world, when the phone ran out of memory. */
+  function again(lite: boolean) {
+    run++;
+    delete root!.dataset['live'];
+    const fresh = canvas.cloneNode() as HTMLCanvasElement;
+    canvas.removeEventListener('webglcontextlost', lost);
+    canvas.replaceWith(fresh); canvas = fresh;
+    try { open3d(lite); } catch { giveUp('start'); return; }
+    scale = 1;
+    void fly();
   }
+  await fly();
 }

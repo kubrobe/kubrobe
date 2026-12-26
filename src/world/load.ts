@@ -3,13 +3,24 @@ import * as THREE from 'three';
 import { file, type Rect } from './atlas';
 
 /** Set once at the start: phones get large pictures at a smaller size, to spare their memory. */
-export const limit = { px: 4096 };
+export const limit = { px: 4096, small: false };
+/** Phones fetch smaller copies (scripts/world/phone.py) instead of shrinking the large ones in memory. */
+const picture = (name: string) => file(limit.small ? `m/${name}` : name);
+/** One picture is unpacked at a time on phones: several at once can need more memory than a phone gives a page. */
+let turn: Promise<unknown> = Promise.resolve();
+const queued = <T>(job: () => Promise<T>): Promise<T> => {
+  if (!limit.small) return job();
+  const mine = turn.then(job, job);
+  turn = mine.catch(() => {});
+  return mine;
+};
 /** Called with the bytes of every finished file. */
 export const progress = { bytes: 0, on: () => {} };
 const count = (n: number) => { progress.bytes += n; progress.on(); };
 
-export async function image(name: string, { color = true, aniso = 4 } = {}): Promise<THREE.Texture> {
-  const res = await fetch(file(name));
+export const image = (name: string, opts: { color?: boolean; aniso?: number } = {}) => queued(() => fetchImage(name, opts));
+async function fetchImage(name: string, { color = true, aniso = 4 }: { color?: boolean; aniso?: number }): Promise<THREE.Texture> {
+  const res = await fetch(picture(name));
   if (!res.ok) throw new Error(`${name}: ${res.status}`);
   const blob = await res.blob();
   count(blob.size);
@@ -33,10 +44,12 @@ export async function image(name: string, { color = true, aniso = 4 } = {}): Pro
   return t;
 }
 
+type StackOptions = { color?: boolean; alpha?: string };
 /** Square pictures stacked in one tall file become the layers of one texture. `alpha` names a second, grey file for the fourth channel. */
-export async function pictureStack(name: string, layers: number, size: number, { color = true, alpha = '' } = {}): Promise<THREE.DataArrayTexture> {
+export const pictureStack = (name: string, layers: number, size: number, opts: StackOptions = {}) => queued(() => fetchStack(name, layers, size, opts));
+async function fetchStack(name: string, layers: number, size: number, { color = true, alpha = '' }: StackOptions): Promise<THREE.DataArrayTexture> {
   const read = async (file_: string) => {
-    const res = await fetch(file(file_));
+    const res = await fetch(picture(file_));
     if (!res.ok) throw new Error(`${file_}: ${res.status}`);
     const blob = await res.blob();
     count(blob.size);

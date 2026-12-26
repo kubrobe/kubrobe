@@ -15,6 +15,7 @@ Python 3 with `numpy opencv-python pillow requests rasterio shapely pyarrow`. Wo
 | `facade.py`, `maps.py` | facade, roof, ground and sky pictures | Poly Haven photographs, CC0 (huggingface.co mirrors) |
 | `roads.py [town]` | street centre lines with width, rank and distance to the next junction (`*.r.gz`) | the same |
 | `trees.mjs 0 1 … 7`, `trees_pack.py 320 out` | eight kinds of tree, each grown in code and pictured from four sides and two heights | own work (`trees.ts`, `src/world/places/plants.ts`) |
+| `phone.py` | smaller copies of every picture for phones (`public/world/m/`); run it after any picture changes | |
 | `render/shot.mjs` | pictures and triangle counts of any moment of the flight, without a browser (`npm install` in `render/` first; needs `xvfb`) | |
 
 After changing a file in `public/world/`, raise `VERSION` in `src/world/atlas.ts`: the files are cached for a year.

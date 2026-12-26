@@ -56,6 +56,14 @@ const shown = stops.filter((s) => (s.id === 'ielts' ? ielts : ['skillswap', 'dor
               <>
                 <p class="fl-text fl-in">{plain}</p>
                 <a href="#bekobod" class="fl-pill fl-in" data-fl-go>Start the journey <span aria-hidden="true">↓</span></a>
+                <div class="fl-why" data-fl-why>
+                  <p data-why="motion">Your device asks for less motion, so this page shows pictures.</p>
+                  <p data-why="data">Data saver is on, so this page shows pictures. The 3D flight is about 11 MB.</p>
+                  <p data-why="start">This browser can’t draw the 3D flight, so this page shows pictures.</p>
+                  <p data-why="memory">This device ran out of memory for the 3D flight, so this page shows pictures.</p>
+                  <p data-why="files">Part of the 3D flight didn’t load. Check your connection and reload the page.</p>
+                  <button type="button" class="fl-pill" data-fl-play>Play the 3D flight</button>
+                </div>
               </>
             )}
             {s.id === 'bekobod' && <p class="fl-text fl-in">{profile.intro}</p>}
@@ -136,6 +144,13 @@ const shown = stops.filter((s) => (s.id === 'ielts' ? ielts : ['skillswap', 'dor
   html:not([data-flight]) .fl-stop::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.2) 60%, rgb(0 0 0 / 0.35)); }
   html:not([data-flight]) .fl-stage { min-height: 100svh; display: grid; align-content: end; gap: 40px; padding: 120px max(var(--kb-margin), env(safe-area-inset-left)) 72px; }
   @media (min-width: 60rem) { html:not([data-flight]) .fl-stage { grid-auto-flow: column; justify-content: space-between; align-items: center; align-content: center; } html:not([data-flight]) .fl-stop--center .fl-stage { justify-content: center; } }
+
+  /* why there are pictures instead, and a way to have the flight anyway */
+  .fl-why, .fl-why > * { display: none; }
+  html[data-still] .fl-why { display: grid; gap: 12px; justify-items: start; max-width: 26rem; margin-top: 28px; font-size: 1rem; line-height: 1.45; color: rgb(255 255 255 / 0.85); }
+  html[data-still='motion'] .fl-why > :is([data-why='motion'], button), html[data-still='data'] .fl-why > :is([data-why='data'], button), html[data-still='start'] [data-why='start'], html[data-still='memory'] [data-why='memory'], html[data-still='files'] [data-why='files'] { display: block; }
+  html[data-still] .fl-why > button { min-height: 44px; cursor: pointer; }
+  html[data-still] .fl-stop--center .fl-why { justify-items: center; margin-inline: auto; text-align: center; }
 
   /* ---- the flight ---- */
   html[data-flight] {
@@ -224,5 +239,8 @@ const shown = stops.filter((s) => (s.id === 'ielts' ? ielts : ['skillswap', 'dor
 </style>
 
 <script>
-  if ('flight' in document.documentElement.dataset) void import('@/scripts/flight').then((m) => m.start());
+  const page = document.documentElement.dataset;
+  const play = () => void import('@/scripts/flight').then((m) => m.start());
+  if ('flight' in page) play();
+  document.querySelector('[data-fl-play]')?.addEventListener('click', () => { delete page['still']; page['flight'] = ''; scrollTo(0, 0); play(); });
 </script>

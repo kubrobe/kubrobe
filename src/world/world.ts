@@ -1,6 +1,6 @@
 /** Puts it all together: loads each country when it is needed and draws one frame for a moment of the journey. */
 import * as THREE from 'three';
-import { LEVELS, TOWNS, toXZ, type Land } from './atlas';
+import { LEVELS, TOWNS, file, toXZ, type Land } from './atlas';
 import { breathe, footprints, heights, image, limit, roadLines, streetThings, treeSpots } from './load';
 import { Ground, type LevelData, type Pad } from './ground';
 import { City } from './city';
@@ -13,12 +13,14 @@ import { Globe } from './globe';
 import { Post } from './post';
 import { Light, MOODS } from './moods';
 import { aimGlobe, aimLocal, type Path, type Pose } from './rig';
+import { path } from './journey';
 import type { PlaceContext } from './places/kit';
 
-export interface Quality { fine: boolean; dpr: number; samples: number; shadow: number; trees: number; step: number; bloom: number; }
+export interface Quality { fine: boolean; dpr: number; samples: number; shadow: number; trees: number; step: number; bloom: number; /** The second try, after a phone ran out of memory. */ lite?: boolean; }
 
-export const quality = (): Quality => {
+export const quality = (lite = false): Quality => {
   const small = matchMedia('(pointer: coarse)').matches || innerWidth < 820 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+  if (lite) return { fine: false, dpr: 1, samples: 0, shadow: 1024, trees: 0.2, step: 2, bloom: 4, lite };
   return small
     ? { fine: false, dpr: Math.min(devicePixelRatio, 1.6), samples: 2, shadow: 2048, trees: 0.35, step: 2, bloom: 5 }
     : { fine: true, dpr: Math.min(devicePixelRatio, 1.75), samples: 4, shadow: 4096, trees: 1, step: 1, bloom: 6 };
@@ -60,8 +62,11 @@ class Country {
   private envTarget?: THREE.WebGLRenderTarget;
   private envKey = '';
   private shadeKey = '';
+  /** The maps of this country, and the pictures every country shares. */
+  private maps: THREE.Texture[] = [];
+  private common = new Set<THREE.Texture>();
 
-  constructor(public land: Land, private noise: THREE.Texture, private q: Quality, skies: Skies) {
+  constructor(public land: Land, private noise: THREE.Texture, private q: Quality, private skies: Skies) {
     this.sky = new Sky(noise, skies);
     this.envSky = new Sky(noise, skies);
     this.envScene.add(this.envSky.mesh);
@@ -69,7 +74,7 @@ class Country {
     this.scene.fog = this.fog;
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(q.shadow, q.shadow);
-    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.bias = q.lite ? -0.002 : -0.0004;
     this.sun.shadow.radius = 2.5;
   }
 
@@ -81,6 +86,8 @@ class Country {
       map: i === 0 ? region : await image(`${level.id}.webp`, { aniso }),
       details: await Promise.all((level.details ?? []).map(async (d) => ({ rect: d.rect, map: await image(`${d.id}.webp`, { aniso }), mask: await image(`${d.id}_m.webp`, { color: false }) }))),
     })));
+    this.maps = data.flatMap((d, i) => [...(i ? [d.map] : []), ...d.details.flatMap((x) => [x.map, x.mask])]);
+    this.common = new Set([region, this.noise, ...Object.values(assets) as THREE.Texture[], ...Object.values(this.skies) as THREE.Texture[]]);
     await breathe();
     const at = places.map((p) => ({ p, x: p.at[0], z: p.at[1] }));
     const pads: Pad[] = at.filter((a) => a.p.pad).map((a) => ({ x: a.x, z: a.z, ...a.p.pad! }));
@@ -124,6 +131,46 @@ class Country {
       if (o.userData.tick) this.ticks.push(o.userData.tick as (t: number) => void);
       await breathe();
     }
+  }
+
+  /** Phones: hand the shapes and pictures to the graphics card a few at a time, so the page never freezes, and keep no second copy. */
+  async settle(r: THREE.WebGLRenderer, cam: THREE.Camera) {
+    const pictures = this.owned(r), wait = async () => { await breathe(); };
+    for (const t of pictures) { if (t.image && t.version > 0) r.initTexture(t); await wait(); }
+    const drop = function (this: { array: unknown }) { this.array = null; };
+    this.scene.traverse((o) => {
+      const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+      if (!g) return;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if ((o as THREE.InstancedMesh).isInstancedMesh && !(o as THREE.InstancedMesh).boundingSphere) (o as THREE.InstancedMesh).computeBoundingSphere();
+      for (const a of [g.index, ...Object.values(g.attributes)]) if (a && (a as THREE.BufferAttribute).isBufferAttribute) (a as THREE.BufferAttribute).onUpload(drop as () => void);
+    });
+    await r.compileAsync(this.scene, cam);
+  }
+  /** Pictures that belong to this country alone. */
+  private owned(r: THREE.WebGLRenderer) {
+    const all = new Set<THREE.Texture>(this.maps);
+    const look = (v: unknown) => { const t = v as THREE.Texture | null; if (t?.isTexture && !this.common.has(t) && !(t as unknown as { isRenderTargetTexture?: boolean }).isRenderTargetTexture) all.add(t); };
+    this.scene.traverse((o) => {
+      for (const m of [(o as THREE.Mesh).material ?? []].flat()) {
+        Object.values(m).forEach(look);
+        const u = (r.properties.get(m) as { uniforms?: Record<string, THREE.IUniform> }).uniforms ?? (m as THREE.ShaderMaterial).uniforms;
+        if (u) Object.values(u).forEach((x) => look(x?.value));
+      }
+    });
+    return all;
+  }
+  /** Gives everything back to the graphics card's memory. */
+  dispose(r: THREE.WebGLRenderer) {
+    for (const t of this.owned(r)) t.dispose();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      for (const x of [m.material ?? []].flat()) x.dispose();
+      if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
+    });
+    this.sun.dispose(); this.envTarget?.dispose();
+    this.scene.clear(); this.envScene.clear();
   }
 
   /** Light, air and shadows for this moment. */
@@ -183,12 +230,14 @@ export class World {
   private c!: Record<Land, Country>;
   private assets!: Assets;
   private region!: Record<Land, THREE.Texture>;
-  private w = 1; private h = 1;
+  private w = 1; private h = 1; private dpr = 0;
+  private skies!: Skies;
   private groundView = new THREE.PerspectiveCamera();
+  private warm = new THREE.PerspectiveCamera(40, 0.5, 1, 420000);
 
   constructor(canvas: HTMLCanvasElement, public q: Quality) {
     installHaze();
-    if (!q.fine) limit.px = 1024;
+    if (!q.fine) { limit.px = 1024; limit.small = true; }
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', depth: false, stencil: false });
     this.r.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass does the tones
     this.r.toneMapping = THREE.NoToneMapping;
@@ -204,6 +253,9 @@ export class World {
   get renderer() { return this.r; }
 
   size(w: number, h: number, dpr = this.q.dpr) {
+    // a phone's address bar comes and goes while scrolling: the picture keeps its size, so leave it alone
+    if (w === this.w && h === this.h && dpr === this.dpr) return;
+    this.dpr = dpr;
     this.w = w; this.h = h;
     this.r.setPixelRatio(dpr);
     this.r.setSize(w, h, false);
@@ -217,6 +269,7 @@ export class World {
     const [sunrise, noon, sunset, dusk] = await Promise.all([sky('sunrise'), sky('day'), sky('sunset'), sky('dusk')]);
     limit.px = phone;
     const skies = { sunrise, day: noon, sunset, dusk };
+    this.skies = skies;
     this.c = { uz: new Country('uz', this.noise, this.q, skies), kr: new Country('kr', this.noise, this.q, skies) };
     this.assets = await loadAssets(this.q.fine);
     const [day, night, data, uz, kr, uzWide, krWide] = await Promise.all([image('earth_day.webp', { aniso: 8 }), image('earth_night.webp'), image('earth_data.webp', { color: false }), image('uz_region.webp', { aniso: 8 }), image('kr_region.webp', { aniso: 8 }), image('uz_wide.webp', { aniso: 8 }), image('kr_wide.webp', { aniso: 8 })]);
@@ -226,7 +279,27 @@ export class World {
   }
   async loadLand(land: Land, places: Place[]) {
     await this.c[land].load(this.r, this.region[land], this.assets, places);
+    if (!this.q.fine) {
+      const pose = path.at(land === 'uz' ? 2.7 : 15.1), cam = this.warm, c = this.c[land];
+      aimLocal(cam, land, pose, 0, c.ground.height); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const [x, z] = toXZ(land, pose.lon, pose.lat);
+      this.light.mix(MOODS.morning!, MOODS.morning!, 0);
+      c.prepare(this.r, this.pmrem, this.light, 'morning', cam, new THREE.Vector3(x, 0, z), 200, 0);
+      await c.settle(this.r, cam);
+    }
     this.ready[land] = true;
+  }
+  /** What a country will ask for, to have it at hand early. */
+  files(land: Land) {
+    const pics = LEVELS[land].flatMap((l, i) => [...(i ? [`${l.id}.webp`] : []), ...(l.details ?? []).flatMap((d) => [`${d.id}.webp`, `${d.id}_m.webp`])]);
+    return [...pics.map((p) => file(`m/${p}`)), ...LEVELS[land].map((l) => file(`${l.id}.h.gz`)), ...TOWNS[land].flatMap((t) => ['b', 't', 'p', 'r'].map((k) => file(`${t.id}.${k}.gz`)))];
+  }
+  /** Phones hold one country at a time. */
+  leave(land: Land) {
+    if (!this.ready[land]) return;
+    this.ready[land] = false;
+    this.c[land].dispose(this.r);
+    this.c[land] = new Country(land, this.noise, this.q, this.skies);
   }
 
   heightAt(land: Land, x: number, z: number) { return this.c[land].ground.height(x, z); }

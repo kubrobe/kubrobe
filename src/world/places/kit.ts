@@ -8,6 +8,8 @@ export interface PlaceContext {
   /** Shared switch: 0 by day, 1 at night. Lamps and windows follow it. */
   night: { value: number };
   noise: THREE.Texture;
+  /** Photographed grass, earth, asphalt and paving, one per layer. */
+  ground: THREE.DataArrayTexture;
   /** False on phones: skip the finest parts. */
   fine: boolean;
   renderer: THREE.WebGLRenderer;

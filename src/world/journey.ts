@@ -3,7 +3,8 @@ import type { Land } from './atlas';
 import { Path, type Key } from './rig';
 
 const BEKOBOD = { lon: 69.305233, lat: 40.193493 }, HOOD = { lon: 69.18600, lat: 40.21751 }, RIVER = { lon: 69.2705, lat: 40.2105 };
-const CAMPUS = { lon: 69.33905, lat: 41.27775 }, SQUARE = { lon: 69.2812, lat: 41.3112 }, TOWER = { lon: 69.2845, lat: 41.3455 };
+const HOTEL = { lon: 69.28155, lat: 41.31103 };
+const CAMPUS = { lon: 69.33905, lat: 41.27775 }, TOWER = { lon: 69.2845, lat: 41.3455 };
 const SUWON = { lon: 127.0458, lat: 37.2825 }, NAMSAN = { lon: 126.9882, lat: 37.5512 }, HAN = { lon: 127.015, lat: 37.53 };
 
 export const KEYS: Key[] = [
@@ -30,10 +31,10 @@ export const KEYS: Key[] = [
   { t: 10.2, ...CAMPUS, h: 8, dist: 250, az: -24, el: 20, ox: 0.3, mood: 'day' },
   // over the city and out
   { t: 10.4, lon: 69.31, lat: 41.295, dist: 7_500, az: -68, el: 40, mood: 'day' },
-  { t: 10.66, ...SQUARE, h: 24, dist: 700, az: -84, el: 15, ox: 0.2, mood: 'day' },
-  { t: 10.95, ...SQUARE, h: 24, dist: 580, az: -104, el: 12, ox: 0.2, mood: 'day' },
-  { t: 11.3, ...TOWER, h: 150, dist: 900, az: -150, el: 9, ox: 0.2, mood: 'day' },
-  { t: 11.8, lon: 69.6, lat: 41.36, dist: 90_000, az: -174, el: 66, mood: 'day' },
+  { t: 10.62, ...HOTEL, h: 22, dist: 560, az: -84, el: 17, ox: 0.2, mood: 'afternoon' },
+  { t: 10.95, ...HOTEL, h: 26, dist: 300, az: -106, el: 8, ox: 0.2, mood: 'afternoon' },
+  { t: 11.3, ...TOWER, h: 150, dist: 900, az: -150, el: 9, ox: 0.2, mood: 'afternoon' },
+  { t: 11.8, lon: 69.6, lat: 41.36, dist: 90_000, az: -174, el: 66, mood: 'afternoon' },
   { t: 12.1, lon: 70, lat: 41, dist: 1_000_000, az: -180, el: 84, mood: 'space' },
   { t: 12.9, lon: 98, lat: 34, dist: 7_400_000, az: -180, el: 84, ox: 0.3, mood: 'space' },
   { t: 13.7, lon: 122, lat: 37, dist: 2_300_000, az: -180, el: 85, ox: 0.12, mood: 'space' },

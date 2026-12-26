@@ -103,7 +103,7 @@ class Country {
       await breathe();
     }
     this.scene.add(city.group, roads.group);
-    const ctx: PlaceContext = { height: this.ground.height, night: this.night, noise: this.noise, ground: assets.ground, fine: q.fine, renderer };
+    const ctx: PlaceContext = { height: this.ground.height, surface: this.ground.surface, night: this.night, noise: this.noise, ground: assets.ground, fine: q.fine, renderer };
     for (const a of at) {
       if (!a.p.build) continue;
       const o = await a.p.build(ctx);

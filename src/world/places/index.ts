@@ -1,6 +1,7 @@
 import type { Land } from '../atlas';
 import type { Place } from '../world';
-import { HOTEL, SQUARE, TOWER, square, tower } from './tashkent';
+import { SQUARE, TOWER, tower } from './tashkent';
+import { offSquare, square } from './square';
 import { SUWON, suwon } from './suwon';
 import { LOTTE, NAMSAN, bridges, lotte, namsan } from './seoul';
 import { HOOD, hood, offHood } from './hood';
@@ -22,7 +23,7 @@ export const PLACES: Record<Land, Place[]> = {
     { id: 'dam', at: DAM, shade: 700, build: dam, clear: (x, z) => Math.hypot(x, z) > 60 || x + DAM[0] > 500 },
     { id: 'works', at: WORKS, shade: 1300, build: works, clear: (x, z) => !isHall(x + WORKS[0], z + WORKS[1]) },
     { id: 'campus', at: [3219.5, -58747], lift: 0.12, shade: 185, pad: { r: 175, blend: 120 }, clear: (x, z, tree) => !onCampus(x, z, tree ? 4 : 9), build: async (c) => (await import('./tashkent-campus.js')).campus(c) },
-    { id: 'square', at: SQUARE, shade: 480, build: square, clear: (x, z) => Math.hypot(x + SQUARE[0] - HOTEL[0], z + SQUARE[1] - HOTEL[1]) > 58 && Math.hypot(x, z) > 20 },
+    { id: 'square', at: SQUARE, shade: 330, pad: { r: 100, blend: 45 }, build: square, clear: offSquare },
     { id: 'tower', at: TOWER, shade: 420, build: tower, clear: (x, z) => Math.hypot(x, z) > 62 },
   ],
   kr: [

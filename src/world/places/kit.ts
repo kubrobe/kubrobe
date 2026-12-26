@@ -5,6 +5,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export interface PlaceContext {
   /** Terrain height at world x, z. */
   height: (x: number, z: number) => number;
+  /** Height of the drawn ground, for things that lie flat on it. */
+  surface: (x: number, z: number) => number;
   /** Shared switch: 0 by day, 1 at night. Lamps and windows follow it. */
   night: { value: number };
   noise: THREE.Texture;
@@ -73,6 +75,17 @@ export class Kit {
     this.buckets.clear();
     return this.group;
   }
+}
+
+/** A flat sheet that follows the ground: a grid cut from x0..x1, z0..z1 round `at`, turned by `ry`, lifted by `lift`. uv is in metres. */
+export function drape(ctx: PlaceContext, at: readonly [number, number], x0: number, x1: number, z0: number, z1: number, ry: number, lift: number, step = 4) {
+  const nx = Math.max(1, Math.ceil((x1 - x0) / step)), nz = Math.max(1, Math.ceil((z1 - z0) / step)), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz), p = g.attributes.position!, u = g.attributes.uv!, base = ctx.height(...at), c = Math.cos(ry), s = Math.sin(ry);
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i) + (x0 + x1) / 2, b = -p.getY(i) + (z0 + z1) / 2, x = a * c + b * s, z = -a * s + b * c;
+    u.setXY(i, a - x0, b - z0); p.setXYZ(i, x, ctx.surface(x + at[0], z + at[1]) - base + lift, z);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 export const canvasTexture = (w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, repeat = true, color = true) => {

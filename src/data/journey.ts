@@ -49,7 +49,7 @@ export interface Pin {
 }
 
 export const pins: Pin[] = [
-  { id: 'hood', land: 'uz', lon: 69.1905, lat: 40.2184, h: 9, t: [2.45, 3.7], title: 'Navro‘z', note: 'My neighbourhood in Bekobod.' },
+  { id: 'hood', land: 'uz', lon: 69.186, lat: 40.21751, h: 9, t: [2.45, 3.7], title: 'Navro‘z', note: 'My neighbourhood in Bekobod.' },
   { id: 'dam', land: 'uz', lon: 69.3052, lat: 40.1935, h: 30, t: [3.95, 4.55], title: 'Farkhad dam', note: 'It holds back the Syr Darya at Bekobod.' },
   { id: 'aut', land: 'uz', lon: 69.33935, lat: 41.27752, h: 24, t: [5.7, 6.85], title: 'Ajou University in Tashkent', note: 'Where I study IT-Business. Third year, graduating in May 2028.', link: { label: 'About me', href: '/about/' } },
   { id: 'hotel', land: 'uz', lon: 69.2828, lat: 41.3114, h: 66, t: [10.5, 11.02], title: 'Hotel Uzbekistan', note: 'The open-book building on Amir Temur square.' },

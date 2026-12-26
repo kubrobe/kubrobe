@@ -15,6 +15,10 @@ export interface PlaceContext {
   /** False on phones: skip the finest parts. */
   fine: boolean;
   renderer: THREE.WebGLRenderer;
+  /** Middle of a town's map, where its lists of roads and trees count from. */
+  townCentre: (id: string) => [number, number];
+  /** Plants trees at these map positions, x and z in turn. */
+  plant: (at: number[], season: 'uz' | 'kr' | 'winter', size: [number, number]) => THREE.Object3D;
 }
 
 export class Kit {

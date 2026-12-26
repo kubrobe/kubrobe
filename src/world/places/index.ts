@@ -2,8 +2,8 @@ import type { Land } from '../atlas';
 import type { Place } from '../world';
 import { SQUARE, TOWER, tower } from './tashkent';
 import { offSquare, square } from './square';
-import { SUWON, suwon } from './suwon';
-import { LOTTE, NAMSAN, bridges, lotte, namsan } from './seoul';
+import { SUWON, offPitch, suwon } from './suwon';
+import { LOTTE, NAMSAN, bridges, lotte, namsan, offNamsan } from './seoul';
 import { HOOD, hood, offHood } from './hood';
 import { DAM, WORKS, dam, isHall, works } from './bekobod';
 
@@ -27,8 +27,8 @@ export const PLACES: Record<Land, Place[]> = {
     { id: 'tower', at: TOWER, shade: 420, build: tower, clear: (x, z) => Math.hypot(x, z) > 62 },
   ],
   kr: [
-    { id: 'suwon', at: SUWON, shade: 430, build: suwon },
-    { id: 'namsan', at: NAMSAN, shade: 700, build: namsan, clear: (x, z, tree) => Math.hypot(x, z) > (tree ? 40 : 520) },
+    { id: 'suwon', at: SUWON, shade: 430, build: suwon, clear: offPitch },
+    { id: 'namsan', at: NAMSAN, shade: 700, build: namsan, clear: offNamsan },
     { id: 'lotte', at: LOTTE, shade: 700, focus: false, build: lotte, clear: (x, z) => Math.hypot(x, z) > 60 },
     { id: 'han', at: [0, 0], shade: 1, focus: false, flat: true, build: bridges },
   ],

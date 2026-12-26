@@ -103,7 +103,12 @@ class Country {
       await breathe();
     }
     this.scene.add(city.group, roads.group);
-    const ctx: PlaceContext = { height: this.ground.height, surface: this.ground.surface, night: this.night, noise: this.noise, ground: assets.ground, fine: q.fine, renderer };
+    const ctx: PlaceContext = { height: this.ground.height, surface: this.ground.surface, night: this.night, noise: this.noise, ground: assets.ground, fine: q.fine, renderer,
+      townCentre: (id) => { const r = TOWNS[land].find((t) => t.id === id)!.rect; return [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2]; },
+      plant: (list, season, size) => {
+        const rect = [list[0]! - 2000, list[0]! + 2000, list[1]! - 2000, list[1]! + 2000] as const, ox = list[0]!, oz = list[1]!;
+        return plant(season, assets, Int16Array.from(list, (v, i) => (v - (i % 2 ? oz : ox)) * 4), rect, list.length, this.ground.height, size, '#e6e4de', () => false);
+      } };
     for (const a of at) {
       if (!a.p.build) continue;
       const o = await a.p.build(ctx);

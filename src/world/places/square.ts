@@ -22,7 +22,7 @@ export async function square(ctx: PlaceContext) {
   const cream = plaster(noise, '#d8cfbd', '#b9ae9a', 0.12, 0.85), white = plaster(noise, '#e3dfd6', '#bdb6a8', 0.1, 0.8), ochre = rough(noise, '#8d6a45', 0.4), marble = rough(noise, '#dedad0', 0.18, 0.45);
   const glass = lamp(new THREE.MeshStandardMaterial({ color: '#23313c', roughness: 0.1, metalness: 0.55 }), ctx.night, '#ffcf8f', 1.4);
   const dark = new THREE.MeshStandardMaterial({ color: '#15191c', roughness: 0.6 }), pinkish = rough(noise, '#c79f8d', 0.25), gold = new THREE.MeshStandardMaterial({ color: '#b98d3c', roughness: 0.35, metalness: 0.8 });
-  const bronze = new THREE.MeshStandardMaterial({ color: '#4d4a35', roughness: 0.42, metalness: 0.75 }), granite = rough(noise, '#7d4438', 0.3, 0.35), stone = rough(noise, '#a89f90', 0.3);
+  const bronze = new THREE.MeshStandardMaterial({ color: '#4d4a35', roughness: 0.42, metalness: 0.75 }), granite = rough(noise, '#6a4a42', 0.3, 0.35), stone = rough(noise, '#a89f90', 0.3);
 
   // ---- the hotel: a slab bent towards the square, every room behind its own concrete screen ----
   const [hx, hz] = [HOTEL[0] - SQUARE[0], HOTEL[1] - SQUARE[1]], hy = Y(hx - 20, hz), R = 150, bays = 28, floors = 17, F = 3.35, low = 9.4, arc = 0.315, B = (2 * arc * R) / bays, turn = 0.04;
@@ -68,7 +68,7 @@ export async function square(ctx: PlaceContext) {
   for (let i = 0; i < 6; i++) { const [x, z] = front(3 + i * 0.9, 27); k.beam(marble, [x, hy, z], [x, hy + 11, z], 0.07, 6); k.box([ochre, glass, pinkish][i % 3]!, 0.05, 1.3, 2, x, hy + 9.5, z + 1); }
 
   // ---- the park and the rider ----
-  const path = pavers(noise), lawn = rubber(noise, '#3f4a22'), bed = rough(noise, '#8a3a34', 0.9), hedge = rough(noise, '#2d3a1c', 1.1);
+  const path = pavers(noise), lawn = rubber(noise, '#3f4a22'), bed = rough(noise, '#6d3f38', 1), hedge = rough(noise, '#2d3a1c', 1.1);
   const disc = (mat: THREE.Material, r0: number, r1: number, y: number, seg = 96) => { const g = new THREE.RingGeometry(r0, r1, seg, 1); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); const u = g.attributes.uv!; for (let i = 0; i < u.count; i++) u.setXY(i, 0, 9); k.put(mat, g); };
   disc(lawn, 0, 94, 0.1); disc(path, 0, 22, 0.16); disc(path, 44.5, 49.5, 0.16); disc(path, 80, 84.5, 0.16); disc(bed, 24, 27, 0.2); disc(hedge, 50.2, 51, 0.5); disc(path, 92, 96, 0.14);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.box(path, 74, 0.15, 5.4, Math.cos(a) * 58, 0.02, Math.sin(a) * 58, -a); for (const s of [-1, 1]) for (const r of [30, 40, 56, 66, 74]) { const x = Math.cos(a) * r - Math.sin(a) * 3.6 * s, z = Math.sin(a) * r + Math.cos(a) * 3.6 * s; if (r % 4 === 0) { k.tube(dark, 0.07, 0.05, 4.2, x, 0, z, 6); const g = new THREE.SphereGeometry(0.24, 8, 6); g.translate(x, 4.35, z); k.put(glass, g); } else if (fine) { k.box(ochre, 0.5, 0.45, 1.9, x, 0.1, z, -a); } } }

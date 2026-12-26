@@ -138,6 +138,8 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
         float near = 0.0;
         ${parent ? 'land = mix(texture2D(uParent, (vW.xz - uParentR.xy) * uParentR.zw).rgb, land, rim(q0, 0.12));' : ''}
         ${paint}
+        // the pictures from orbit are a little gaudy: bring them back to dust and dry grass
+        land = mix(vec3(dot(land, vec3(0.3, 0.56, 0.14))) * vec3(1.05, 1.0, 0.88), land, 0.6);
         // grain at three scales keeps the ground alive close up; it averages out far away
         float g1 = texture2D(uNoise, vW.xz / 310.0).g, g2 = texture2D(uNoise, vW.xz / 47.0).g, g3 = texture2D(uNoise, vW.xz / 9.0).b;
         gWater = smoothstep(0.42, 0.6, mask.r);

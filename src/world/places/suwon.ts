@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { file } from '../atlas';
 import { roadLines } from '../load';
-import { Kit, canvasTexture, drape, lamp, type PlaceContext } from './kit';
+import { Kit, drape, type PlaceContext } from './kit';
 import { pavers, rough, rubber, sheets } from './surfaces';
 
 export const SUWON: [number, number] = [-350, 13050];
@@ -15,7 +15,7 @@ const PITCHES: [x: number, z: number, w: number, d: number, a: number, kind: 'fo
   [-141, 224, 104, 68, 0, 'football'], [-142, 291, 92, 46, 0, 'small'], [-106, 329, 34, 19, 0, 'court'], [-140, 331, 28, 17, 0, 'court'], [-61, -317, 34, 60, 0.32, 'court'], [176, 205, 17, 32, 0, 'court'],
 ];
 /** Mapped trees stay off the fields. */
-export const offPitch = (x: number, z: number, tree: boolean) => !tree || !PITCHES.some(([px, pz, w, d]) => Math.abs(x - px) < w / 2 + 6 && Math.abs(z - pz) < d / 2 + 6);
+export const offPitch = (x: number, z: number, tree: boolean) => !tree || !((Math.abs(x + 46) < 28 && Math.abs(z + 52) < 19) || PITCHES.some(([px, pz, w, d]) => Math.abs(x - px) < w / 2 + 6 && Math.abs(z - pz) < d / 2 + 6));
 /** Looks of the buildings: wall, trim, window bands or single windows, height of the wall under a window. */
 const LOOKS = [
   { wall: '#c3a893', trim: '#d9ccbd', sill: 1.35, bay: 6.4, fins: 0.5 }, { wall: '#b39480', trim: '#c9b8a6', sill: 1.5, bay: 3.4, fins: 1.5 },
@@ -28,17 +28,8 @@ export async function suwon(ctx: PlaceContext) {
   const walls = LOOKS.map((l) => rough(noise, l.wall, 0.4, 0.88)), trims = LOOKS.map((l) => rough(noise, l.trim, 0.25, 0.8));
   const roof = rough(noise, '#7f827c', 0.7, 0.95), deck = rough(noise, '#5f7a60', 0.6, 0.95), plantM = new THREE.MeshStandardMaterial({ color: '#b9b7b0', roughness: 0.7, metalness: 0.2 }), steel = new THREE.MeshStandardMaterial({ color: '#8d9296', roughness: 0.4, metalness: 0.7 });
   const shell = sheets(noise, '#3b4654', 0.12, 0.5), stone = rough(noise, '#a39c90', 0.4);
-  // a room behind each pane: some lit, some with blinds down
-  const cells = (lit: boolean) => { const t = canvasTexture(1024, 512, (g) => {
-    let s = 21; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let y = 0; y < 8; y++) { const late = r(); for (let x = 0; x < 32; x++) {
-      const on = r() * (0.6 + late), X = x * 32, Yy = y * 64;
-      if (lit) { const v = 0.5 + r() * 0.5; g.fillStyle = on < 0.3 ? `rgb(${(255 * v) | 0},${((196 + r() * 44) * v) | 0},${((128 + r() * 80) * v) | 0})` : '#050608'; g.fillRect(X, Yy, 32, 64); if (on < 0.3) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(X, Yy + 38, 32, 26); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(X + 4, Yy + 6, 24, 3); } }
-      else { const v = 30 + r() * 30; g.fillStyle = `rgb(${v | 0},${(v * 1.14) | 0},${(v * 1.24) | 0})`; g.fillRect(X, Yy, 32, 64); if (r() < 0.4) { g.fillStyle = `rgba(206,200,186,${0.4 + r() * 0.4})`; g.fillRect(X, Yy, 32, 8 + r() * 44); } }
-      g.fillStyle = lit ? '#050505' : '#a5a39d'; g.fillRect(X, Yy, 2, 64); g.fillRect(X, Yy + 18, 32, 2);
-    } }
-  }); t.repeat.set(1 / 51.2, 1 / 28.8); return t; };
-  const glass = lamp(new THREE.MeshStandardMaterial({ map: cells(false), roughness: 0.12, metalness: 0.45 }), ctx.night, '#ffffff', 3.2, cells(true));
+  // a room behind each pane, some lit late
+  const glass = ctx.wall(14, 60);
   const wallAlong = (m: THREE.Material, x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, out: number, thick: number) => {
     const l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l, nx = dz, nz = -dx, o = out - thick / 2;
     k.box(m, l + thick * 0.9, y1 - y0, thick, (x0 + x1) / 2 + nx * o, y0, (z0 + z1) / 2 + nz * o, Math.atan2(-dz, dx));
@@ -60,7 +51,7 @@ export async function suwon(ctx: PlaceContext) {
       if (l < 0.6) continue;
       const a = Math.atan2(-(z1 - z0), x1 - x0), nx = (z1 - z0) / l, nz = -(x1 - x0) / l;
       const g = new THREE.PlaneGeometry(l, top - y0), uv = g.attributes.uv!;
-      for (let v = 0; v < 4; v++) uv.setXY(v, uv.getX(v) * l + i * 9.6, uv.getY(v) * (top - y0) - (foot - y0) + 0.9 + (i % 5) * 3.6);
+      for (let v = 0; v < 4; v++) uv.setXY(v, uv.getX(v) * l + i * 9.6, uv.getY(v) * (top - y0) - (foot - y0) + (i % 5) * 3.6);
       g.applyMatrix4(k.at((x0 + x1) / 2, (y0 + top) / 2, (z0 + z1) / 2, a).multiply(new THREE.Matrix4().makeRotationY(Math.PI)));
       k.put(glass, g);
       wallAlong(stone, x0, z0, x1, z1, y0, foot + 0.5, 0.42, 0.6);

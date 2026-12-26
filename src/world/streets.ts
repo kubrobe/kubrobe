@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Rect } from './atlas';
 import { lamp } from './places/kit';
-import { carGeometry } from './places/car';
+import { park } from './places/car';
 
 export const PAINT = ['#e9e9e6', '#e9e9e6', '#e9e9e6', '#d9dadb', '#8d9196', '#1c1d20', '#e9e9e6', '#33363a', '#5a1f1b', '#d9dadb', '#24405f', '#a89a80'];
 
@@ -21,9 +21,9 @@ const car = () => mergeGeometries([
   box(1.76, 0.62, 4.4, 0.28, 0, 0.97), box(1.64, 0.55, 2.3, 0.9, -0.2, 0.62, 0.12), box(1.3, 0.06, 1.35, 1.45, -0.22),
   ...[-1.35, 1.35].map((z) => box(1.84, 0.58, 0.64, 0, z, 0.8, 0.04)),
 ])!;
-const post = () => mergeGeometries([box(0.16, 8, 0.16, 0), box(0.1, 0.1, 1.5, 7.9, 0.7)])!;
+const post = () => mergeGeometries([box(0.3, 0.7, 0.3, 0, 0, 0.9, 0.8), new THREE.CylinderGeometry(0.045, 0.085, 7.9, 7).translate(0, 3.95, 0).toNonIndexed(), box(0.06, 0.06, 1.5, 7.86, 0.7)].map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const n of ['uv', 'color']) q.deleteAttribute(n); return q; }))!;
 
-export function furnish(things: { cars: Int16Array; lamps: Int16Array }, rect: Rect, height: (x: number, z: number) => number, night: { value: number }, limit: number, skip: (x: number, z: number) => boolean, near: (x: number, z: number) => boolean) {
+export function furnish(land: 'uz' | 'kr', things: { cars: Int16Array; lamps: Int16Array }, rect: Rect, height: (x: number, z: number) => number, night: { value: number }, limit: number, skip: (x: number, z: number) => boolean, near: (x: number, z: number) => boolean) {
   const ox = (rect[0] + rect[1]) / 2, oz = (rect[2] + rect[3]) / 2, group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   const spots = (list: Int16Array, max: number) => {
@@ -47,10 +47,11 @@ export function furnish(things: { cars: Int16Array; lamps: Int16Array }, rect: R
     group.add(mesh);
   };
   // cars by the places the maps open on are modelled, the rest are simple shapes
-  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 }), cars = spots(things.cars, limit), here = cars.filter(([x, , z]) => near(x + ox, z + oz));
-  stand(carGeometry(false), paint, here, 0.2, true); stand(car(), paint, cars.filter((c) => !here.includes(c)), 0.2, true);
+  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.1 }), cars = spots(things.cars, limit), here = cars.filter(([x, , z]) => near(x + ox, z + oz));
+  if (here.length) group.add(park(land, here.map(([x, y, z, a], i) => ({ m: new THREE.Matrix4().compose(new THREE.Vector3(x + ox, y + 0.16, z + oz), new THREE.Quaternion().setFromAxisAngle(up, a), one), c: new THREE.Color(PAINT[(i * 7 + 3) % PAINT.length]!) })), false));
+  stand(car(), paint, cars.filter((c) => !here.includes(c)), 0.2, true);
   const lamps = spots(things.lamps, limit);
-  stand(post(), new THREE.MeshStandardMaterial({ color: '#55585a', roughness: 0.6, metalness: 0.6 }), lamps, 0);
+  stand(post(), new THREE.MeshStandardMaterial({ color: '#9a9ea1', roughness: 0.5, metalness: 0.3 }), lamps, 0);
   // the lit head, and the pool of light it throws on the road
   const bulbs = glow(lamps.map(([x, y, z, a]) => ({ x: x + ox, y, z: z + oz, a, high: 7.75, out: 1.45, wide: 17 })), night);
   group.add(bulbs);

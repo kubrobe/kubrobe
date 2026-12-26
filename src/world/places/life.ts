@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, lamp, type PlaceContext } from './kit';
 import { random } from './plants';
 import { rough } from './surfaces';
-import { carGeometry } from './car';
+import { park } from './car';
 import { glow } from '../streets';
 
 type Pose = 'walk' | 'stand' | 'sit' | 'run';
@@ -214,7 +214,7 @@ export function namsanLife(ctx: PlaceContext, at: readonly [number, number]) {
   // paper lanterns along the plaza
   for (let i = 0; i < 24; i++) { const x = 42 + (i % 12) * 3.1, z = i < 12 ? -11 : 7; k.tube(steel, 0.05, 0.04, 3, x, py, z, 5); k.put(warm, new THREE.SphereGeometry(0.34, 10, 8).scale(1, 1.2, 1).translate(x, py + 3.1, z)); }
   all.add(k.finish());
-  const cars: [number, number, number, string][] = [[88, -14, 1.5, '#e4e5e5'], [91, -8, 1.5, '#1b1d20'], [94, -2, 1.5, '#8a8e92'], [97, 4, 1.5, '#7a2a24']], body = new THREE.InstancedMesh(carGeometry(fine), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.25 }), cars.length), m = new THREE.Matrix4();
-  cars.forEach(([x, z, a, p], i) => { body.setMatrixAt(i, m.makeRotationY(a).setPosition(x, Y(x, z) + 0.05, z)); body.setColorAt(i, new THREE.Color(p)); }); body.castShadow = true; body.computeBoundingSphere(); all.add(body);
+  const cars: [number, number, number, string][] = [[88, -14, 1.5, '#e4e5e5'], [91, -8, 1.5, '#1b1d20'], [94, -2, 1.5, '#8a8e92'], [97, 4, 1.5, '#7a2a24']];
+  all.add(park('kr', cars.map(([x, z, a, p]) => ({ m: new THREE.Matrix4().makeRotationY(a).setPosition(x, Y(x, z) + 0.05, z), c: new THREE.Color(p) })), fine));
   return all;
 }

@@ -5,10 +5,11 @@ import { breathe, footprints, heights, image, limit, roadLines, streetThings, tr
 import { Ground, type LevelData, type Pad } from './ground';
 import { City } from './city';
 import { Roads } from './roads';
-import { plant } from './trees';
+import { Grove, plant } from './trees';
 import { loadAssets, type Assets } from './assets';
 import { furnish } from './streets';
 import { flock, infill } from './infill';
+import { Fall, type Weather } from './weather';
 import { AIR, EDGE, Sky, installHaze, noiseTexture, type Skies } from './sky';
 import { Post } from './post';
 import { Light, MOODS } from './moods';
@@ -54,8 +55,11 @@ class Country {
   sun = new THREE.DirectionalLight('#fff', 1);
   fog = new THREE.Fog('#fff', 100, 10000);
   night = { value: 0 };
+  /** Where the sun stands, for the walls that shade their own windows. */
+  private grove?: Grove;
+  private sunW = { value: new THREE.Vector3(0, 1, 0) };
   spots: { x: number; z: number; r: number }[] = [];
-  private ticks: ((time: number, focus: THREE.Vector3) => void)[] = [];
+  private ticks: ((time: number, focus: THREE.Vector3, eye?: THREE.Vector3) => void)[] = [];
   /** Pieces that belong to one town: not drawn from the next one, 100 km away. */
   private local: { o: THREE.Object3D; x: number; z: number }[] = [];
   private envSky: Sky;
@@ -103,17 +107,18 @@ class Country {
     await breathe();
     const at = places.map((p) => ({ p, x: p.at[0], z: p.at[1] }));
     const pads: Pad[] = at.filter((a) => a.p.pad).map((a) => ({ x: a.x, z: a.z, ...a.p.pad! }));
-    this.ground = new Ground(data, this.noise, assets.ground, pads, q.step, land === 'kr' ? 0.34 : 0.1);
+    this.ground = new Ground(data, this.noise, assets.ground, pads, q.step, land === 'kr' ? 0.4 : 0.3);
     this.ground.shared.uNight = this.night;
     this.scene.add(this.ground.group);
     this.spots = at.filter((a) => a.p.focus !== false).map((a) => ({ x: a.x, z: a.z, r: a.p.shade }));
     await breathe();
     const clear = at.filter((a) => a.p.clear), kept = (x: number, z: number, tree: boolean) => clear.every((c) => c.p.clear!(x - c.x, z - c.z, tree));
-    const city = new City(land, assets, { uNight: this.night, uNoise: { value: this.noise } }, q.fine);
+    const city = new City(land, assets, { uNight: this.night, uNoise: { value: this.noise }, uSunW: this.sunW }, q.fine);
     const roads = new Roads(land, assets, this.ground.shared, q.fine);
-    const grow: PlaceContext['plant'] = (list, season, size) => {
+    const grove = this.grove = new Grove(assets, q.fine, !!q.lite); this.scene.add(grove.group);
+    const grow: PlaceContext['plant'] = (list, season, size, bush) => {
       const rect = [list[0]! - 2000, list[0]! + 2000, list[1]! - 2000, list[1]! + 2000] as const, ox = list[0]!, oz = list[1]!;
-      return plant(season, assets, Int16Array.from(list, (v, i) => (v - (i % 2 ? oz : ox)) * 4), rect, list.length, this.ground.height, size, '#e6e4de', () => false);
+      return plant(season, assets, Int16Array.from(list, (v, i) => (v - (i % 2 ? oz : ox)) * 4), rect, list.length, this.ground.height, size, '#ffffff', () => false, grove, bush);
     };
     const ways: number[] = []; // x0, z0, x1, z1, half the width: every wider street near a place
     for (const t of TOWNS[land]) {
@@ -133,23 +138,23 @@ class Country {
         for (let i = 0; i < spots.length; i += 2) { const x = spots[i]! / 4 + cx, z = spots[i + 1]! / 4 + cz; (at.some((a) => Math.hypot(x - a.x, z - a.z) < 460) ? here : far).push(spots[i]!, spots[i + 1]!); }
         spots.set(here); spots.set(far, here.length);
       }
-      const trees = plant(t.id === 'mah' || t.id === 'bek' ? 'winter' : land, assets, spots, t.rect, Math.round((spots.length / 2) * q.trees), this.ground.height, land === 'uz' ? [7, 14] : [8, 15], '#e6e4de', (x, z) => !kept(x, z, true));
-      const street = furnish(things, t.rect, this.ground.height, this.night, q.fine ? 3000 : 900, (x, z) => !kept(x, z, false), (x, z) => at.some((a) => Math.hypot(x - a.x, z - a.z) < (q.fine ? 520 : 260)));
+      const trees = plant(t.id === 'mah' || t.id === 'bek' ? 'winter' : land, assets, spots, t.rect, Math.round((spots.length / 2) * q.trees), this.ground.height, land === 'uz' ? [7, 14] : [8, 15], '#ffffff', (x, z) => !kept(x, z, true), grove);
+      const street = furnish(land, things, t.rect, this.ground.height, this.night, q.fine ? 3000 : 900, (x, z) => !kept(x, z, false), (x, z) => at.some((a) => Math.hypot(x - a.x, z - a.z) < (q.fine ? 520 : 260)));
       this.scene.add(trees, street.group); this.ticks.push(street.tick);
       for (const a of at) {
         if (!a.p.fill || q.lite || a.x < t.rect[0] || a.x > t.rect[1] || a.z < t.rect[2] || a.z > t.rect[3]) continue;
         await breathe();
-        const more = infill({ land, at: [a.x, a.z], reach: q.fine ? a.p.fill : Math.min(a.p.fill, 230), fine: q.fine, winter: t.id === 'mah' || t.id === 'bek', night: this.night, height: this.ground.height, keep: (x, z) => kept(x, z, false) && kept(x, z, true) && !wet(x, z), plant: grow }, fp, lines, t.rect);
+        const more = infill({ land, at: [a.x, a.z], reach: q.fine ? a.p.fill : Math.min(a.p.fill, 230), twigs: assets.sprigs, noise: this.noise, fine: q.fine, winter: t.id === 'mah' || t.id === 'bek', night: this.night, height: this.ground.height, keep: (x, z) => kept(x, z, false) && kept(x, z, true) && !wet(x, z), plant: grow }, fp, lines, t.rect);
         this.scene.add(more.group); this.ticks.push(more.tick);
         const birds = flock([a.x, a.z], this.ground.height(a.x, a.z), q.fine ? 34 : 16); more.group.add(birds.mesh); this.ticks.push(birds.tick);
       }
       await breathe();
     }
-    roads.traffic(q.fine ? 260 : 90);
+    roads.traffic(q.fine ? 420 : 150);
     this.ticks.push(roads.tick);
     this.scene.add(city.group, roads.group);
     for (const g of this.scene.children) for (const o of g.children) if ((o as THREE.Mesh).isMesh && o.frustumCulled && Math.hypot(o.position.x, o.position.z) > 1) this.local.push({ o, x: o.position.x, z: o.position.z });
-    const ctx: PlaceContext = { height: this.ground.height, surface: this.ground.surface, night: this.night, noise: this.noise, ground: assets.ground, fine: q.fine, renderer,
+    const ctx: PlaceContext = { wall: city.wall, height: this.ground.height, surface: this.ground.surface, night: this.night, noise: this.noise, ground: assets.ground, fine: q.fine, renderer,
       townCentre: (id) => { const r = TOWNS[land].find((t) => t.id === id)!.rect; return [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2]; },
       plant: grow,
       lane: (x, z) => {
@@ -171,6 +176,7 @@ class Country {
       if (o.userData.tick) this.ticks.push(o.userData.tick as (t: number) => void);
       await breathe();
     }
+    grove.ready();
   }
 
   /** Phones: hand the shapes and pictures to the graphics card a few at a time, so the page never freezes, and keep no second copy. */
@@ -215,13 +221,14 @@ class Country {
 
   /** Light, air and shadows for this moment. */
   prepare(r: THREE.WebGLRenderer, pmrem: THREE.PMREMGenerator, l: Light, moodKey: string, cam: THREE.PerspectiveCamera, focus: THREE.Vector3, altitude: number, time: number, show = 1) {
-    this.night.value = l.night;
+    this.night.value = l.night; this.sunW.value.copy(l.sunDir);
     if (!this.loose) { this.loose = []; this.scene.traverse((o) => { if (((o as THREE.Mesh).material as THREE.Material | undefined)?.type === 'ShaderMaterial' && o !== this.sky.mesh) this.loose!.push(o); }); }
     for (const o of this.loose) o.visible = EDGE.z === 0;
     this.ground.shared.uTime.value = time;
-    AIR.x = time; AIR.y = 0.42 * Math.max(0, 1 - l.night * 4);
+    AIR.x = time; AIR.y = 0.42 * Math.max(0, 1 - l.night * 4) * (1 - l.cover);
     for (const { o, x, z } of this.local) o.visible = Math.hypot(x - focus.x, z - focus.z) < 45_000 + altitude * 4;
-    for (const f of this.ticks) f(time, focus);
+    for (const f of this.ticks) f(time, focus, cam.position);
+    this.grove?.update(cam, l.sunDir);
     this.sky.mesh.position.copy(cam.position);
     this.sky.update(l, altitude, time, true, show);
     if (moodKey !== this.envKey) {
@@ -232,7 +239,7 @@ class Country {
       old?.dispose();
       this.scene.environment = this.envTarget.texture;
     }
-    this.scene.environmentIntensity = l.fill * 1.1;
+    this.scene.environmentIntensity = l.fill * 1.25;
     this.sun.color.copy(l.sunColor); this.sun.intensity = l.sunPower;
     this.fog.color.copy(l.haze).multiplyScalar(show);
     // the higher the camera, the less air it looks through
@@ -270,6 +277,9 @@ export class World {
   show = 1;
   private r: THREE.WebGLRenderer;
   private post: Post;
+  /** The weather now; the page changes it, every frame shows it. */
+  weather: Weather = { snow: 0, rain: 0, white: 0, wet: 0 };
+  private fall: Fall;
   private noise: THREE.Texture;
   private pmrem: THREE.PMREMGenerator;
   private c!: Record<Land, Country>;
@@ -293,6 +303,7 @@ export class World {
     this.post = new Post(this.r, q.samples, q.bloom);
     this.noise = noiseTexture();
     this.pmrem = new THREE.PMREMGenerator(this.r);
+    this.fall = new Fall(q.fine);
   }
   get info() { return this.r.info.render; }
   get renderer() { return this.r; }
@@ -371,10 +382,13 @@ export class World {
     cam.near = THREE.MathUtils.clamp(Math.min(dist * 0.08, above * 0.3), above < 4 ? 0.2 : 0.6, 4000); cam.far = above < 4 ? 60000 : 420000 + above * 2;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     this.focus.set(x, y, z);
+    AIR.z = this.weather.white; AIR.w = this.weather.wet; this.light.weather(this.weather.snow, this.weather.rain);
+    if (this.fall.group.parent !== c.scene) c.scene.add(this.fall.group);
+    this.fall.update(this.weather, cam, dist, time, this.light);
     c.prepare(this.r, this.pmrem, this.light, moodKey, cam, this.focus, above, time, this.show);
     this.groundView.copy(cam);
     this.r.setRenderTarget(this.post.a); this.r.clear(); this.r.render(c.scene, cam);
-    this.post.finish(0, this.light.exposure, 0.6 + 0.5 * this.light.night, time, dim, this.groundView);
+    this.post.finish(0, this.light.exposure, 0.6 + 0.5 * this.light.night, time, dim, this.groundView, this.weather.wet);
   }
 
   /** Someone walking: a sharp shadow map round them, or none. */

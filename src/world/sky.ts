@@ -14,7 +14,7 @@ export type Skies = Record<SkyName, THREE.Texture>;
  */
 export const EDGE = { x: 0, y: 0, z: 0, w: 1 };
 
-/** What the air does to every surface: seconds for the wind in the leaves, how much of the sky has drifting clouds. */
+/** What the air does to every surface: seconds for the wind in the leaves, how much of the sky has drifting clouds, lying snow, wetness. */
 export const AIR = { x: 0, y: 0, z: 0, w: 0 };
 
 /** For vertex shaders, after mvPosition is known. */
@@ -50,6 +50,37 @@ export function installHaze() {
       directLight.color *= 1.0 - uAir.y * smoothstep(0.35, 1.5, cn);
     }
 #endif`);
+  // snow lies on whatever faces up; rain darkens it, and flat hard ground turns into a mirror in patches
+  THREE.ShaderChunk.lights_physical_fragment = /* glsl */ `
+#ifdef USE_FOG
+#ifndef SNOW_K
+#define SNOW_K 1.0
+#endif
+#ifndef WET_K
+#define WET_K 1.0
+#endif
+  float wetK = 0.0;
+  if (uAir.z + uAir.w > 0.0) {
+    vec3 upV = viewMatrix[1].xyz, wq = -vViewPosition;
+    vec2 wp = cameraPosition.xz + vec2(dot(viewMatrix[0].xyz, wq), dot(viewMatrix[2].xyz, wq));
+    float up = dot(normal, upV), fine = 1.0 / (1.0 + length(wq) * 0.004);
+    float n1 = sin(wp.x * 0.31 + sin(wp.y * 0.23) * 1.7) * sin(wp.y * 0.29 + sin(wp.x * 0.19) * 1.9), n2 = sin(wp.x * 1.7 + sin(wp.y * 1.3)) * sin(wp.y * 1.9 + sin(wp.x * 1.1)), n3 = sin(wp.x * 7.3 + sin(wp.y * 5.1)) * sin(wp.y * 6.7);
+    float rough_ = n1 * 0.5 + (n2 * 0.35 + n3 * 0.15) * fine;
+    if (uAir.z > 0.0) {
+      float s = smoothstep(0.92 - uAir.z * 0.62, 1.08 - uAir.z * 0.5, up + rough_ * 0.16) * min(1.0, uAir.z * 1.6) * SNOW_K;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.79, 0.86) * (1.0 + rough_ * 0.07), s * 0.94); roughnessFactor = mix(roughnessFactor, 0.94, s); metalnessFactor *= 1.0 - s;
+      normal = normalize(mix(normal, upV, s * 0.35));
+    }
+    if (uAir.w > 0.0) {
+      float flatK = smoothstep(0.72, 0.97, up), pool = smoothstep(-0.05, 0.42, rough_) * flatK;
+      diffuseColor.rgb *= 1.0 - uAir.w * mix(0.22, 0.45, pool);
+      roughnessFactor = mix(roughnessFactor, mix(0.42, 0.07, pool), uAir.w * max(flatK, 0.35) * WET_K);
+      normal = normalize(mix(normal, upV + vec3(sin(wp.x * 9.0 + uAir.x * 5.0), 0.0, cos(wp.y * 8.0 + uAir.x * 4.3)) * 0.012 * fine, pool * uAir.w * WET_K));
+      wetK = uAir.w * flatK * mix(0.35, 1.0, pool) * WET_K;
+    }
+  }
+#endif
+` + THREE.ShaderChunk.lights_physical_fragment;
   THREE.ShaderChunk.fog_fragment = /* glsl */ `
 #ifdef USE_FOG
   float hazeD = max(0.0, vFogDepth - fogNear) / fogFar;
@@ -60,6 +91,9 @@ export function installHaze() {
     hazeC += directionalLights[0].color * (0.10 * pow(toSun, 5.0) + 0.03 * toSun);
   #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeC, min(hazeK, 0.96));
+  #if defined( STANDARD ) && defined( OPAQUE ) // how wet it is rides along for the last pass, which draws the reflections of lights
+    gl_FragColor.a = 1.0 - wetK * (1.0 - hazeK);
+  #endif
   if (vGone > 0.0) { // the broken edge is earth, and it goes dark further down
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.62, 0.47, 0.34) * (0.05 + 0.5 * dot(gl_FragColor.rgb, vec3(0.3333))), smoothstep(0.01, 0.12, vGone));
     gl_FragColor.rgb *= 1.0 - smoothstep(0.1, 1.0, vGone);
@@ -104,7 +138,7 @@ export class Sky {
     this.u = {
       uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() },
       uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uGlowPower: { value: 1 }, uNight: { value: 0 }, uHigh: { value: 0 }, uDisc: { value: 1 },
-      uTime: { value: 0 }, uShow: { value: 1 }, uNoise: { value: noise },
+      uTime: { value: 0 }, uShow: { value: 1 }, uCover: { value: 0 }, uGround: { value: new THREE.Vector4() }, uNoise: { value: noise },
       uA: { value: skies.day }, uB: { value: skies.day }, uOff: { value: new THREE.Vector2() }, uBlend: { value: 0 }, uGain: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
@@ -112,8 +146,8 @@ export class Sky {
       vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */ `
 varying vec3 vD;
-uniform sampler2D uA, uB; uniform vec2 uOff; uniform float uBlend, uGain, uShow;
-uniform vec3 uTop, uHorizon, uGlow, uHaze, uSun, uSunColor; uniform float uGlowPower, uNight, uHigh, uDisc, uTime; uniform sampler2D uNoise;
+uniform sampler2D uA, uB; uniform vec2 uOff; uniform float uBlend, uGain, uShow, uCover;
+uniform vec3 uTop, uHorizon, uGlow, uHaze, uSun, uSunColor; uniform vec4 uGround; uniform float uGlowPower, uNight, uHigh, uDisc, uTime; uniform sampler2D uNoise;
 void main(){
   vec3 d = normalize(vD);
   float y = d.y, s = max(dot(d, uSun), 0.0);
@@ -125,6 +159,10 @@ void main(){
   // no seam where the picture wraps: keep its mip level steady
   vec3 pa = textureLod(uA, vec2(fract(u + uOff.x), v), 0.0).rgb, pb = textureLod(uB, vec2(fract(u + uOff.y), v), 0.0).rgb;
   vec3 photo = mix(pa, pb, uBlend) * uGain;
+  if (uCover > 0.0) { // one low grey layer, a little uneven
+    vec2 cq = d.xz / (0.18 + max(y, 0.0)) * 0.11 + uTime * 0.0012; float cn = texture2D(uNoise, cq).r * 0.6 + texture2D(uNoise, cq * 2.7).g * 0.4;
+    grad *= 0.72 + 0.56 * cn; photo = mix(photo, grad, uCover);
+  }
   vec3 c = mix(photo, grad, max(smoothstep(40.0, ${HIGH}.0, el), 0.12));
   c = mix(c, uHaze, exp(-max(y, 0.0) * 22.0) * 0.8);
   float low = exp(-abs(y) * 5.0);
@@ -133,11 +171,14 @@ void main(){
   if (uNight > 0.3 && y > 0.0) {
     vec2 q = vec2(atan(d.z, d.x) * 6.0, y * 14.0);
     float st = step(0.996, texture2D(uNoise, q * 0.31).a) * step(0.6, texture2D(uNoise, q * 0.13).a);
-    c += vec3(0.8, 0.88, 1.0) * st * uNight * smoothstep(0.1, 0.5, y) * 0.7;
+    c += vec3(0.8, 0.88, 1.0) * st * uNight * smoothstep(0.1, 0.5, y) * 0.7 * (1.0 - uCover);
   }
   c = mix(c, vec3(0.002, 0.004, 0.012), uHigh * smoothstep(-0.02, 0.10, y));
   if (y < 0.0) c = mix(c, uHaze, smoothstep(0.0, -0.05, y));
-  float disc = smoothstep(0.99975, 0.99992, s) * uDisc * step(-0.01, y);
+  if (uGround.a > 0.5) { // what lights the shade: a paler sky above, sunlit ground below
+    c = mix(vec3(dot(c, vec3(0.3, 0.5, 0.2))) * vec3(1.03, 1.0, 0.98), c, 0.55); c = mix(c, uGround.rgb, smoothstep(0.02, -0.2, y));
+  }
+  float disc = smoothstep(0.99975, 0.99992, s) * uDisc * step(-0.01, y) * (1.0 - uCover);
   c += uSunColor * disc * mix(22.0, 2.0, uNight);
   gl_FragColor = vec4(c * uShow, 1.0);
 }`,
@@ -151,6 +192,7 @@ void main(){
     u.uTop.value.copy(l.top); u.uHorizon.value.copy(l.horizon); u.uGlow.value.copy(l.glow); u.uHaze.value.copy(l.haze);
     u.uSun.value.copy(l.sunDir); u.uSunColor.value.copy(l.sunColor); u.uGlowPower.value = l.glowPower; u.uNight.value = l.night;
     u.uA.value = this.skies[l.skyA]; u.uB.value = this.skies[l.skyB]; u.uOff.value.set(SUN_AT[l.skyA], SUN_AT[l.skyB]); u.uBlend.value = l.skyMix; u.uGain.value = l.gain;
-    u.uHigh.value = THREE.MathUtils.smoothstep(altitude, 14000, 90000); u.uTime.value = time; u.uDisc.value = disc ? 1 : 0; u.uShow.value = show;
+    u.uHigh.value = THREE.MathUtils.smoothstep(altitude, 14000, 90000); u.uTime.value = time; u.uDisc.value = disc ? 1 : 0; u.uShow.value = show; u.uCover.value = l.cover;
+    const k = (l.sunPower * Math.max(0, l.sunDir.y) * 0.62) / (3.14159 * l.fill * 1.1); u.uGround.value.set(l.sunColor.r * k * 0.27 + l.haze.r * 0.16, l.sunColor.g * k * 0.25 + l.haze.g * 0.16, l.sunColor.b * k * 0.19 + l.haze.b * 0.15, disc ? 0 : 1);
   }
 }

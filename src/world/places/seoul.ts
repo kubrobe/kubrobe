@@ -85,6 +85,21 @@ export function namsan(ctx: PlaceContext) {
   return all;
 }
 
+/** Floors, fins and panes that catch the sky differently, for a tall glass wall whose uv runs from 0 to 1. */
+function curtain(m: THREE.MeshStandardMaterial, across: number, floors: number, night: { value: number }) {
+  void night; const first = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    first(s, r);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPane;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPane = uv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPane; float gFrame, gHash;').replace('#include <map_fragment>', `
+      vec2 pq = vPane * vec2(${(across * 2).toFixed(1)}, ${floors.toFixed(1)}), pw = max(fwidth(pq), vec2(1e-4)), pf = fract(pq), pe = min(pf, 1.0 - pf); gHash = fract(sin(dot(floor(pq), vec2(12.9898, 78.233))) * 43758.5453);
+      gFrame = max(clamp((0.05 - pe.x) / pw.x + 0.5, 0.0, 1.0) * min(1.0, 0.1 / pw.x), clamp((0.17 - pf.y) / pw.y + 0.5, 0.0, 1.0) * min(1.0, 0.3 / pw.y));
+      diffuseColor.rgb = mix(diffuseColor.rgb * (0.72 + 0.4 * gHash * (1.0 - smoothstep(0.3, 1.0, pw.y))), vec3(0.42, 0.45, 0.48), gFrame);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.08 + 0.1 * gHash, 0.5, gFrame);');
+  };
+  m.customProgramCacheKey = () => 'curtain';
+}
+
 export function lotte(ctx: PlaceContext) {
   const k = new Kit(ctx);
   const glow = canvasTexture(256, 1024, (g) => {
@@ -92,7 +107,7 @@ export function lotte(ctx: PlaceContext) {
     g.fillStyle = '#05070a'; g.fillRect(0, 0, 256, 1024);
     for (let y = 0; y < 256; y++) for (let x = 0; x < 64; x++) if (r() < 0.34) { const v = 90 + r() * 165; g.fillStyle = `rgb(${v | 0},${(v * 0.86) | 0},${(v * 0.66) | 0})`; g.fillRect(x * 4, y * 4 + 1, 3, 2); }
   }, false);
-  const glass = shine('#ffffff', 0, 2.6, ctx.night, glow); glass.color.set('#6f8aa0'); glass.roughness = 0.12; glass.metalness = 0.75;
+  const glass = shine('#ffffff', 0, 2.6, ctx.night, glow); glass.color.set('#6f8aa0'); glass.roughness = 0.12; glass.metalness = 0.75; curtain(glass, 78, 139, ctx.night);
   const seam = shine('#dfe9ff', 0.03, 3.2, ctx.night), beacon = shine('#ff3a28', 0.1, 10, ctx.night);
   const H = 555, half = (t: number) => 35 * Math.pow(1 - 0.93 * Math.pow(t, 2.2), 0.62), N = 40, S = 64, pos: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let j = 0; j <= N; j++) for (let i = 0; i <= S; i++) { const t = j / N, a = (i / S) * 6.28319, c = Math.cos(a), s = Math.sin(a), e = 0.55, r = half(t); pos.push(Math.sign(c) * Math.pow(Math.abs(c), e) * r, H * t, Math.sign(s) * Math.pow(Math.abs(s), e) * r); uv.push(i / S, t); }
@@ -102,7 +117,12 @@ export function lotte(ctx: PlaceContext) {
   for (const s of [-1, 1]) for (let j = 0; j < N; j++) { const a = j / N, b = (j + 1) / N; k.beam(seam, [0, H * a, s * (half(a) + 0.35)], [0, H * b, s * (half(b) + 0.35)], 0.55, 6); }
   for (const y of [0.4, 0.62, 0.8]) { const r = half(y); for (const s of [-1, 1]) { k.beam(seam, [-r, H * y, s * (r + 0.2)], [r, H * y, s * (r + 0.2)], 0.3, 4); k.beam(seam, [s * (r + 0.2), H * y, -r], [s * (r + 0.2), H * y, r], 0.3, 4); } }
   const b = new THREE.SphereGeometry(1.6, 10, 8); b.translate(0, H + 2, 0); k.put(beacon, b);
-  k.box(glass, 150, 42, 120, -120, 0, 30);
+  // the shopping halls at its foot: stepped glass and stone, planted roofs, plant rooms
+  const pane = ctx.wall(6, 90, 12), stone = ctx.wall(7, 200, 9), roof = rough(ctx.noise, '#8c8a84', 0.5, 0.9), green = rough(ctx.noise, '#5a7040', 0.8, 1), rim = new THREE.MeshStandardMaterial({ color: '#c9ccce', roughness: 0.5 });
+  for (const [w, h, d, x, z, m] of [[150, 26, 120, -122, 30, pane], [118, 38, 92, -128, 24, stone], [64, 47, 70, -150, 20, pane], [46, 31, 34, -66, 66, stone]] as const) {
+    k.box(m, w, h, d, x, 0, z); k.box(roof, w - 1, 0.3, d - 1, x, h, z); for (const [a, b, c, e] of [[w + 0.6, 0.5, 0, d / 2], [w + 0.6, 0.5, 0, -d / 2], [0.5, d + 0.6, w / 2, 0], [0.5, d + 0.6, -w / 2, 0]] as const) k.box(rim, a, 1.3, b, x + c, h - 0.2, z + e);
+    for (let i = 0; i < 9; i++) { const u = (((i * 37) % 60) / 60 - 0.5) * (w - 16), v = (((i * 23) % 50) / 50 - 0.5) * (d - 14); k.box(i % 3 ? roof : green, i % 3 ? 3 + (i % 4) : 12, i % 3 ? 2.2 : 0.5, i % 3 ? 3 : 8, x + u, h + 0.3, z + v); }
+  }
   return k.finish();
 }
 

@@ -4,19 +4,20 @@
  * The map only knows roads and buildings, so all of this is made up; it keeps clear of both and of the hand-made places.
  */
 import * as THREE from 'three';
+import { turf } from './turf';
 import { glow } from './streets';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Land, Rect } from './atlas';
 import type { Footprints, RoadList } from './load';
-import { carGeometry } from './places/car';
+import { park } from './places/car';
 import { PAINT } from './streets';
 import { COATS, figure } from './places/life';
 
 export interface Fill {
-  land: Land; at: readonly [number, number]; reach: number; fine: boolean; winter: boolean;
+  land: Land; at: readonly [number, number]; reach: number; twigs: THREE.Texture; noise: THREE.Texture; fine: boolean; winter: boolean;
   night: { value: number };
   height: (x: number, z: number) => number; keep: (x: number, z: number) => boolean;
-  plant: (at: number[], season: 'uz' | 'kr' | 'winter', size: [number, number]) => THREE.Object3D;
+  plant: (at: number[], season: 'uz' | 'kr' | 'winter', size: [number, number], bush?: boolean) => THREE.Object3D;
 }
 type RGB = [number, number, number];
 const CELL = 1.5;
@@ -58,10 +59,11 @@ class Batch {
     const k = typeof size === 'number' ? [size, size, size] : size;
     (this.list.get(s) ?? this.list.set(s, []).get(s)!).push({ m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), this.q.setFromAxisAngle(this.up, ry), new THREE.Vector3(...(k as [number, number, number]))), c: new THREE.Color(c) });
   }
-  finish() {
-    const out = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), green = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), gloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 });
+  finish(land: Land) {
+    const out = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), green = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
     for (const [s, list] of this.list) {
-      const plantlike = s === 'tuft', o = new THREE.InstancedMesh(s === 'car' ? carGeometry(false) : SHAPES[s](), s === 'car' ? gloss : plantlike ? green : mat, list.length);
+      if (s === 'car') { out.add(park(land, list, false)); continue; }
+      const plantlike = s === 'tuft', o = new THREE.InstancedMesh(SHAPES[s](), plantlike ? green : mat, list.length);
       list.forEach(({ m, c }, i) => { o.setMatrixAt(i, m); o.setColorAt(i, c); });
       o.castShadow = s !== 'tuft'; o.receiveShadow = true; o.computeBoundingSphere(); out.add(o);
     }
@@ -190,18 +192,19 @@ export function infill(f: Fill, fp: Footprints, lines: RoadList, rect: Rect) {
   const area = Math.PI * R * R, scatter = (each: number, r: number, put: (x: number, z: number) => void) => { for (let i = 0; i < area / each; i++) { const q = R * Math.sqrt(rnd()), a = rnd() * 6.283, x = X + Math.cos(a) * q, z = Z + Math.sin(a) * q; if (free(x, z, r)) put(x, z); } };
   scatter(fine ? 420 : 900, 2.5, (x, z) => { trees.push(x, z); take(x, z, 1.5); });
   scatter(f.winter ? (fine ? 260 : 700) : fine ? 80 : 260, 0.5, (x, z) => { const n = 1 + ((rnd() * 4) | 0); for (let i = 0; i < n; i++) bushes.push(x + (rnd() - 0.5) * 4, z + (rnd() - 0.5) * 4); });
-  scatter(fine ? 34 : 200, 0, (x, z) => b.put('tuft', x, height(x, z) - 0.02, z, rnd() * 6, pick(f.winter ? ['#a89058', '#8a7848'] : ['#7f8a3a', '#a89a50', '#5f7a2c']), 1.4 + rnd() * 1.6));
+  scatter(fine ? 300 : 900, 0, (x, z) => b.put('tuft', x, height(x, z) - 0.02, z, rnd() * 6, pick(f.winter ? ['#a89058', '#8a7848'] : ['#7f8a3a', '#a89a50', '#5f7a2c']), 1.4 + rnd() * 1.6));
   if (fine) scatter(700, 0, (x, z) => b.put('rock', x, height(x, z), z, rnd() * 6, '#ffffff', 0.4 + rnd() * 1.1));
 
-  group.add(b.finish());
+  group.add(b.finish(land));
   const season = f.winter ? 'winter' as const : land;
   if (trees.length) group.add(f.plant(trees, season, [6, 11])); if (young.length) group.add(f.plant(young, season, [3, 5.5]));
-  if (bushes.length) group.add(f.plant(bushes, season, [0.8, 2.3])); if (hedge.length) group.add(f.plant(hedge, season, [1.1, 1.6]));
+  if (bushes.length) group.add(f.plant(bushes, season, [0.7, 1.7], true)); if (hedge.length) group.add(f.plant(hedge, season, [1.1, 1.5], true));
   if (wires.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); group.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#0c0c0d', transparent: true, opacity: 0.55 }))); }
   const lit = glow(lights, f.night); group.add(lit);
+  const grass = turf([X, Z], R, N, (i, j) => { const w = grid[j * N + i]!; return Math.hypot(i / N - 0.5, j / N - 0.5) > 0.5 || (w !== 0 && w !== 5 && w !== 6) ? 0 : 1; }, height, f.twigs, f.noise, fine, f.winter); group.add(grass.mesh);
   const walkers = people(walks, rnd, fine ? 150 : 50, height, what, fine);
   if (walkers) group.add(walkers.group);
-  return { group, tick: (t: number, focus: THREE.Vector3) => { group.visible = Math.hypot(focus.x - X, focus.z - Z) < 6000; lit.visible = f.night.value > 0.12; if (group.visible) walkers?.tick(t); } };
+  return { group, tick: (t: number, focus: THREE.Vector3, eye?: THREE.Vector3) => { if (eye) grass.tick(eye); group.visible = Math.hypot(focus.x - X, focus.z - Z) < 6000; lit.visible = f.night.value > 0.12; if (group.visible) walkers?.tick(t); } };
 }
 
 /** People on the pavement. The legs and arms swing in the shader; the script only moves them along. */

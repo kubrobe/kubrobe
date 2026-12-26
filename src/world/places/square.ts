@@ -44,10 +44,9 @@ export async function square(ctx: PlaceContext) {
   const grid = (test: (i: number, f: number) => boolean) => { const out: [number, number, number][] = []; for (let i = 0; i < bays; i++) for (let f = 0; f < floors; f++) if (test(i, f)) out.push([i + 0.5, low + f * F, 0]); return out; };
   many(cells[0]!, cream, grid((i, f) => (i + f) % 2 === 0)); many(cells[1]!, cream, grid((i, f) => (i + f) % 2 === 1));
   many(insets[1]!, glass, grid(() => true).map(([u, y]) => [u, y + F / 2 + 0.2, 0.03])); many(insets[0]!, ochre, grid((i, f) => (i * 7 + f * 3) % 5 < 3).map(([u, y]) => [u + (Math.round(u + y) % 2 ? 0.23 : -0.23), y + F - 1.05, 0.18]));
-  const H = low + floors * F;
+  const H = low + floors * F, slab = ctx.wall(4, 42, 24);
   for (let i = 0; i < bays; i++) { // the slab behind, its plain back with strips of windows, the plinth and the crown
-    piece(white, i + 0.5, 0, -7.4, B * 1.12, H + 7, 14.6); piece(dark, i + 0.5, low - 0.7, 0.4, B * 1.02, 0.7, 1.7);
-    for (let f = 0; f < floors; f += 1) piece(glass, i + 0.5, low + f * F + 1, -14.75, B * 0.62, 1.6, 0.12);
+    piece(slab, i + 0.5, 0, -7.4, B * 1.0, H + 7, 14.6); piece(dark, i + 0.5, low - 0.7, 0.4, B * 1.02, 0.7, 1.7);
     piece(cream, i + 0.5, H, 0.5, B * 1.02, 0.9, 1.9); piece(glass, i + 0.5, H + 0.9, 0.2, B, 2.5, 0.3); piece(pinkish, i + 0.5, H + 3.4, 0.4, B * 1.02, 1.5, 1.3); piece(white, i + 0.5, H + 4.9, 0.3, B * 1.02, 2.2, 1.6);
     for (const o of [0, 0.5]) piece(white, i + o, H + 0.9, 0.35, 0.22, 2.5, 0.5);
     piece(glass, i + 0.5, 0.4, 0.1, B, low - 1.4, 0.3); piece(white, i, 0, 0.7, 0.62, low - 0.5, 1.3); piece(white, i + 0.5, 0, 0.55, 0.2, low - 0.7, 0.3); piece(stone, i + 0.5, 0, 1.4, B * 1.02, 0.45, 3);

@@ -71,7 +71,7 @@ void main(){ vec3 c = texture2D(tA, vUv).rgb * 4.0;
   c += texture2D(tA, vUv + px).rgb + texture2D(tA, vUv - px).rgb + texture2D(tA, vUv + px * vec2(1.0, -1.0)).rgb + texture2D(tA, vUv + px * vec2(-1.0, 1.0)).rgb;
   gl_FragColor = vec4(c / 16.0 * 0.85, 1.0); }`, { tA: { value: null }, px: { value: new THREE.Vector2() } }, { blending: THREE.AdditiveBlending, transparent: true });
     this.out = pass(/* glsl */ `
-varying vec2 vUv; uniform sampler2D tA, tB, tBloom, tAO; uniform vec2 aoPx; uniform float uAO, uMix, uExposure, uBloom, uTime, uAspect, uDim;
+varying vec2 vUv; uniform sampler2D tA, tB, tBloom, tAO; uniform vec2 aoPx; uniform float uAO, uMix, uExposure, uBloom, uTime, uAspect, uDim, uWet;
 vec3 film(vec3 x){ // ACES fit (Hill)
   x = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * x;
   x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081);
@@ -79,7 +79,8 @@ vec3 film(vec3 x){ // ACES fit (Hill)
 }
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
-  vec3 c = texture2D(tA, vUv).rgb;
+  vec4 first = texture2D(tA, vUv); vec3 c = first.rgb;
+  float wet = uWet > 0.0 ? clamp(1.0 - first.a, 0.0, 1.0) : 0.0;
   if (uAO > 0.0) {
     float ao = 0.0;
 #ifdef PHONE // four reads that fall between points give the same average as sixteen
@@ -94,6 +95,15 @@ void main(){
   }
   if (uMix > 0.0) c = mix(c, texture2D(tB, vUv).rgb, uMix);
   c += texture2D(tBloom, vUv).rgb * uBloom;
+  if (wet > 0.02) { // lights stand upside down in the wet ground, drawn out and broken by ripples
+    vec3 m = vec3(0.0); float sum = 0.0;
+    for (int k = 0; k < 9; k++) {
+      float t = (float(k) + 0.6) / 9.0, y = t * t * 0.34, w = 1.0 - t * 0.75;
+      vec3 s = texture2D(tBloom, min(vUv + vec2(sin(vUv.y * 420.0 + uTime * 5.0 + float(k)) * 0.0022 * t, y), vec2(0.999))).rgb;
+      m += max(s - 0.035, 0.0) * w; sum += w;
+    }
+    c += m / sum * wet * 2.6;
+  }
   vec2 q = (vUv - 0.5) * vec2(min(uAspect, 1.4), 1.0);
   c *= 1.0 - 0.3 * smoothstep(0.35, 1.1, length(q));
   c = film(c * uExposure * 0.86);
@@ -105,7 +115,7 @@ void main(){
   c *= 1.0 - uDim;
   c += (h(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.014;
   gl_FragColor = vec4(c, 1.0);
-}`, { tA: { value: null }, tB: { value: null }, tBloom: { value: null }, tAO: { value: null }, aoPx: { value: new THREE.Vector2() }, uAO: { value: 0 }, uMix: { value: 0 }, uExposure: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uAspect: { value: 1 }, uDim: { value: 0 } }, levels < 6 ? { defines: { PHONE: '' } } : {});
+}`, { tA: { value: null }, tB: { value: null }, tBloom: { value: null }, tAO: { value: null }, aoPx: { value: new THREE.Vector2() }, uAO: { value: 0 }, uMix: { value: 0 }, uExposure: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uAspect: { value: 1 }, uDim: { value: 0 }, uWet: { value: 0 } }, levels < 6 ? { defines: { PHONE: '' } } : {});
   }
 
   private type: THREE.TextureDataType = THREE.HalfFloatType;
@@ -134,7 +144,7 @@ void main(){
     this.r.render(this.scene, this.cam);
   }
   /** `mix` 0 shows `a`, 1 shows `b`. */
-  finish(mix: number, exposure: number, bloom: number, time: number, dim: number, ground?: THREE.PerspectiveCamera) {
+  finish(mix: number, exposure: number, bloom: number, time: number, dim: number, ground?: THREE.PerspectiveCamera, wet = 0) {
     const auto = this.r.autoClear;
     this.r.autoClear = false;
     const ao = this.ao[0]!;
@@ -156,7 +166,7 @@ void main(){
       u.tA!.value = s.texture; u.px!.value.set(1 / s.width, 1 / s.height);
       this.draw(this.up, this.chain[i - 1]!);
     }
-    o.tA!.value = this.a.texture; o.tB!.value = b; o.tBloom!.value = this.chain[0]!.texture; o.uMix!.value = mix; o.uExposure!.value = exposure; o.uBloom!.value = bloom; o.uTime!.value = time; o.uDim!.value = dim;
+    o.tA!.value = this.a.texture; o.tB!.value = b; o.tBloom!.value = this.chain[0]!.texture; o.uMix!.value = mix; o.uExposure!.value = exposure; o.uBloom!.value = bloom; o.uTime!.value = time; o.uDim!.value = dim; o.uWet!.value = wet;
     this.draw(this.out, null);
     this.r.autoClear = auto;
   }

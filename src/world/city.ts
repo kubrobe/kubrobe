@@ -8,12 +8,11 @@ import type { Land } from './atlas';
 import type { Rect } from './atlas';
 import type { Footprints } from './load';
 import type { Assets } from './assets';
+import { FACADE_HEAD, STYLES, facadeUniforms } from './facade';
 
-/** Width, height, bays and floor height of each facade picture, in metres. */
-const WALL = [[19.2, 18, 6, 3], [20.4, 18.6, 6, 3.1], [19.2, 21.6, 6, 3.6], [18, 18, 3, 6], [23.4, 17.4, 6, 2.9], [19.2, 18, 6, 3], [19.2, 22.8, 12, 3.8], [19.2, 21.6, 6, 3.6]] as const;
-/** Facades per kind of building: house, flats, offices, works, public. */
-const FACADE: Record<Land, number[][]> = { uz: [[1], [0], [7, 6], [3], [2]], kr: [[5], [4], [6, 7], [3], [2, 7]] };
-/** Washes of colour over the facades, so neighbours differ. */
+/** Styles (facade.ts) per kind of building: house, flats, offices, works, public. Flats further down the list are the taller ones. */
+const LOOKS: Record<Land, number[][]> = { uz: [[1], [0, 8, 12, 0, 8, 9], [7, 6, 11, 10], [3], [2, 10]], kr: [[5, 5, 13], [4, 9, 4, 12], [6, 7, 11, 13], [3], [2, 7]] };
+/** Washes of colour over roofs and small things, so neighbours differ. */
 const TINTS = ['#ffffff', '#f1e6d4', '#e4d3bb', '#d9dde0', '#f6efe4', '#cfc4b4', '#ead9c6', '#dfe3da'];
 const PITCHED = [0, 0, 0, 1, 1, 2, 3], FLAT: Record<Land, number[]> = { uz: [4, 5, 5], kr: [4, 5, 2, 2] };
 /** Layer for roof-coloured things: 16 + roof picture. */
@@ -24,7 +23,9 @@ type V = [number, number, number];
 export class City {
   group = new THREE.Group();
   private mat: THREE.MeshStandardMaterial;
-  constructor(private land: Land, assets: Assets, shared: { uNight: { value: number }; uNoise: { value: THREE.Texture } }, private fine: boolean) {
+  /** The same walls for hand-made shapes whose uv is in metres: one style from facade.ts, `floors` high. */
+  wall = (style: number, seed: number, floors = 200, wide = 9) => material(this.assets, this.shared, [style, seed, floors, wide]);
+  constructor(private land: Land, private assets: Assets, private shared: { uNight: { value: number }; uNoise: { value: THREE.Texture }; uSunW: { value: THREE.Vector3 } }, private fine: boolean) {
     this.mat = material(assets, shared);
   }
 
@@ -43,8 +44,8 @@ export class City {
       if (!list.length) continue;
       const pos: number[] = [], nor: number[] = [], uv: number[] = [], info: number[] = [], idx: number[] = [];
       let v = 0;
-      let seed = 0, layer = 0;
-      const put = (p: V, n: V, a: number, h: number) => { pos.push(...p); nor.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); uv.push(a, h); info.push(layer, seed); return v++; };
+      let seed = 0, layer = 0, tall = 0, wide = 0;
+      const put = (p: V, n: V, a: number, h: number) => { pos.push(...p); nor.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); uv.push(a, h); info.push(layer, seed, tall, wide); return v++; };
       /** A flat face with its own normal; `q` runs anticlockwise seen from outside. */
       const face = (q: V[], t: [number, number][]) => {
         const [a, b, c] = q as [V, V, V];
@@ -71,11 +72,11 @@ export class City {
         dice = 1 + ((Math.abs(x0 * 71 + z0 * 133) | 0) % 90000);
         const on = (s: number, out: number): [number, number] => [x0 + dx * s + dz * out, z0 + dz * s - dx * out];
         const box = (s: number, y: number, out: number, half: number, deep: number, h: number) => { const [a, b] = on(s, out); block(a, y, b, half, deep, h, dx, dz); };
-        const flats = w.kind === 1 || (!uz && w.kind === 0 && w.floors > 2);
+        const inset = STYLES[w.wall]!.loggia > 0, flats = w.kind === 1 || (!uz && w.kind === 0 && w.floors > 2);
         layer = ROOF + 5;
         if (!w.pitched) { box(l / 2, w.top + 0.42, 0.1, l / 2 + 0.16, 0.2, 0.24); if (full) box(l / 2, w.lo - 1, 0.03, l / 2, 0.07, 1.65); }
         if (full && w.floors > 1) { layer = ROOF + 4; box(0.35, w.lo, 0.1, 0.06, 0.06, w.top - w.lo); }
-        if (flats && l > 7) {
+        if (flats && l > 7 && !inset) {
           // every second or third window has a balcony, open or glazed in by its owner
           const every = 2 + (own & 1), first = (own >> 1) % every, deep = uz ? 0.55 : 0.4;
           for (let i = first; i < nb; i += every) for (let f = 1; f < w.floors; f++) {
@@ -84,9 +85,9 @@ export class City {
             if (q < (uz ? 0.6 : 0.85)) {
               layer = ROOF + 5; box(s, y - 0.12, deep, half, deep, 1.06);
               if (full) {
-                const h0 = y + 0.94, h1 = y + w.floor * 0.9, [ax, az] = on(s - half, deep * 2), [bx, bz] = on(s + half, deep * 2), [cx, cz] = on(s - half, 0), [ex, ez] = on(s + half, 0), k = w.bay / bw, u0 = (s - half) * k, u1 = (s + half) * k, v0 = h0 - w.lo, v1 = h1 - w.lo;
-                layer = w.wall;
-                face([[ax, h0, az], [ax, h1, az], [bx, h1, bz], [bx, h0, bz]], [[u0, v0], [u0, v1], [u1, v1], [u1, v0]]);
+                const h0 = y + 0.94, h1 = y + w.floor * 0.9, [ax, az] = on(s - half, deep * 2), [bx, bz] = on(s + half, deep * 2), [cx, cz] = on(s - half, 0), [ex, ez] = on(s + half, 0), u0 = 0, u1 = 0.78 * Math.round((half * 2) / 0.78);
+                layer = 15; tall = 1; wide = 9;
+                face([[ax, h0, az], [ax, h1, az], [bx, h1, bz], [bx, h0, bz]], [[0, 0], [0, 1.7], [u1 - u0, 1.7], [u1 - u0, 0]]);
                 layer = ROOF + 5;
                 face([[cx, h0, cz], [cx, h1, cz], [ax, h1, az], [ax, h0, az]], [[0, 0], [0, 1], [1, 1], [1, 0]]);
                 face([[bx, h0, bz], [bx, h1, bz], [ex, h1, ez], [ex, h0, ez]], [[0, 0], [0, 1], [1, 1], [1, 0]]);
@@ -128,7 +129,7 @@ export class City {
         area = Math.abs(area) / 2;
         let lo = Infinity;
         for (const [x, z] of P) lo = Math.min(lo, height(x + ox, z + oz));
-        const facades = FACADE[this.land][kind]!, wall = facades[(seed >> 3) % facades.length]!, [tw, , bays, floor] = WALL[wall]!;
+        const looks = LOOKS[this.land][kind]!, wall = looks[(seed >> 3) % looks.length]!, { bay, floor } = STYLES[wall]!;
         const floors = Math.max(1, Math.round(h / floor)), top = lo + (kind === 3 ? h : floors * floor);
         const pitched = h < 8.5 && area < 420 && (kind === 0 || (this.land === 'uz' && kind === 4)) && n <= 8;
         const parapet = pitched ? 0 : 0.6, close = look(P[0]![0] + ox, P[0]![1] + oz);
@@ -137,12 +138,12 @@ export class City {
           const [x0, z0] = P[k]!, [x1, z1] = P[(k + 1) % n]!, l = Math.hypot(x1 - x0, z1 - z0);
           if (l < 0.2) continue;
           // whole windows on every wall
-          const a = (Math.max(1, Math.round(l / (tw / bays))) / bays) * tw, y0 = lo - 1.5, y1 = top + parapet;
+          wide = Math.min(250, Math.max(1, Math.round(l / bay))); tall = floors; const a = wide * bay, y0 = lo - 1.5, y1 = top + parapet;
           layer = l < 2.4 ? ROOF + 5 : wall;
           face([[x0, y0, z0], [x0, y1, z0], [x1, y1, z1], [x1, y0, z1]], [[0, -1.5], [0, y1 - lo], [a, y1 - lo], [a, -1.5]]);
           if (parapet && this.fine) { layer = ROOF + 5; face([[x1, top, z1], [x1, y1, z1], [x0, y1, z0], [x0, top, z0]], [[0, 0], [0, parapet], [l, parapet], [l, 0]]); }
         }
-        if (close) for (let k = 0; k < n; k++) dress(P[k]!, P[(k + 1) % n]!, { lo, top, floors, floor, wall, bay: tw / bays, kind, pitched, close });
+        if (close) for (let k = 0; k < n; k++) dress(P[k]!, P[(k + 1) % n]!, { lo, top, floors, floor, wall, bay, kind, pitched, close });
         seed = (b * 73 + p * 31) & 255;
         // the longest wall sets which way the roof runs
         let ux = 1, uz = 0, best = 0;
@@ -195,7 +196,7 @@ export class City {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(nor), 4, true));
       g.setAttribute('aWall', new THREE.Float32BufferAttribute(uv, 2));
-      g.setAttribute('aInfo', new THREE.BufferAttribute(Uint8Array.from(info), 2));
+      g.setAttribute('aInfo', new THREE.BufferAttribute(Uint8Array.from(info), 4));
       g.setIndex(idx);
       const m = new THREE.Mesh(g, this.mat);
       m.position.set(ox, 0, oz);
@@ -206,61 +207,37 @@ export class City {
   }
 }
 
-function material(a: Assets, shared: { uNight: { value: number }; uNoise: { value: THREE.Texture } }) {
+function material(a: Assets, shared: { uNight: { value: number }; uNoise: { value: THREE.Texture }; uSunW: { value: THREE.Vector3 } }, fixed?: number[]) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
-  m.customProgramCacheKey = () => 'city';
+  m.customProgramCacheKey = () => (fixed ? 'wall' : 'city');
+  if (fixed) (m as unknown as { defines: Record<string, string> }).defines = { STANDARD: '', FIXED: '' };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, shared, {
-      uWalls: { value: a.walls }, uWallN: { value: a.wallNormals }, uRoofs: { value: a.roofs },
-      uTints: { value: TINTS.map((c) => new THREE.Color(c)) },
-      uSize: { value: WALL.map(([w, h, b, f]) => new THREE.Vector4(w, h, b, f)) },
-    });
+    Object.assign(s.uniforms, shared, facadeUniforms(), { uSkins: { value: a.skins }, uSkinN: { value: a.skinNormals }, uRoofs: { value: a.roofs }, uTints: { value: TINTS.map((c) => new THREE.Color(c)) }, uInfo: { value: new THREE.Vector4(...((fixed ?? [0, 0, 0, 0]) as [number, number, number, number])) } });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aWall; attribute vec2 aInfo; varying vec2 vWall, vInfo, vAt; varying vec3 vN;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vInfo = aInfo; vAt = position.xz; vN = normal;');
+      .replace('#include <common>', '#include <common>\n#ifdef FIXED\nuniform vec4 uInfo;\n#define aWall uv\n#define aInfo uInfo\n#else\nattribute vec2 aWall; attribute vec4 aInfo;\n#endif\nvarying vec2 vWall; varying vec4 vInfo; varying vec3 vN, vWorldP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vInfo = aInfo; vWorldP = (modelMatrix * vec4(position, 1.0)).xyz; vN = mat3(modelMatrix) * normal;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', /* glsl */ `#include <common>
-varying vec2 vWall, vInfo, vAt; varying vec3 vN;
-uniform mediump sampler2DArray uWalls, uWallN, uRoofs; uniform vec3 uTints[8]; uniform vec4 uSize[8]; uniform float uNight; uniform sampler2D uNoise;
-float hash(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float gGlass, gShade; vec3 gLit; vec2 gBump;`)
+      .replace('#include <common>', `#include <common>
+varying vec2 vWall; varying vec4 vInfo; varying vec3 vN, vWorldP;
+uniform mediump sampler2DArray uRoofs; uniform vec3 uTints[8]; uniform float uNight; uniform sampler2D uNoise;
+${FACADE_HEAD}`)
       .replace('#include <map_fragment>', /* glsl */ `
         float layer = floor(vInfo.x + 0.5), seed = floor(vInfo.y + 0.5);
-        gGlass = 0.0; gShade = 1.0; gLit = vec3(0.0); gBump = vec2(0.0);
-        vec3 col;
         if (layer > 15.5) {
-          col = texture(uRoofs, vec3(vWall / 4.0, layer - 16.0)).rgb;
-          col *= 0.75 + 0.5 * texture2D(uNoise, vAt / 29.0).g;
+          gGlass = 0.0; gSun = 1.0; gLit = vec3(0.0); gRough = layer > 16.5 && layer < 18.5 ? 0.45 : 0.88; gN = vec3(0.0, 0.0, 1.0); gMirror = 0.04;
+          vec3 col = texture(uRoofs, vec3(vWall / 4.0, layer - 16.0)).rgb;
+          col *= 0.75 + 0.5 * texture2D(uNoise, vWorldP.xz / 29.0).g;
           col *= mix(vec3(1.0), uTints[int(mod(seed, 8.0))], 0.7);
           if (layer > 20.5) col *= mix(1.45, 1.0, step(0.5, abs(vN.y))); // plastered fronts are lighter than roofs
-        } else {
-          int i = int(layer);
-          vec4 sz = uSize[i];
-          vec2 uv = vec2(vWall.x / sz.x, 1.0 - vWall.y / sz.y);
-          vec4 t = texture(uWalls, vec3(uv, layer));
-          vec3 nm = texture(uWallN, vec3(uv, layer)).rgb;
-          gBump = nm.xy * 2.0 - 1.0; gShade = nm.z;
-          gGlass = smoothstep(0.35, 0.65, t.a) * step(0.0, vWall.y);
-          col = t.rgb * mix(uTints[int(mod(seed * 3.0, 8.0))], vec3(1.0), max(gGlass, 0.25));
-          col *= 0.8 + 0.4 * texture2D(uNoise, vWall / 23.0 + seed * 0.013).g;
-          col *= mix(0.5, 1.0, smoothstep(-0.3, 3.5, vWall.y)); // grime and shade by the street
-          vec2 cell = floor(vec2(vWall.x / (sz.x / sz.z), vWall.y / sz.w));
-          float h = hash(vec3(cell, seed)), busy = mix(0.12, 0.5, fract(seed * 0.3819 + 0.2));
-          float far = smoothstep(0.6, 2.0, fwidth(vWall.x / (sz.x / sz.z)));
-          float lit = mix(step(1.0 - busy, h), busy, far);
-          gLit = mix(vec3(1.0, 0.55, 0.22), vec3(0.85, 0.9, 1.0), step(0.82, fract(h * 7.0))) * lit * gGlass * (0.4 + 0.9 * fract(h * 13.0));
-        }
-        diffuseColor.rgb = col * gShade;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(layer > 16.5 && layer < 18.5 ? 0.45 : roughness, 0.08, gGlass);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gGlass * 0.55;')
+          gCol = col;
+        } else facade();
+        diffuseColor.rgb = gCol;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', /* glsl */ `
-        if (layer < 15.5) {
-          vec3 wn = normalize(vN);
-          vec3 tang = vec3(-wn.z, 0.0, wn.x);
-          vec3 bumped = normalize(tang * gBump.x + vec3(0.0, gBump.y, 0.0) + wn * sqrt(max(0.1, 1.0 - dot(gBump, gBump))));
-          normal = normalize((viewMatrix * vec4(bumped, 0.0)).xyz);
-        }`)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gLit * uNight * uNight * (1.0 + 2.0 * fract(vInfo.y * 0.173));');
+        if (layer < 15.5) { vec3 wn = normalize(vN); normal = normalize((viewMatrix * vec4(vec3(-wn.z, 0.0, wn.x) * gN.x + vec3(0.0, gN.y, 0.0) + wn * gN.z, 0.0)).xyz); }`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = mix(material.specularColor, vec3(gMirror), gGlass);')
+      .replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\nreflectedLight.directDiffuse *= gSun; reflectedLight.directSpecular *= gSun;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gLit * uNight * uNight;');
   };
   return m;
 }

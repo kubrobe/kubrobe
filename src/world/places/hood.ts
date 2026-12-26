@@ -9,7 +9,7 @@ import { Threads, threadMaterial, watch } from './threads';
 import { bare, conifer, random, scrub, stand } from './plants';
 import { mixedGround, pavers, plaster, rough, rubber, sheets } from './surfaces';
 import { balcony, brick, chimney, fill, hip, wall, wallAt, type Opening, type Skin } from './house';
-import { carGeometry } from './car';
+import { park } from './car';
 import { glow } from '../streets';
 
 export const HOOD: [number, number] = [-9690, 59277];
@@ -297,9 +297,7 @@ export function hood(ctx: PlaceContext) {
   all.add(stand(scrub(7, 1.6, fine), bushes, bark, thread));
   // parked cars: mostly white, one pale blue
   const cars: [number, number, number, string][] = [[27, -17.6, 1.75, '#e6e7e6'], [4, -18, 1.5, '#e9e9e7'], [-46.5, 3, 0.15, '#dfe2e2'], [-40, -14.8, 1.6, '#5f9ad0'], [-47, -15, 1.5, '#17181b'], [20.5, 33, 0.05, '#e4e5e5'], [36, -21, 1.3, '#d9dadb'], [-62, 17, 1.6, '#e9e9e7'], [-22, -16.6, 1.6, '#8a8e92'], [64, -22.4, 1.5, '#e9e9e7'], [-90, -15, 1.6, '#e4e5e5']];
-  const body = new THREE.InstancedMesh(carGeometry(fine), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.25 }), cars.length), mm = new THREE.Matrix4();
-  cars.forEach(([x, z, a, p], i) => { body.setMatrixAt(i, mm.makeRotationY(a).setPosition(x, 0.17, z)); body.setColorAt(i, new THREE.Color(p)); });
-  body.castShadow = body.receiveShadow = true; body.computeBoundingSphere(); all.add(body);
+all.add(park('uz', cars.map(([x, z, a, p]) => ({ m: new THREE.Matrix4().makeRotationY(a).setPosition(x, 0.05, z), c: new THREE.Color(p) })), fine));
   all.rotation.y = TURN;
   const out = new THREE.Group(); out.add(all);
   return out;

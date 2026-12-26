@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { Land, Rect } from './atlas';
 import type { RoadList } from './load';
 import type { Assets } from './assets';
-import { carGeometry } from './places/car';
+import { carGeometry, carMaterial, kindOf } from './places/car';
 import { PAINT } from './streets';
 
 export interface RoadShared { uNight: { value: number }; uTime: { value: number }; uNoise: { value: THREE.Texture } }
@@ -102,7 +102,7 @@ export class Roads {
   }
   /** Puts the cars on the road, once every town is in. They are grouped by square kilometre, so only those around the camera are drawn. */
   traffic(max: number) {
-    const all = this.lanes.reduce((s, l) => s + l.long, 0), n = Math.min(max, Math.round(all / 75)), cells = new Map<string, Trip[]>();
+    const all = this.lanes.reduce((s, l) => s + l.long, 0), n = Math.min(max, Math.round(all / 48)), cells = new Map<string, Trip[]>();
     let seed = 41;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < n; i++) {
@@ -110,9 +110,10 @@ export class Roads {
       const lane = this.lanes.find((l) => (d -= l.long) < 0) ?? this.lanes[0]!, key = `${Math.round(lane.x[0]! / 1000)},${Math.round(lane.z[0]! / 1000)}`;
       (cells.get(key) ?? cells.set(key, []).get(key)!).push({ lane, from: rnd() * lane.long });
     }
-    const g = carGeometry(false), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.3 }), c = new THREE.Color();
-    for (const [key, trips] of cells) {
-      const mesh = new THREE.InstancedMesh(g, mat, trips.length), [x, z] = key.split(',').map((v) => +v * 1000) as [number, number];
+    const mat = carMaterial(), c = new THREE.Color(), sort = new Map<string, Trip[]>();
+    for (const [key, trips] of cells) trips.forEach((t, i) => { const k = `${key},${kindOf(this.land, i + key.length * 7)}`; (sort.get(k) ?? sort.set(k, []).get(k)!).push(t); });
+    for (const [key, trips] of sort) {
+      const mesh = new THREE.InstancedMesh(carGeometry(false, key.split(',')[2]), mat, trips.length), [x, z] = key.split(',').map((v) => +v * 1000) as [number, number];
       trips.forEach((_, i) => mesh.setColorAt(i, c.set(PAINT[(i * 5) % PAINT.length]!)));
       mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData['soft'] = true;
       this.cars.push({ mesh, trips, x, z }); this.group.add(mesh);
@@ -147,6 +148,8 @@ function material(a: Assets, shared: RoadShared, land: Land, walk: boolean) {
         transformed.y -= curve * curve / 12742000.0;`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', /* glsl */ `#include <common>
+#define SNOW_K 0.42
+
 varying vec2 vRoad, vDir; varying vec4 vInfo; varying vec3 vWorld;
 uniform mediump sampler2DArray uPhoto; uniform sampler2D uNoise; uniform float uNight, uTime;
 float hash1(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }

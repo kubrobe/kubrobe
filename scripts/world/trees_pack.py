@@ -11,7 +11,7 @@ for k in range(8):
             for sg in (1.5,4,12,40):
                 bx,bw=cv2.GaussianBlur(q,(0,0),sg),cv2.GaussianBlur(w,(0,0),sg); u=ww<0.03; acc[u]=bx[u]; ww[u]=bw[u]
             v=acc/np.maximum(ww,1e-4)[...,None]
-            if m==0: C[k*T:k*T+T,s,:3]=np.clip(v,0,1)**(1/2.2); C[k*T:k*T+T,s,3]=np.clip(w*(1.35 if k not in(5,6) else 1.9),0,1)
+            if m==0: C[k*T:k*T+T,s,:3]=np.clip(v,0,1)**(1/2.2); C[k*T:k*T+T,s,3]=np.clip(w*(1.3 if k!=5 else 1.15),0,1)
             else: N[k*T:k*T+T,s]=np.clip(v,0,1)
 Image.fromarray((C*255).astype('u1')).save(out+'/trees.webp',quality=56,alpha_quality=62,method=5)
 Image.fromarray((cv2.resize(N,(W//2,W//2),interpolation=cv2.INTER_AREA)*255).astype('u1')).save(out+'/trees_n.webp',quality=62,method=5)

@@ -124,6 +124,9 @@ export class Ground {
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', /* glsl */ `#include <common>
 varying vec3 vW;
+
+#define SNOW_K (1.0 - gWater)
+#define WET_K (0.45 * (1.0 - gWater))
 uniform sampler2D uBase, uNoise; uniform vec4 uBaseR; uniform mediump sampler2DArray uPhoto;
 // how a photographed surface varies around its own average
 vec3 grit(float layer, float metres){ vec2 q = vW.xz / metres; return texture(uPhoto, vec3(q, layer)).rgb / max(textureLod(uPhoto, vec3(q, layer), 12.0).rgb, vec3(0.02)); } uniform float uNight, uTime, uLush;
@@ -143,7 +146,7 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
         ${parent ? 'land = mix(texture2D(uParent, (vW.xz - uParentR.xy) * uParentR.zw).rgb, land, rim(q0, 0.12));' : ''}
         ${paint}
         // the pictures from orbit are a little gaudy: bring them back to dust and dry grass
-        land = mix(vec3(dot(land, vec3(0.3, 0.56, 0.14))) * vec3(1.05, 1.0, 0.88), land, 0.6);
+        land = mix(vec3(dot(land, vec3(0.3, 0.56, 0.14))) * vec3(1.05, 1.0, 0.88), land, 0.62) * mix(0.8, 1.0, near);
         // grain at three scales keeps the ground alive close up; it averages out far away
         float g1 = texture2D(uNoise, vW.xz / 310.0).g, g2 = texture2D(uNoise, vW.xz / 47.0).g, g3 = texture2D(uNoise, vW.xz / 9.0).b;
         gWater = smoothstep(0.42, 0.6, mask.r);
@@ -154,23 +157,23 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
           float green = smoothstep(-0.012, 0.03, land.g - max(land.r, land.b) * 0.97), grey = (1.0 - smoothstep(0.02, 0.07, hi - lo)) * (1.0 - green) * mix(smoothstep(0.13, 0.25, lumL), smoothstep(0.3, 0.45, lumL), step(0.2, uLush)), wood = smoothstep(0.25, 0.7, mask.g);
           float c1 = texture2D(uNoise, vW.xz / 53.0).g, c2 = texture2D(uNoise, vW.zx / 14.0).g, c3 = texture2D(uNoise, vW.xz / 2.1).b;
           // grass grows in clumps, thins to dry stalks and gives way to trodden earth and gravel
-          float turfK = smoothstep(0.32, 0.72, green * 0.86 + (c1 - 0.5) * 0.9 + (c2 - 0.5) * 0.7 + (c3 - 0.5) * 0.35 + 0.12 + uLush);
+          float turfK = smoothstep(0.32, 0.72, green * 0.86 + (c1 - 0.5) * 0.9 + (c2 - 0.5) * 0.7 + (c3 - 0.5) * 0.35 + 0.12 + uLush * (1.0 - 0.75 * step(20000.0, vW.z)));
           float stony = smoothstep(0.52, 0.72, c2 * 0.6 + texture2D(uNoise, vW.zx / 31.0).g * 0.5) * (1.0 - turfK);
-          vec3 turf = mix(texture(uPhoto, vec3(vW.xz / 2.7, 0.0)).rgb, texture(uPhoto, vec3(vW.zx / 11.0, 0.0)).rgb, 0.4), soil = mix(texture(uPhoto, vec3(vW.xz / 3.9, 1.0)).rgb, texture(uPhoto, vec3(vW.zx / 17.0, 1.0)).rgb, 0.4);
-          float blade = dot(turf, vec3(0.33));
-          turf = mix(turf, blade * vec3(0.88, 1.14, 0.44), 0.75);
-          turf = mix(turf, blade * vec3(1.42, 1.2, 0.7), smoothstep(0.45, 0.72, c1 * 0.7 + c3 * 0.35) * (1.0 - uLush)); // straw
-          turf *= mix(1.5, 1.0, step(0.2, uLush));
-          soil *= mix(vec3(0.86, 0.86, 0.84), vec3(0.62, 0.6, 0.55), step(0.2, uLush)) * (0.82 + 0.42 * c1);
-          vec3 real = mix(soil, texture(uPhoto, vec3(vW.xz / 1.9, 2.0)).rgb * vec3(2.0, 1.85, 1.6), stony * 0.55);
+          float lushK = uLush * (1.0 - 0.75 * step(20000.0, vW.z)); // Bekobod lies far to the south and is seen in winter
+          vec3 turf = mix(texture(uPhoto, vec3(vW.xz / 2.6, 0.0)).rgb, texture(uPhoto, vec3(vW.zx / 9.7, 0.0)).rgb, 0.35), clover = texture(uPhoto, vec3(vW.xz / 3.7 + 0.31, 4.0)).rgb * vec3(0.9, 0.78, 1.5);
+          vec3 soil = mix(texture(uPhoto, vec3(vW.xz / 3.3, 1.0)).rgb, texture(uPhoto, vec3(vW.zx / 13.0, 1.0)).rgb, 0.4); soil = mix(vec3(dot(soil, vec3(0.35, 0.5, 0.15))), soil, 0.62) * vec3(1.32, 1.27, 1.2);
+          turf = mix(turf, clover, smoothstep(0.42, 0.68, c2 * 0.7 + c1 * 0.35) * smoothstep(0.1, 0.3, lushK)) * vec3(0.98, 0.94, 1.0);
+          turf = mix(turf, dot(turf, vec3(0.33)) * vec3(1.5, 1.28, 0.74), smoothstep(0.42, 0.75, c1 * 0.7 + c3 * 0.35) * (0.85 - lushK * 1.3)); // straw
+          turf *= 0.8 + 0.4 * c2; soil *= 0.82 + 0.36 * c1;
+          vec3 real = mix(soil, texture(uPhoto, vec3(vW.xz / 1.9, 2.0)).rgb * vec3(1.9, 1.8, 1.65), stony * 0.55);
           real = mix(real, turf, turfK);
-          real = mix(real, texture(uPhoto, vec3(vW.xz / 3.2, 3.0)).rgb * 0.8, grey * 0.7 * (1.0 - turfK) * (1.0 - wood));
+          real = mix(real, texture(uPhoto, vec3(vW.xz / 3.2, 3.0)).rgb * 0.95, grey * 0.7 * (1.0 - turfK) * (1.0 - wood));
           // under trees: fallen leaves over dark earth, with moss and thin grass between
-          vec3 litter = soil * mix(vec3(0.95, 0.94, 0.66), vec3(1.3, 1.1, 0.68), smoothstep(0.4, 0.7, c3 * 0.6 + c2 * 0.5));
-          real = mix(real, mix(litter, turf * 0.85, smoothstep(0.36, 0.66, c1 * 0.5 + c2 * 0.4 + c3 * 0.25) * 0.8), wood * 0.9);
+          vec3 litter = soil * mix(vec3(0.78, 0.74, 0.6), vec3(1.15, 0.92, 0.6), smoothstep(0.4, 0.7, c3 * 0.6 + c2 * 0.5));
+          real = mix(real, mix(litter, turf * 0.85, smoothstep(0.34, 0.62, c1 * 0.5 + c2 * 0.4 + c3 * 0.25) * 0.85), wood * 0.9);
           gRelief = dot(real, vec3(0.33));
           float lumR = max(dot(real, vec3(0.3, 0.56, 0.14)), 0.01);
-          real *= clamp(pow(lumL / mix(lumR, 0.12, 0.75), 0.55), 0.6, 1.5);
+          real *= clamp(pow(lumL / mix(lumR, 0.12, 0.75), 0.4), 0.72, 1.3);
           land = mix(land, real, gClose * near * (1.0 - gWater) * 0.92);
         }
         diffuseColor.rgb = mix(land, vec3(0.012, 0.034, 0.034) + land * 0.22, gWater);
@@ -194,7 +197,7 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
         if (gRelief > 0.0) { // pebbles and tufts catch the light
           float fine_ = 1.0 - smoothstep(0.05, 0.5, max(fwidth(vW.x), fwidth(vW.z)));
           vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1);
-          vec2 dh = vec2(dFdx(gRelief), dFdy(gRelief)) * 0.55 * fine_;
+          vec2 dh = vec2(dFdx(gRelief), dFdy(gRelief)) * 0.24 * fine_;
           normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
         }
         if (gWater > 0.01) {

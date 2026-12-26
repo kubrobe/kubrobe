@@ -1,9 +1,10 @@
 /** Puts it all together: loads each country when it is needed and draws one frame for a moment of the journey. */
 import * as THREE from 'three';
 import { LEVELS, TOWNS, toXZ, type Land } from './atlas';
-import { breathe, footprints, heights, image, limit, streetThings, treeSpots } from './load';
+import { breathe, footprints, heights, image, limit, roadLines, streetThings, treeSpots } from './load';
 import { Ground, type LevelData, type Pad } from './ground';
 import { City } from './city';
+import { Roads } from './roads';
 import { plant } from './trees';
 import { loadAssets, type Assets } from './assets';
 import { furnish } from './streets';
@@ -88,17 +89,20 @@ class Country {
     await breathe();
     const clear = at.filter((a) => a.p.clear), kept = (x: number, z: number, tree: boolean) => clear.every((c) => c.p.clear!(x - c.x, z - c.z, tree));
     const city = new City(land, assets, { uNight: this.night, uNoise: { value: this.noise } }, q.fine);
+    const roads = new Roads(land, assets, this.ground.shared, q.fine);
     for (const t of TOWNS[land]) {
-      const [fp, spots, things] = await Promise.all([footprints(t.id), treeSpots(t.id), streetThings(t.id)]);
+      const [fp, spots, things, lines] = await Promise.all([footprints(t.id), treeSpots(t.id), streetThings(t.id), roadLines(t.id)]);
       await breathe();
       const near = (x: number, z: number) => at.some((a) => Math.hypot(x - a.x, z - a.z) < 1500);
+      roads.add(lines, t.rect, this.ground.surface, (x, z) => kept(x, z, false), near, t.id === 'seo' ? 4 : 3);
+      await breathe();
       city.add(fp, t.rect, this.ground.height, (x, z, h) => kept(x, z, false) && (q.fine || h > 14 || near(x, z)), t.id === 'seo' ? 5 : 3);
       const trees = plant(land, assets, spots, t.rect, Math.round((spots.length / 2) * q.trees), this.ground.height, land === 'uz' ? [7, 14] : [8, 15], land === 'uz' ? '#dfe4c4' : '#d2ddc8', (x, z) => !kept(x, z, true));
       const street = furnish(things, t.rect, this.ground.height, this.night, q.fine ? 3000 : 900, (x, z) => !kept(x, z, false));
       this.scene.add(trees, street.group); this.ticks.push(street.tick);
       await breathe();
     }
-    this.scene.add(city.group);
+    this.scene.add(city.group, roads.group);
     const ctx: PlaceContext = { height: this.ground.height, night: this.night, noise: this.noise, fine: q.fine, renderer };
     for (const a of at) {
       if (!a.p.build) continue;

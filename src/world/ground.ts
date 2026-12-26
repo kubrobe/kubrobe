@@ -57,6 +57,17 @@ export class Ground {
   /** Terrain height at a point, in metres. */
   height = (x: number, z: number) => sample(this.finest(x, z).heights, x, z);
 
+  private grids: { r: Rect; nx: number; nz: number; h: (i: number, j: number) => number }[] = [];
+  /** Height of the drawn surface itself, triangle by triangle, for things that lie flat on it. */
+  surface = (x: number, z: number) => {
+    const g = this.grids[this.levels.indexOf(this.finest(x, z))]!, r = g.r;
+    const fx = Math.min(Math.max(((x - r[0]) / (r[1] - r[0])) * g.nx, 0), g.nx - 1e-3), fz = Math.min(Math.max(((z - r[2]) / (r[3] - r[2])) * g.nz, 0), g.nz - 1e-3);
+    const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, b = g.h(i + 1, j), c = g.h(i, j + 1);
+    if (u + v <= 1) { const a = g.h(i, j); return a + u * (b - a) + v * (c - a); }
+    const d = g.h(i + 1, j + 1);
+    return d + (1 - u) * (c - d) + (1 - v) * (b - d);
+  };
+
   private mesh(l: LevelData, index: number, step: number) {
     const g = l.heights, r = g.rect, nx = Math.floor((g.w - 1) / step), nz = Math.floor((g.h - 1) / step);
     const kids = this.levels.filter((k, i) => i > index && (index === 0 ? i === 1 : inside(r, (k.heights.rect[0] + k.heights.rect[1]) / 2, (k.heights.rect[2] + k.heights.rect[3]) / 2)));
@@ -64,6 +75,7 @@ export class Ground {
     const W = nx + 3, H = nz + 3, pos = new Float32Array(W * H * 3), nor = new Int8Array(W * H * 4);
     const cx = (r[1] - r[0]) / nx, cz = (r[3] - r[2]) / nz;
     const hAt = (i: number, j: number) => g.data[Math.min(g.h - 1, Math.round((j / nz) * (g.h - 1))) * g.w + Math.min(g.w - 1, Math.round((i / nx) * (g.w - 1)))]!;
+    this.grids[index] = { r, nx, nz, h: hAt };
     for (let j = -1, k = 0; j <= nz + 1; j++) for (let i = -1; i <= nx + 1; i++, k++) {
       const ci = Math.min(Math.max(i, 0), nx), cj = Math.min(Math.max(j, 0), nz), x = r[0] + ci * cx, z = r[2] + cj * cz;
       let y = hAt(ci, cj);

@@ -110,5 +110,14 @@ export async function streetThings(id: string): Promise<{ cars: Int16Array; lamp
   return { cars: new Int16Array(buf, 8, nc * 3), lamps: new Int16Array(buf, 8 + nc * 6, nl * 3) };
 }
 
+/** Road centre lines, small ones first. */
+export interface RoadList { count: number; rank: Uint8Array; width: Uint8Array; points: Uint16Array; xy: Int16Array; near: Uint8Array; }
+export async function roadLines(id: string): Promise<RoadList> {
+  const buf = await unzip(`${id}.r.gz`), [count, total] = new Uint32Array(buf, 0, 2) as unknown as [number, number];
+  const rank = new Uint8Array(count), width = new Uint8Array(count), points = new Uint16Array(count), head = new DataView(buf, 8);
+  for (let i = 0; i < count; i++) { rank[i] = head.getUint8(i * 4); width[i] = head.getUint8(i * 4 + 1); points[i] = head.getUint16(i * 4 + 2, true); }
+  return { count, rank, width, points, xy: new Int16Array(buf, 8 + count * 4, total * 2), near: new Uint8Array(buf, 8 + count * 4 + total * 4, total) };
+}
+
 /** Give the page a chance to breathe between heavy steps. */
 export const breathe = () => new Promise<void>((r) => setTimeout(r, 0));

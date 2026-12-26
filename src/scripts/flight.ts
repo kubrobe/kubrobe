@@ -177,6 +177,9 @@ export async function start() {
     if (!drag && Math.abs(vel) > 0.0006) { const k = Math.exp(-dt * 2.2); want.az *= k; want.el *= k; }
     const sp = 1 - Math.exp(-dt * 9);
     spin.az += (want.az - spin.az) * sp; spin.el += (want.el - spin.el) * sp;
+    // waiting above for a country: the picture hardly changes, so leave the time to the loading
+    const above = phone && held(cur) !== cur;
+    if (above && !dim && now - lastDraw < 160) return;
     const moving = target !== cur || dim > 0 || Math.abs(want.az - spin.az) + Math.abs(want.el - spin.el) > 0.02;
     // still pictures only need water, smoke and cloud to move: half the pace is plenty
     if (!moving && !stale && now - lastDraw < 32) return;
@@ -189,9 +192,9 @@ export async function start() {
     if (km) { const p = path.at(t), n = Math.round(toBekobod(p.lon, p.lat, p.dist)); km.textContent = `${n.toLocaleString('en-US')} km`; }
     waiting(t !== cur);
     // far too heavy: do not wait for a second's worth of frames
-    if (phone && moving && gap > 90 && gap < 2000) { if (++crawl >= 5 && scale > 0.42) { scale = Math.max(0.42, scale * 0.7); world.size(innerWidth, canvas.clientHeight, q.dpr * scale); crawl = 0; } } else if (gap < 60) crawl = 0;
+    if (phone && moving && !above && gap > 90 && gap < 2000) { if (++crawl >= 5 && scale > 0.42) { scale = Math.max(0.42, scale * 0.7); world.size(innerWidth, canvas.clientHeight, q.dpr * scale); crawl = 0; } } else if (gap < 60) crawl = 0;
     // too heavy for this device: draw fewer pixels
-    if (moving && gap < 250) {
+    if (moving && !above && gap < 250) {
       frames++; if (gap > 27) slow++;
       if (frames >= 45) { if (slow > 24 && scale > 0.5) { scale *= 0.82; world.size(innerWidth, canvas.clientHeight, q.dpr * scale); } frames = slow = 0; }
     }

@@ -17,6 +17,9 @@ export const EDGE = { x: 0, y: 0, z: 0, w: 1 };
 /** What the air does to every surface: seconds for the wind in the leaves, how much of the sky has drifting clouds, lying snow, wetness. */
 export const AIR = { x: 0, y: 0, z: 0, w: 0 };
 
+/** How far into the night it is (x): street light then reaches up onto whatever stands about. */
+export const NIGHT = { x: 0, y: 0, z: 0, w: 0 };
+
 /** For vertex shaders, after mvPosition is known. */
 export const EDGE_GLSL = /* glsl */ `
 #ifdef USE_FOG
@@ -36,9 +39,17 @@ let installed = false;
 export function installHaze() {
   if (installed) return;
   installed = true;
-  for (const lib of Object.values(THREE.ShaderLib)) if ('fogColor' in lib.uniforms) { const u = lib.uniforms as Record<string, THREE.IUniform>; u.uEdge = { value: EDGE }; u.uAir = { value: AIR }; }
+  for (const lib of Object.values(THREE.ShaderLib)) if ('fogColor' in lib.uniforms) { const u = lib.uniforms as Record<string, THREE.IUniform>; u.uEdge = { value: EDGE }; u.uAir = { value: AIR }; u.uNightFill = { value: NIGHT }; }
   THREE.ShaderChunk.fog_pars_vertex += '\n#ifdef USE_FOG\nuniform vec4 uEdge, uAir; varying float vGone;\n#endif';
-  THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vGone; uniform vec4 uAir;\n#endif';
+  THREE.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vGone; uniform vec4 uAir, uNightFill;\n#endif';
+  // trees, people and walls after sunset: warm light off the streets on their sides, a little moon on top
+  THREE.ShaderChunk.lights_fragment_end += /* glsl */ `
+#ifdef USE_FOG
+  if (uNightFill.x > 0.0) {
+    float skyward = clamp(dot(normal, viewMatrix[1].xyz), 0.0, 1.0);
+    reflectedLight.indirectDiffuse += (material.diffuseColor * 1.25 + 0.024) * uNightFill.x * mix(vec3(0.62, 0.42, 0.25), vec3(0.14, 0.18, 0.3), skyward);
+  }
+#endif`;
   // past the edge the ground drops into the dark, and everything standing on it goes with it
   THREE.ShaderChunk.project_vertex += EDGE_GLSL;
   // soft shadows of clouds drift over the land

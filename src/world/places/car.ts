@@ -81,6 +81,25 @@ export function carGeometry(fine = true, kind = 'saloon') {
   const g = mergeGeometries(parts)!; g.computeBoundingSphere(); made.set(key, g); return g;
 }
 
+/** The same car from far off: a body, a glasshouse with its roof, two axles. Under sixty triangles. */
+export function farCar(kind = 'saloon') {
+  const key = `far${kind}`, old = made.get(key); if (old?.attributes.position && (old.attributes.position as THREE.BufferAttribute).array) return old;
+  const T = TYPES[kind]!, [z0, z1] = T.long, roofs = T.ribs.filter((q) => q[4] > 0), w = Math.max(...T.ribs.map((q) => q[1])), high = Math.max(...T.ribs.map((q) => q[3])), belt = high * 0.63;
+  const back = roofs[0]![0], front = roofs[roofs.length - 1]![0], len = front - back;
+  const box = (wide: number, h: number, d: number, y: number, z: number, k: number) => {
+    const g = new THREE.BoxGeometry(wide, h, d).translate(0, y, z).toNonIndexed(); g.deleteAttribute('uv');
+    g.setAttribute('aPart', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position!.count }, () => [...PART[k]!, k]).flat(), 4));
+    return g;
+  };
+  const g = mergeGeometries([
+    box(w * 2, belt - T.sill, z1 - z0, (belt + T.sill) / 2, (z0 + z1) / 2, 1),
+    box(w * 1.6, high - belt - 0.08, len * 0.82, (belt + high - 0.08) / 2, (back + front) / 2 - len * 0.04, 2),
+    box(w * 1.45, 0.08, len * 0.6, high - 0.04, (back + front) / 2 - len * 0.06, 1),
+    ...T.axle.map((z) => box(w * 2.04, T.wheel * 1.7, T.wheel * 1.8, T.wheel * 0.85, z, 3)),
+  ])!;
+  g.computeBoundingSphere(); made.set(key, g); return g;
+}
+
 /** Paint that mirrors the sky, glass, rubber and lamps in one material. The paint colour is the instance's own; lamps come on with the night. */
 export function carMaterial(night?: { value: number }) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 });

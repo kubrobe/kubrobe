@@ -11,7 +11,7 @@ import type { Assets } from './assets';
 import { FACADE_HEAD, STYLES, facadeUniforms } from './facade';
 
 /** Styles (facade.ts) per kind of building: house, flats, offices, works, public. Flats further down the list are the taller ones. */
-const LOOKS: Record<Land, number[][]> = { uz: [[1], [0, 8, 12, 0, 8, 9], [7, 6, 11, 10], [3], [2, 10]], kr: [[5, 5, 13], [4, 9, 4, 12], [6, 7, 11, 13], [3], [2, 7]] };
+const LOOKS: Record<Land, number[][]> = { uz: [[1], [0, 8, 12, 0, 8, 9], [7, 6, 11, 10], [3], [2, 10]], kr: [[5, 5, 13], [4, 9, 12, 8, 4, 0, 9], [6, 7, 11, 13], [3], [2, 7]] };
 /** Washes of colour over roofs and small things, so neighbours differ. */
 const TINTS = ['#ffffff', '#f1e6d4', '#e4d3bb', '#d9dde0', '#f6efe4', '#cfc4b4', '#ead9c6', '#dfe3da'];
 const PITCHED = [0, 0, 0, 1, 1, 2, 3], FLAT: Record<Land, number[]> = { uz: [4, 5, 5], kr: [4, 5, 2, 2] };
@@ -143,6 +143,18 @@ export class City {
           face([[x0, y0, z0], [x0, y1, z0], [x1, y1, z1], [x1, y0, z1]], [[0, -1.5], [0, y1 - lo], [a, y1 - lo], [a, -1.5]]);
           if (parapet && this.fine) { layer = ROOF + 5; face([[x1, top, z1], [x1, y1, z1], [x0, y1, z0], [x0, top, z0]], [[0, 0], [0, parapet], [l, parapet], [l, 0]]); }
         }
+        // where a wall meets the ground: a darker footing and a strip of paving; on flat roofs, a capping stone
+        if (close) for (let k = 0; k < n; k++) {
+          const [x0, z0] = P[k]!, [x1, z1] = P[(k + 1) % n]!, l = Math.hypot(x1 - x0, z1 - z0);
+          if (l < 2.4) continue;
+          const ox_ = (z1 - z0) / l, oz_ = -(x1 - x0) / l;
+          const rim = (from: number, to: number, y: number) => face([[x0 + ox_ * from, y, z0 + oz_ * from], [x1 + ox_ * from, y, z1 + oz_ * from], [x1 + ox_ * to, y, z1 + oz_ * to], [x0 + ox_ * to, y, z0 + oz_ * to]], [[0, 0], [l, 0], [l, to - from], [0, to - from]]);
+          layer = ROOF;
+          face([[x0 + ox_ * 0.07, lo - 1, z0 + oz_ * 0.07], [x0 + ox_ * 0.07, lo + 0.55, z0 + oz_ * 0.07], [x1 + ox_ * 0.07, lo + 0.55, z1 + oz_ * 0.07], [x1 + ox_ * 0.07, lo - 1, z1 + oz_ * 0.07]], [[0, 0], [0, 1.55], [l, 1.55], [l, 0]]);
+          rim(0, 0.07, lo + 0.55);
+          layer = ROOF + 5; rim(0.07, 1.25, lo + 0.16);
+          if (!pitched && kind !== 3) rim(-0.28, 0.06, top + parapet + 0.02);
+        }
         if (close) for (let k = 0; k < n; k++) dress(P[k]!, P[(k + 1) % n]!, { lo, top, floors, floor, wall, bay, kind, pitched, close });
         seed = (b * 73 + p * 31) & 255;
         // the longest wall sets which way the roof runs
@@ -179,12 +191,31 @@ export class City {
             // turn every triangle to face up
             if ((B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) > 0) idx.push(s + i, s + j, s + k); else idx.push(s + i, s + k, s + j);
           }
+          let cx = 0, cz = 0, up = top;
+          for (const [x, z] of P) { cx += x / n; cz += z / n; }
+          // many taller blocks end in a set-back top floor, so the skyline is not a row of boxes
+          if (n <= 6 && h > 11 && area > 160 && kind !== 3 && r2 > 0.4) {
+            const Q = P.map(([x, z]) => [cx + (x - cx) * 0.74, cz + (z - cz) * 0.74] as [number, number]), y0 = top, y1 = top + floor, a0 = y0 - lo, a1 = y1 - lo;
+            tall = floors + 1;
+            for (let k = 0; k < n; k++) {
+              const [x0, z0] = Q[k]!, [x1, z1] = Q[(k + 1) % n]!, l = Math.hypot(x1 - x0, z1 - z0);
+              if (l < 0.2) continue;
+              wide = Math.min(250, Math.max(1, Math.round(l / bay))); layer = l < 2.4 ? ROOF + 5 : wall;
+              face([[x0, y0, z0], [x0, y1, z0], [x1, y1, z1], [x1, y0, z1]], [[0, a0], [0, a1], [wide * bay, a1], [wide * bay, a0]]);
+            }
+            layer = ROOF + roof;
+            const c = v;
+            for (const [x, z] of Q) { const [a, b] = flatUV(x, z); put([x, y1, z], [0, 1, 0], a, b); }
+            for (const f of THREE.ShapeUtils.triangulateShape(Q.map(([x, z]) => new THREE.Vector2(x, z)), [])) {
+              const [i, j, k] = f as [number, number, number], A = Q[i]!, B = Q[j]!, C = Q[k]!;
+              if ((B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) > 0) idx.push(c + i, c + j, c + k); else idx.push(c + i, c + k, c + j);
+            }
+            up = y1;
+          }
           if (area > 90 && kind !== 3 && (this.fine || h > 14)) {
-            let cx = 0, cz = 0;
-            for (const [x, z] of P) { cx += x / n; cz += z / n; }
             const many = Math.min(7, 1 + (area / 160) | 0);
             layer = ROOF + 5;
-            if (h > 11) block(cx, top, cz, 2.2, 1.8, 2.7, ux, uz); // stair and lift house
+            if (h > 11) block(cx, up, cz, 2.2, 1.8, 2.7, ux, uz); // stair and lift house
             for (let j = 0; j < many; j++) {
               const q = P[(j * 2 + seed) % n]!, t = 0.3 + 0.45 * ((seed * (j + 3) * 0.137) % 1);
               block(cx + (q[0] - cx) * t, top, cz + (q[1] - cz) * t, 0.45 + 0.5 * ((j * 0.37 + r1) % 1), 0.4, 0.55 + 0.5 * ((j * 0.61 + r2) % 1), ux, uz);

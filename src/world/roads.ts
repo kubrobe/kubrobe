@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { Land, Rect } from './atlas';
 import type { RoadList } from './load';
 import type { Assets } from './assets';
-import { carGeometry, carMaterial, kindOf } from './places/car';
+import { carGeometry, carMaterial, farCar, kindOf } from './places/car';
 import { PAINT } from './streets';
 
 export interface RoadShared { uNight: { value: number }; uTime: { value: number }; uNoise: { value: THREE.Texture } }
@@ -30,7 +30,7 @@ export class Roads {
   private road: THREE.Material;
   private walk: THREE.Material;
   private lanes: Lane[] = [];
-  private cars: { mesh: THREE.InstancedMesh; trips: Trip[]; x: number; z: number }[] = [];
+  private cars: { mesh: THREE.InstancedMesh; far: THREE.InstancedMesh; trips: Trip[]; x: number; z: number }[] = [];
   private night: { value: number };
   constructor(private land: Land, assets: Assets, shared: RoadShared, private fine: boolean) {
     this.night = shared.uNight;
@@ -113,19 +113,32 @@ export class Roads {
     const mat = carMaterial(), c = new THREE.Color(), sort = new Map<string, Trip[]>();
     for (const [key, trips] of cells) trips.forEach((t, i) => { const k = `${key},${kindOf(this.land, i + key.length * 7)}`; (sort.get(k) ?? sort.set(k, []).get(k)!).push(t); });
     for (const [key, trips] of sort) {
-      const mesh = new THREE.InstancedMesh(carGeometry(false, key.split(',')[2]), mat, trips.length), [x, z] = key.split(',').map((v) => +v * 1000) as [number, number];
-      trips.forEach((_, i) => mesh.setColorAt(i, c.set(PAINT[(i * 5) % PAINT.length]!)));
-      mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData['soft'] = true;
-      this.cars.push({ mesh, trips, x, z }); this.group.add(mesh);
+      const kind = key.split(',')[2], [x, z] = key.split(',').map((v) => +v * 1000) as [number, number];
+      const fill = (g: THREE.BufferGeometry) => {
+        const o = new THREE.InstancedMesh(g, mat, trips.length);
+        trips.forEach((_, i) => o.setColorAt(i, c.set(PAINT[(i * 5) % PAINT.length]!)));
+        o.frustumCulled = false; o.receiveShadow = true; o.userData['soft'] = true;
+        this.group.add(o);
+        return o;
+      };
+      this.cars.push({ mesh: fill(carGeometry(false, kind)), far: fill(farCar(kind)), trips, x, z });
     }
   }
   private m = new THREE.Matrix4();
-  tick = (time: number, focus: THREE.Vector3) => {
-    for (const { mesh, trips, x, z } of this.cars) {
-      mesh.visible = this.night.value < 0.6 && Math.hypot(x - focus.x, z - focus.z) < 1300;
+  private paint = new THREE.Color();
+  /** Cars near the eye keep their shape; the rest, a few pixels long, are boxes. */
+  tick = (time: number, focus: THREE.Vector3, eye: THREE.Vector3 = focus) => {
+    const reach = (this.fine ? 600 : 260) ** 2;
+    for (const { mesh, far, trips, x, z } of this.cars) {
+      mesh.visible = far.visible = this.night.value < 0.6 && Math.hypot(x - focus.x, z - focus.z) < 1300;
       if (!mesh.visible) continue;
-      trips.forEach((t, i) => mesh.setMatrixAt(i, drive(t, time, this.m)));
-      mesh.instanceMatrix.needsUpdate = true;
+      let near = 0, rest = 0;
+      trips.forEach((t, i) => {
+        const e = drive(t, time, this.m).elements, close = (e[12]! - eye.x) ** 2 + (e[13]! - eye.y) ** 2 + (e[14]! - eye.z) ** 2 < reach;
+        const o = close ? mesh : far, k = close ? near++ : rest++;
+        o.setMatrixAt(k, this.m); o.setColorAt(k, this.paint.set(PAINT[(i * 5) % PAINT.length]!));
+      });
+      for (const [o, n] of [[mesh, near], [far, rest]] as const) { o.count = n; o.instanceMatrix.needsUpdate = true; o.instanceColor!.needsUpdate = true; }
     }
   };
 }

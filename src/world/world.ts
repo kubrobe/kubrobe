@@ -10,7 +10,7 @@ import { loadAssets, type Assets } from './assets';
 import { furnish } from './streets';
 import { flock, infill } from './infill';
 import { Fall, type Weather } from './weather';
-import { AIR, EDGE, Sky, installHaze, noiseTexture, type Skies } from './sky';
+import { AIR, EDGE, Sky, installHaze, noiseTexture, type Skies, NIGHT } from './sky';
 import { Post } from './post';
 import { Light, MOODS } from './moods';
 import { aimLocal, type Pose } from './rig';
@@ -240,6 +240,7 @@ class Country {
       this.scene.environment = this.envTarget.texture;
     }
     this.scene.environmentIntensity = l.fill * 1.25;
+    NIGHT.x = l.night;
     this.sun.color.copy(l.sunColor); this.sun.intensity = l.sunPower;
     this.fog.color.copy(l.haze).multiplyScalar(show);
     // the higher the camera, the less air it looks through

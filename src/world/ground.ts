@@ -22,9 +22,11 @@ export class Ground {
   group = new THREE.Group();
   shared: { uNight: { value: number }; uTime: { value: number }; uNoise: { value: THREE.Texture } };
   private levels: LevelData[];
+  private lite: boolean;
 
   constructor(levels: LevelData[], noise: THREE.Texture, private photos: THREE.DataArrayTexture, pads: Pad[], step: number, private lush = 0) {
     this.levels = levels;
+    this.lite = step > 1; // phones
     this.shared = { uNight: { value: 0 }, uTime: { value: 0 }, uNoise: { value: noise } };
     // Finer grids meet the coarser ground at their rim, so there is no cliff between levels.
     levels.forEach((l, i) => {
@@ -104,6 +106,7 @@ export class Ground {
   private material(l: LevelData, index: number) {
     const parent = index > 0 ? this.levels[Math.min(index, 2) - 1]! : null, n = l.details.length, shared = this.shared;
     const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+    if (this.lite) (m as unknown as { defines: Record<string, string> }).defines = { STANDARD: '', LITE: '' };
     m.customProgramCacheKey = () => `ground${n}${parent ? 'p' : ''}${index > 1 ? 'n' : ''}`;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared, {
@@ -172,20 +175,32 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
         gWater = smoothstep(0.42, 0.6, mask.r);
         land *= mix(1.0 + (g1 - 0.5) * 0.35 + (g2 - 0.5) * 0.4 + (g3 - 0.5) * 0.34, 1.0, gWater * 0.9);
         // close to the camera, real grass, earth and paving take over from the satellite picture
-        if (gClose > 0.0 && gWater < 0.99) {
+        if (gClose > 0.0 && near > 0.0 && gWater < 0.99) {
           float lumL = dot(land, vec3(0.3, 0.56, 0.14)), hi = max(max(land.r, land.g), land.b), lo = min(min(land.r, land.g), land.b);
           float green = smoothstep(-0.012, 0.03, land.g - max(land.r, land.b) * 0.97), grey = (1.0 - smoothstep(0.02, 0.07, hi - lo)) * (1.0 - green) * mix(smoothstep(0.13, 0.25, lumL), smoothstep(0.3, 0.45, lumL), step(0.2, uLush)), wood = smoothstep(0.25, 0.7, mask.g);
           float c1 = texture2D(uNoise, vW.xz / 53.0).g, c2 = texture2D(uNoise, vW.zx / 14.0).g, c3 = texture2D(uNoise, vW.xz / 2.1).b;
           // grass grows in clumps, thins to dry stalks and gives way to trodden earth and gravel
           float turfK = smoothstep(0.32, 0.72, green * 0.86 + (c1 - 0.5) * 0.9 + (c2 - 0.5) * 0.7 + (c3 - 0.5) * 0.35 + 0.12 + uLush * (1.0 - 0.75 * step(20000.0, vW.z)));
+          #ifndef LITE
           float stony = smoothstep(0.52, 0.72, c2 * 0.6 + texture2D(uNoise, vW.zx / 31.0).g * 0.5) * (1.0 - turfK);
+#endif
           float lushK = uLush * (1.0 - 0.75 * step(20000.0, vW.z)); // Bekobod lies far to the south and is seen in winter
+#ifdef LITE // a phone reads each surface once
+          vec3 turf = texture(uPhoto, vec3(vW.xz / 2.6, 0.0)).rgb, clover = turf * vec3(0.92, 0.84, 1.3);
+          vec3 soil = texture(uPhoto, vec3(vW.xz / 3.3, 1.0)).rgb;
+          soil = mix(vec3(dot(soil, vec3(0.35, 0.5, 0.15))), soil, 0.62) * vec3(1.32, 1.27, 1.2);
+#else
           vec3 turf = mix(texture(uPhoto, vec3(vW.xz / 2.6, 0.0)).rgb, texture(uPhoto, vec3(vW.zx / 9.7, 0.0)).rgb, 0.35), clover = texture(uPhoto, vec3(vW.xz / 3.7 + 0.31, 4.0)).rgb * vec3(0.9, 0.78, 1.5);
           vec3 soil = mix(texture(uPhoto, vec3(vW.xz / 3.3, 1.0)).rgb, texture(uPhoto, vec3(vW.zx / 13.0, 1.0)).rgb, 0.4); soil = mix(vec3(dot(soil, vec3(0.35, 0.5, 0.15))), soil, 0.62) * vec3(1.32, 1.27, 1.2);
+#endif
           turf = mix(turf, clover, smoothstep(0.42, 0.68, c2 * 0.7 + c1 * 0.35) * smoothstep(0.1, 0.3, lushK)) * vec3(0.98, 0.94, 1.0);
           turf = mix(turf, dot(turf, vec3(0.33)) * vec3(1.5, 1.28, 0.74), smoothstep(0.42, 0.75, c1 * 0.7 + c3 * 0.35) * (0.85 - lushK * 1.3)); // straw
           turf *= 0.8 + 0.4 * c2; soil *= 0.82 + 0.36 * c1;
+#ifdef LITE
+          vec3 real = soil;
+#else
           vec3 real = mix(soil, texture(uPhoto, vec3(vW.xz / 1.9, 2.0)).rgb * vec3(1.9, 1.8, 1.65), stony * 0.55);
+#endif
           real = mix(real, turf, turfK);
           real = mix(real, texture(uPhoto, vec3(vW.xz / 3.2, 3.0)).rgb * 0.95, grey * 0.7 * (1.0 - turfK) * (1.0 - wood));
           // under trees: fallen leaves over dark earth, with moss and thin grass between
@@ -199,11 +214,14 @@ float lampAt(vec2 w, float lod){ float s = 0.0; vec2 q; ${l.details.map((_, i) =
         diffuseColor.rgb = mix(land, vec3(0.012, 0.034, 0.034) + land * 0.22, gWater);
         // street lamps where the roads are; farther out, a scatter of lights where the image shows a town
         float lum = dot(land, vec3(0.33)), sat = max(max(land.r, land.g), land.b) - min(min(land.r, land.g), land.b);
-        float town = smoothstep(0.075, 0.19, lum) * smoothstep(0.07, 0.02, sat);
-        float spark = smoothstep(0.72, 0.95, texture2D(uNoise, vW.xz / 2600.0).a) * 3.0 + 0.16;
+        float town = 0.0, spark = 0.0, dots = 0.0;
+        if (uNight > 0.0) { // nothing to light by day
+        town = smoothstep(0.075, 0.19, lum) * smoothstep(0.07, 0.02, sat);
+        spark = smoothstep(0.72, 0.95, texture2D(uNoise, vW.xz / 2600.0).a) * 3.0 + 0.16;
         spark *= 0.25 + 1.7 * smoothstep(0.4, 0.66, texture2D(uNoise, vW.xz / 5300.0).g) * smoothstep(0.3, 0.62, texture2D(uNoise, vW.xz / 900.0).g);
         // single lamps and headlights, dissolving into an even glow with distance
-        float dots = smoothstep(0.62, 0.92, texture2D(uNoise, vW.xz / 1500.0).a);
+        dots = smoothstep(0.62, 0.92, texture2D(uNoise, vW.xz / 1500.0).a);
+        }
         gLamp = mask.b * mask.b * (0.22 + 3.2 * dots) + (1.0 - near) * town * spark * 1.1;
         gShore = 0.0;
         if (gWater > 0.01 && uNight > 0.05) { // lights on the bank draw long streaks on the river

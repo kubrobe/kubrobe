@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 //   xvfb-run -a node isle.mjs suwon pack       packs frames that are already there
 // The camera comes from src/data/islands.ts, so an opened map starts exactly where the film is. GAIN is how much brighter than the map.
 const HERE = import.meta.dirname, SITE = process.env.SITE ?? path.resolve(HERE, '../../..'), out = process.env.OUT ?? 'out';
-const [id, first = '0', step = '1'] = process.argv.slice(2), GAIN = { bekobod: 1.15, tashkent: 1.08, campus: 1.15, suwon: 1.3, seoul: 1.5 }[id], dir = `${out}/${id}`;
+const [id, first = '0', step = '1'] = process.argv.slice(2), GAIN = { bekobod: 0.97, tashkent: 1.0, campus: 0.9, suwon: 1.3, seoul: 1.45 }[id], dir = `${out}/${id}`;
 const W = 1000, H = 640, TOP = 190, LOOP = 144, FADE = 12; // a square picture, cut to its middle; the last frames run into the first
 fs.mkdirSync(dir, { recursive: true });
 const pack = () => {

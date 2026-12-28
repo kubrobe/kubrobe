@@ -3,6 +3,7 @@ import '@/styles/global.css';
 import Seo from '@/components/Seo.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
+import Terminal from '@/components/Terminal.astro';
 import { showPlaceholders } from '@/data/profile';
 import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 
@@ -34,5 +35,6 @@ const { title, description, type, noindex = false } = Astro.props;
     <Header />
     <main id="main" tabindex="-1" class="outline-none"><slot /></main>
     <Footer />
+    <Terminal />
   </body>
 </html>

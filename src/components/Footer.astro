@@ -5,7 +5,10 @@ const year = new Date().getFullYear();
 <footer class="ft kb-col">
   <p>© {year} {profile.name}</p>
   <p>{profile.location.display}</p>
+  <button type="button" class="ft-term kb-mono" data-term-open hidden>Terminal</button>
 </footer>
 <style>
-  .ft { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin-top: clamp(72px, 11vw, 120px); padding-block: 24px calc(32px + env(safe-area-inset-bottom)); font-size: 0.875rem; color: var(--kb-ink-2); }
+  .ft { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; margin-top: clamp(72px, 11vw, 120px); padding-block: 24px calc(32px + env(safe-area-inset-bottom)); font-size: 0.875rem; color: var(--kb-ink-2); }
+  .ft-term { min-height: 44px; min-width: 44px; color: var(--kb-sage); cursor: pointer; }
+  @media (hover: hover) { .ft-term:hover { color: var(--kb-sage-hi); } }
 </style>

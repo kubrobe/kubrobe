@@ -17,6 +17,10 @@ Calm and Apple-like: pure black, cream text, one grey-sage accent, a single quie
 - No labels above headings, catalogue numbers, decorative arrows, badges or dots. A hollow dot in the path means it has not happened yet.
 - Motion is springy and short, uses `transform` and `opacity`, and stops for `prefers-reduced-motion`. Keep `animation-timeline` in its own rule with higher specificity, or Lightning CSS folds it into the shorthand and breaks it.
 
+## Terminal
+
+`Terminal.astro` is on every page and opens from the footer or with the ` key. Answers come from the same data as the pages, so new projects appear by themselves. It prints text and links only and never evaluates input. New commands go in both `help` and `commands`.
+
 ## Islands
 
 `/work/islands/` shows five six-second recordings (about 300 KB each, loaded one at a time when shown). The full 3D version stays on its own branch and is linked in preview builds only (`src/data/islands.ts`). No home is marked or mentioned.

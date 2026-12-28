@@ -55,8 +55,8 @@ const on = (c: readonly [number, number], x: number, z: number) => [c[0] + x, c[
 export const islands: Island[] = [
   {
     id: 'seoul', name: 'Seoul', sub: 'Next: work here', land: 'kr', mood: 'dusk', race: races.seoul, r: 430,
-    home: { at: NAMSAN, h: -52, dist: 1806, az: -44, el: 16 }, open: { at: NAMSAN, h: 60, dist: 900, az: -44, el: 26 }, walk: { at: on(NAMSAN, 74, -2), way: 268, up: 16 },
-    phone: [69, 31.6, 64.5], wide: [87, 66, 27],
+    home: { at: NAMSAN, h: -52, dist: 2131, az: -44, el: 16 }, open: { at: NAMSAN, h: 60, dist: 900, az: -44, el: 26 }, walk: { at: on(NAMSAN, 74, -2), way: 268, up: 16 },
+    phone: [68, 44, 62], wide: [87, 66, 27],
     spots: [
       { id: 'contact', name: 'Namsan', menu: 'Seoul', at: NAMSAN, h: 110, dist: 520, az: -30, el: 12, pin: 244, line: ['Next:', 'work in Seoul.'] },
       { id: 'lotte', name: 'Lotte World Tower', at: [4645, -12535], h: 240, dist: 1500, az: -60, el: 14, pin: 560, line: ['Lotte World Tower'], note: '123 floors, the tallest building in Korea.' },
@@ -64,8 +64,8 @@ export const islands: Island[] = [
   },
   {
     id: 'suwon', name: 'Suwon', sub: 'My exchange is coming up', land: 'kr', mood: 'sunset', race: races.suwon, r: 330,
-    home: { at: SUWON, h: -73, dist: 1287, az: -190, el: 28 }, open: { at: SUWON, h: 0, dist: 640, az: -190, el: 36 }, walk: { at: on(SUWON, -40, -58), way: 325, up: 4 },
-    phone: [30, 64.5, 60.5], wide: [76, 26, 26],
+    home: { at: SUWON, h: -73, dist: 1625, az: -190, el: 28 }, open: { at: SUWON, h: 0, dist: 640, az: -190, el: 36 }, walk: { at: on(SUWON, -40, -58), way: 325, up: 4 },
+    phone: [32, 82, 62], wide: [76, 26, 26],
     spots: [
       { id: 'exchange', name: 'Ajou University', menu: 'Suwon', at: on(SUWON, -40, -30), h: 8, dist: 330, az: -205, el: 24, pin: 40, line: ['Ajou University', 'in Suwon.'] },
       { id: 'pitch', name: 'Football field', at: on(SUWON, -141, 224), h: 2, dist: 170, az: -170, el: 26, pin: 14, line: ['Football field'], note: 'On the lower side of the campus.' },
@@ -73,8 +73,8 @@ export const islands: Island[] = [
   },
   {
     id: 'tashkent', name: 'Tashkent', sub: 'The city I study in', land: 'uz', mood: 'afternoon', race: races.tashkent, r: 235,
-    home: { at: SQUARE, h: -42, dist: 917, az: -100, el: 24 }, open: { at: on(SQUARE, 70, 20), h: 8, dist: 420, az: -100, el: 30 },
-    phone: [69, 99.3, 63], wide: [60, 73, 28],
+    home: { at: SQUARE, h: -42, dist: 1082, az: -100, el: 24 }, open: { at: on(SQUARE, 70, 20), h: 8, dist: 420, az: -100, el: 30 },
+    phone: [68, 120, 62], wide: [60, 73, 28],
     spots: [
       { id: 'city', name: 'Amir Temur square', menu: 'Tashkent', at: SQUARE, h: 6, dist: 130, az: -70, el: 22, pin: 20, line: ['The city', 'I study in.'], note: 'Amir Temur square is the middle of it. The university is a drive to the south east.' },
       { id: 'hotel', name: 'Hotel Uzbekistan', at: on(SQUARE, 262, -21), h: 34, dist: 330, az: -98, el: 13, pin: 82, line: ['Hotel Uzbekistan'], note: 'The open-book building on Amir Temur square.' },
@@ -83,8 +83,8 @@ export const islands: Island[] = [
   },
   {
     id: 'campus', name: 'Campus', sub: 'Where I study and build', land: 'uz', mood: 'day', race: races.campus, r: 175,
-    home: { at: CAMPUS, h: -38, dist: 682, az: 114, el: 27 }, open: { at: on(CAMPUS, 14, -28), h: 4, dist: 300, az: 114, el: 36 }, walk: { at: on(CAMPUS, 101, -27), way: 288, up: 5 },
-    phone: [30, 132.9, 63], wide: [47, 28, 26],
+    home: { at: CAMPUS, h: -38, dist: 805, az: 114, el: 27 }, open: { at: on(CAMPUS, 14, -28), h: 4, dist: 300, az: 114, el: 36 }, walk: { at: on(CAMPUS, 101, -27), way: 288, up: 5 },
+    phone: [32, 159, 62], wide: [47, 28, 26],
     spots: [
       { id: 'studies', name: 'My studies', menu: 'Ajou University in Tashkent', at: on(CAMPUS, 58, -34), h: 8, dist: 120, az: 110, el: 16, pin: 22, line: ['Ajou University', 'in Tashkent.'] },
       { id: 'skillswap', name: 'SkillSwap', menu: 'SkillSwap', at: on(CAMPUS, 16, -26), h: 6, dist: 130, az: 140, el: 24, pin: 18, line: ['SkillSwap.'] },
@@ -95,8 +95,8 @@ export const islands: Island[] = [
   },
   {
     id: 'bekobod', name: 'Bekobod', sub: 'I’m from here', land: 'uz', mood: 'morning', race: races.bekobod, r: 74,
-    home: { at: HOOD, h: -16, dist: 289, az: 148, el: 25 }, open: { at: HOOD, h: 0, dist: 165, az: 148, el: 34 },
-    phone: [60, 175, 81.5], wide: [21, 68, 38],
+    home: { at: HOOD, h: -16, dist: 341, az: 148, el: 25 }, open: { at: HOOD, h: 0, dist: 165, az: 148, el: 34 },
+    phone: [57, 200, 74], wide: [21, 68, 38],
     spots: [
       { id: 'about', name: 'Navro‘z', menu: 'Bekobod', at: HOOD, h: 2, dist: 58, az: 140, el: 20, pin: 9, line: ['Bekobod.', 'I’m from here.'] },
       { id: 'dam', name: 'Farkhad dam', at: [445, 61950], h: 14, dist: 470, az: 168, el: 14, pin: 34, line: ['Farkhad dam'], note: 'It holds back the Syr Darya at Bekobod.' },

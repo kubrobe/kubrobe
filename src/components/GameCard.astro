@@ -1,0 +1,163 @@
+---
+/**
+ * A scored certificate as a collectible pixel-art game card. The front shows the result; tapping flips
+ * it, and the back opens the scan. Without JavaScript the card stays on its front with a link to the scan.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { getImage } from 'astro:assets';
+import PixelArt from './PixelArt.astro';
+interface Props { cert: CollectionEntry<'certifications'> }
+const { cert } = Astro.props;
+const { title, date, result, scan } = cert.data;
+const full = scan ? await getImage({ src: scan, width: 1200, format: 'webp', quality: 82 }) : undefined;
+const day = date?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const id = `kb-card-${cert.id}`;
+/* An original little graduate on a 16 x 14 grid: hat, face, gown. */
+const portrait = [
+  { c: '#f2f2f0', art: ['................', '.....######.....', '..############..', '....########....', '................', '................', '................', '................', '................', '.......##.......', '.......##.......', '................', '................', '................'] },
+  { c: '#e4bd96', art: ['................', '................', '................', '................', '.....######.....', '.....######.....', '.....######.....', '.....######.....', '......####......', '................', '................', '................', '................', '................'] },
+  { c: '#111111', art: ['................', '................', '................', '................', '................', '......#..#......', '................', '.......##.......', '................', '................', '................', '................', '................', '................'] },
+  { c: '#2d5a49', art: ['................', '................', '................', '................', '................', '................', '................', '................', '................', '....###..###....', '...####..####...', '..#####..#####..', '..############..', '..############..'] },
+  { c: '#d6b25a', art: ['................', '................', '.............#..', '.............#..', '.............#..', '............###.', '................', '................', '................', '................', '................', '................', '................', '................'] },
+];
+---
+{result && (
+  <div class="kb-gc" data-card>
+    <div class="kb-gc-tilt" data-card-tilt>
+      <div class="kb-gc-flip">
+        <div class="kb-gc-face kb-gc-front" data-card-front>
+          <div class="kb-gc-head"><span class="kb-gc-name">IELTS <small>Academic</small></span><span class="kb-gc-overall"><span class="sr-only">Overall band </span>{result.overall}</span></div>
+          <div class="kb-gc-art" aria-hidden="true">
+            {portrait.map((layer) => <span style={`color:${layer.c}`}><PixelArt art={layer.art} /></span>)}
+          </div>
+          <dl class="kb-gc-stats">
+            {result.scores.map((s) => (
+              <div>
+                <dt>{s.label}</dt>
+                <dd class="kb-gc-bar" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i data-fill={s.value >= i + 1 ? 'full' : s.value > i ? 'half' : undefined} style={`--i:${i}`} />)}</dd>
+                <dd class="kb-gc-val">{s.value.toFixed(1)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="kb-gc-foot"><span>{result.level && `CEFR ${result.level}`}</span><span>{day}</span></p>
+          <button type="button" class="kb-gc-hit" data-card-flip hidden><span class="sr-only">Flip the card</span></button>
+        </div>
+        <div class="kb-gc-face kb-gc-back" data-card-back inert>
+          <p class="kb-gc-backname">{title}</p>
+          <p class="kb-gc-backnote">The private numbers and date of birth are covered.</p>
+          {full && <button type="button" class="kb-btn" data-card-open aria-haspopup="dialog">Open the original</button>}
+          <button type="button" class="kb-btn" data-card-unflip>Flip back</button>
+        </div>
+      </div>
+    </div>
+    {full && (
+      <>
+        <p class="kb-gc-hint kb-meta" data-card-hint><a href={full.src} data-card-link>See the original report</a></p>
+        <dialog class="kb-scan" aria-labelledby={`${id}-h`} data-card-dialog>
+          <div class="kb-scan-top">
+            <h2 id={`${id}-h`} class="kb-meta">Test report</h2>
+            <a class="kb-btn" href={full.src} target="_blank" rel="noopener">Full size<span class="sr-only"> (opens in a new tab)</span></a>
+            <button type="button" class="kb-btn" data-card-close>Esc<span class="sr-only">, close</span></button>
+          </div>
+          <img src={full.src} width={full.attributes['width']} height={full.attributes['height']} loading="lazy" decoding="async"
+            alt={`${title} Test Report Form. Overall band ${result.overall}${result.level ? `, CEFR ${result.level}` : ''}. ${result.scores.map((s) => `${s.label} ${s.value.toFixed(1)}`).join(', ')}. Private numbers and date of birth are covered.`} />
+        </dialog>
+      </>
+    )}
+  </div>
+)}
+<style>
+  .kb-gc { display: grid; justify-items: center; gap: 14px; }
+  /* Perspective only: preserve-3d here would let this box swallow clicks on the half that leans away. */
+  .kb-gc-tilt { width: min(100%, 22rem); perspective: 1200px; }
+  .kb-gc-flip { display: grid; transform-style: preserve-3d; transform: rotateY(var(--flip, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .kb-gc[data-flipped] .kb-gc-flip { --flip: 180deg; }
+  /* A card with stepped pixel corners; the same night colours in both themes. The green layer is the
+     border, and the same shape inset by 4px is the card. */
+  .kb-gc-face {
+    --gc-steps: polygon(0 12px, 6px 12px, 6px 6px, 12px 6px, 12px 0, calc(100% - 12px) 0, calc(100% - 12px) 6px, calc(100% - 6px) 6px, calc(100% - 6px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px), calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px));
+    --gc-fill: #101110;
+    grid-area: 1 / 1; position: relative; isolation: isolate; min-width: 0; padding: 26px 24px 22px; color: #f2f2f0; background: #63b393;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden; clip-path: var(--gc-steps); font-family: var(--font-mono);
+  }
+  .kb-gc-face::before { content: ''; position: absolute; inset: 4px; z-index: -1; background: var(--gc-fill); clip-path: var(--gc-steps); }
+  .kb-gc-back { transform: rotateY(180deg); display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; --gc-fill: repeating-linear-gradient(45deg, #101110 0 14px, #14201b 14px 28px); }
+  .kb-gc-back .kb-btn { color: #f2f2f0; border-color: #63b393; background: #101110; }
+  .kb-gc-backname { font-family: var(--font-sans); font-size: 2rem; font-weight: 640; letter-spacing: -0.04em; line-height: 1.05; }
+  .kb-gc-backnote { font-size: 0.8125rem; color: #c4c4c0; max-width: 24ch; }
+  .kb-gc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .kb-gc-name { font-size: 1.25rem; font-weight: 700; color: #63b393; letter-spacing: 0.06em; }
+  .kb-gc-name small { display: block; font-size: 0.6875rem; font-weight: 400; color: #a8a8a4; letter-spacing: 0.12em; text-transform: uppercase; }
+  .kb-gc-overall { font-size: 2.75rem; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
+  .kb-gc-art { display: grid; justify-content: center; margin: 14px 0; padding: 12px 0 0; background: #17241e; border: 2px solid #2d5a49; }
+  .kb-gc-art > span { grid-area: 1 / 1; }
+  .kb-gc-art :global(svg) { width: 128px; height: 112px; display: block; }
+  .kb-gc-stats { display: grid; gap: 8px; margin: 0; }
+  .kb-gc-stats > div { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr) 2.25rem; align-items: center; gap: 8px; }
+  .kb-gc-stats dt { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; color: #a8a8a4; }
+  .kb-gc-stats dd { margin: 0; }
+  .kb-gc-bar { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
+  .kb-gc-bar i { height: 12px; background: #2a2c2a; }
+  .kb-gc-bar i[data-fill='full'] { background: #63b393; }
+  .kb-gc-bar i[data-fill='half'] { background: linear-gradient(90deg, #63b393 50%, #2a2c2a 50%); }
+  .kb-gc-val { font-size: 0.875rem; font-weight: 700; text-align: right; }
+  .kb-gc-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 0.75rem; color: #a8a8a4; }
+  /* The whole front is one button. */
+  .kb-gc-hit { position: absolute; inset: 0; cursor: pointer; }
+  .kb-gc-hit:focus-visible { outline: 2px solid #f2f2f0; outline-offset: -8px; }
+  .kb-gc-hint a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+  .kb-scan { margin: auto; width: min(94vw, 44rem); max-height: 92svh; padding: 0; overflow: auto; overscroll-behavior: contain; background: var(--kb-surface); color: var(--kb-ink); border: 1px solid var(--kb-jade); }
+  .kb-scan::backdrop { background: rgb(0 0 0 / 0.82); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .kb-scan-top { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; background: var(--kb-surface); border-bottom: 1px solid var(--kb-rule-2); }
+  .kb-scan-top h2 { margin-right: auto; }
+  .kb-scan img { display: block; width: 100%; height: auto; }
+  @media (prefers-reduced-motion: no-preference) {
+    .kb-gc-flip { transition: transform 700ms var(--kb-ease-spring); }
+    .kb-gc[data-tilting] .kb-gc-flip { transition: transform 90ms linear; }
+    .kb-scan[open] { animation: kb-scan-in 420ms var(--kb-ease-spring); }
+    .kb-gc[data-in] .kb-gc-bar i[data-fill] { animation: kb-gc-fill 300ms calc(var(--i) * 70ms + 150ms) var(--kb-ease-out) both; }
+    @keyframes kb-scan-in { from { opacity: 0; transform: translateY(30px) scale(0.95); } }
+    @keyframes kb-gc-fill { from { background: #2a2c2a; transform: scaleY(0.3); } }
+  }
+  @media print { .kb-gc-hit { display: none; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-card]').forEach((card) => {
+    const flipper = card.querySelector<HTMLButtonElement>('[data-card-flip]')!;
+    const front = card.querySelector<HTMLElement>('[data-card-front]')!;
+    const back = card.querySelector<HTMLElement>('[data-card-back]')!;
+    const tilt = card.querySelector<HTMLElement>('[data-card-tilt]')!;
+    const dlg = card.querySelector<HTMLDialogElement>('[data-card-dialog]');
+    flipper.hidden = false;
+    const hint = card.querySelector<HTMLElement>('[data-card-hint]');
+    const set = (flipped: boolean) => {
+      card.toggleAttribute('data-flipped', flipped);
+      front.toggleAttribute('inert', flipped);
+      back.toggleAttribute('inert', !flipped);
+      (flipped ? back.querySelector<HTMLElement>('button') : flipper)?.focus({ preventScroll: true });
+    };
+    flipper.addEventListener('click', () => set(true));
+    card.querySelector('[data-card-unflip]')!.addEventListener('click', () => set(false));
+    const open = (e: Event) => {
+      if (!dlg || typeof dlg.showModal !== 'function') return;
+      e.preventDefault();
+      dlg.showModal();
+      dispatchEvent(new CustomEvent('kb:find', { detail: 'card' }));
+    };
+    card.querySelector('[data-card-open]')?.addEventListener('click', open);
+    hint?.querySelector('a')?.addEventListener('click', open);
+    dlg?.addEventListener('click', (e) => { if (e.target === dlg || (e.target as Element).closest('[data-card-close]')) dlg.close(); });
+    // The card leans toward the mouse.
+    if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+      tilt.addEventListener('pointermove', (e) => {
+        const r = tilt.getBoundingClientRect();
+        card.dataset['tilting'] = '';
+        card.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 14}deg`);
+        card.style.setProperty('--rx', `${(0.5 - (e.clientY - r.top) / r.height) * 10}deg`);
+      });
+      tilt.addEventListener('pointerleave', () => { delete card.dataset['tilting']; card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); });
+    }
+    // The skill bars fill the first time the card is seen.
+    new IntersectionObserver(([e], io) => { if (e?.isIntersecting) { card.dataset['in'] = ''; io.disconnect(); } }, { threshold: 0.35 }).observe(card);
+  });
+</script>

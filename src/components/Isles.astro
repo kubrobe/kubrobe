@@ -6,7 +6,7 @@
  */
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
-import PlayPhone from './PlayPhone.astro';
+import PlayPhone from './isles/PlayPhone.astro';
 import ScoreCard from './ScoreCard.astro';
 import CopyEmail from './CopyEmail.astro';
 import { islands, spots } from '@/data/islands';
@@ -20,7 +20,7 @@ const still = (id: string) => stills[`/src/assets/stills/${picture[id]}.jpg`]!.d
 const ielts = certs.find((c) => c.data.result), edu = profile.education;
 const project = (id: string) => work.find((w) => w.id === id);
 const [first, ...rest] = profile.name.split(' ');
-const V = 3;
+const V = 4;
 ---
 <div class="isl" data-isl>
   {/* a fresh visit begins in space: before anything is painted, decide whether the fall is shown */}
@@ -159,15 +159,15 @@ const V = 3;
   }
 
   /* ---- the islands ---- */
-  .isl-sea { position: relative; overflow: clip; height: 213vw; }
+  .isl-sea { position: relative; overflow: clip; height: 226vw; }
   .isl-top { position: absolute; left: max(var(--kb-margin), env(safe-area-inset-left)); top: calc(var(--kb-bar-h) + env(safe-area-inset-top) + 2vw); z-index: 1; pointer-events: none; }
   .isl-top h1 { font-size: 7.4vw; line-height: 1.02; font-weight: 560; letter-spacing: -0.04em; }
   .isl-top h1 span { display: block; }
   .isl-say { display: none; }
   .isl-ask { margin-top: 10px; max-width: 17ch; font-size: 0.875rem; line-height: 1.35; color: rgb(255 255 255 / 0.72); }
-  .isl-one { position: absolute; left: calc(var(--px) * 1vw); top: calc(var(--py) * 1vw); width: calc(var(--pw) * 1vw); translate: -50% -50%; transition: opacity 420ms; }
+  .isl-one { position: absolute; left: calc(var(--px) * 1vw); top: calc(var(--py) * 1vw); width: calc(var(--pw) * 1vw); translate: -50% -50%; mix-blend-mode: screen; transition: opacity 420ms; }
   .isl-one a { display: block; position: relative; color: #fff; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform 580ms var(--kb-ease-out); }
-  .isl-film { display: block; position: relative; aspect-ratio: 1000 / 640; mix-blend-mode: screen; transition: filter 300ms; }
+  .isl-film { display: block; position: relative; aspect-ratio: 1000 / 640; transition: filter 300ms; }
   .isl-film > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .isl-film video { opacity: 0; transition: opacity 500ms; }
   .isl-film video[data-on] { opacity: 1; }

@@ -179,6 +179,7 @@ export class City {
             face([at3(a0, cm + half - O, top), at3(a0, cm, eave + rise), at3(a0, cm - half + O, top)], [[0, 0], [half, rise], [2 * half, 0]]);
             face([at3(a1, cm - half + O, top), at3(a1, cm, eave + rise), at3(a1, cm + half - O, top)], [[0, 0], [half, rise], [2 * half, 0]]);
           }
+          if (this.fine) { layer = ROOF + 5; const m_ = at3((a0 + a1) / 2, cm, 0); block(m_[0], eave + rise - 0.08, m_[2], Math.max(0.2, (a1 - a0) / 2 + O - hip), 0.17, 0.22, ux, uz); } // the ridge tiles
           if (this.fine && r2 > 0.4) { layer = ROOF + 5; const c = at3((a0 + a1) / 2 + (r1 - 0.5) * (a1 - a0) * 0.5, cm + half * 0.3, 0); block(c[0], eave + rise * 0.3, c[2], 0.25, 0.25, rise * 0.9, ux, uz); }
         } else {
           const roof = FLAT[this.land]![(seed >> 2) % FLAT[this.land]!.length]!;
@@ -211,6 +212,20 @@ export class City {
               if ((B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) > 0) idx.push(c + i, c + j, c + k); else idx.push(c + i, c + k, c + j);
             }
             up = y1;
+          }
+          // what can still be made out from the air: rows of solar panels on wide roofs, water tanks on stands
+          if (this.fine && area > 200 && n <= 10 && (seed & 1) === 0) {
+            const half = Math.min(9, Math.sqrt(area) * 0.24), rows = area > 500 ? 3 : 2, off = h > 11 ? 4.6 : 2.4;
+            layer = ROOF + 6;
+            for (let j = 0; j < rows; j++) {
+              const d = off + j * 2.3, mx = cx - uz * d, mz = cz + ux * d;
+              const at = (a: number, c: number, y: number): V => [mx + ux * a - uz * c, up + y, mz + uz * a + ux * c];
+              face([at(-half, -0.9, 1.05), at(-half, 0.9, 0.3), at(half, 0.9, 0.3), at(half, -0.9, 1.05)], [[0, 0], [0, 1.9], [2 * half, 1.9], [2 * half, 0]]);
+            }
+          }
+          if (this.fine && area > 130 && (seed & 3) === 1) {
+            layer = ROOF;
+            for (let j = 0; j < 2; j++) { const d = -3.4, e = j * 2.7 - 1.3, x = cx - uz * d + ux * e, z = cz + ux * d + uz * e; block(x, up, z, 0.18, 0.18, 0.7, ux, uz); block(x, up + 0.7, z, 1.05, 1.05, 1.5, ux, uz); }
           }
           if (area > 90 && kind !== 3 && (this.fine || h > 14)) {
             const many = Math.min(7, 1 + (area / 160) | 0);
@@ -254,7 +269,11 @@ uniform mediump sampler2DArray uRoofs; uniform vec3 uTints[8]; uniform float uNi
 ${FACADE_HEAD}`)
       .replace('#include <map_fragment>', /* glsl */ `
         float layer = floor(vInfo.x + 0.5), seed = floor(vInfo.y + 0.5);
-        if (layer > 15.5) {
+        if (layer > 21.5) { // solar panels: deep blue glass in a pale grid
+          gGlass = 0.0; gSun = 1.0; gLit = vec3(0.0); gRough = 0.22; gN = vec3(0.0, 0.0, 1.0); gMirror = 0.08;
+          vec2 g = abs(fract(vWall / vec2(1.05, 1.9)) - 0.5);
+          gCol = mix(vec3(0.012, 0.03, 0.085), vec3(0.42, 0.45, 0.5), step(0.45, max(g.x, g.y)));
+        } else if (layer > 15.5) {
           gGlass = 0.0; gSun = 1.0; gLit = vec3(0.0); gRough = layer > 16.5 && layer < 18.5 ? 0.45 : 0.88; gN = vec3(0.0, 0.0, 1.0); gMirror = 0.04;
           vec3 col = texture(uRoofs, vec3(vWall / 4.0, layer - 16.0)).rgb;
           col *= 0.75 + 0.5 * texture2D(uNoise, vWorldP.xz / 29.0).g;

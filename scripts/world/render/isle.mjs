@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 // The camera comes from src/data/islands.ts, so an opened map starts exactly where the film is. GAIN is how much brighter than the map.
 const HERE = import.meta.dirname, SITE = process.env.SITE ?? path.resolve(HERE, '../../..'), out = process.env.OUT ?? 'out';
 const [id, first = '0', step = '1'] = process.argv.slice(2), GAIN = { bekobod: 0.97, tashkent: 1.0, campus: 0.9, suwon: 1.3, seoul: 1.45 }[id], dir = `${out}/${id}`;
-const W = 1000, H = 640, TOP = 190, LOOP = 144, FADE = 12; // a square picture, cut to its middle; the last frames run into the first
+const W = 1000, H = 640, TOP = 205, LOOP = 144, FADE = 12; // a square picture, cut to its middle; the last frames run into the first
 fs.mkdirSync(dir, { recursive: true });
 const pack = () => {
   const src = ['-framerate', '24', '-i', `${dir}/%04d.png`];
@@ -70,7 +70,7 @@ const free = (m) => { m.defines = { ...m.defines, FREE: '' }; return m; };
 for (let i = 0; i < 16; i++) {
   const a = rnd() * 6.28, q = R * (0.35 + rnd() * 0.8), s = R * (0.012 + rnd() * rnd() * 0.07), g = new THREE.IcosahedronGeometry(s, 3), p = g.attributes.position;
   for (let j = 0; j < p.count; j++) { const x = p.getX(j) / s, y = p.getY(j) / s, z = p.getZ(j) / s, f = 0.62 + 0.75 * fbm(x * 1.6 + i * 7, y * 1.6, z * 1.6); p.setXYZ(j, x * s * f, y * s * f * 1.25, z * s * f); }
-  g.computeVertexNormals(); const m = new THREE.Mesh(g, free(new THREE.MeshStandardMaterial({ color: '#4a4038', roughness: 1, flatShading: true }))); m.position.set(cx + Math.cos(a) * q, h0 - R * (0.45 + rnd() * 0.5), cz + Math.sin(a) * q); scene.add(m);
+  g.computeVertexNormals(); const m = new THREE.Mesh(g, free(new THREE.MeshStandardMaterial({ color: '#4a4038', roughness: 1, flatShading: true }))); m.position.set(cx + Math.cos(a) * q, h0 - R * (0.45 + rnd() * 0.3), cz + Math.sin(a) * q); scene.add(m);
 }
 // lights with shaders of their own have no cut yet
 const toMap = { value: new THREE.Matrix4() };

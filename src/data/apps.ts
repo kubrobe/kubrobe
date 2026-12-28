@@ -24,6 +24,8 @@ export interface PlayApp {
   /** Screenshot shape, width / height, so the spots line up. */
   ratio: string;
   modes: Mode[];
+  /** Screens shown in turn while the visitor scrolls, until they tap the phone themselves. */
+  tour: string[];
 }
 
 /* SkillSwap website: the bar at the bottom of every screen. */
@@ -40,6 +42,7 @@ export const apps: Record<string, PlayApp> = {
   skillswap: {
     name: 'SkillSwap',
     ratio: '450 / 954',
+    tour: ['web-home', 'web-lessons', 'and-browse', 'and-lessons'],
     modes: [
       {
         id: 'web', label: 'Website',
@@ -64,6 +67,7 @@ export const apps: Record<string, PlayApp> = {
   doran: {
     name: 'Doran',
     ratio: '1080 / 2400',
+    tour: ['learn', 'match', 'sound'],
     modes: [
       {
         id: 'app', label: 'Android app',

@@ -1,15 +1,8 @@
 ---
 import '@/styles/global.css';
 import Seo from '@/components/Seo.astro';
-import IndexBar from '@/components/IndexBar.astro';
-import MobileBar from '@/components/MobileBar.astro';
+import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
-import JumpMenu from '@/components/JumpMenu.astro';
-import Cursor from '@/components/Cursor.astro';
-import Terminal from '@/components/Terminal.astro';
-import Game from '@/components/Game.astro';
-import Achievements from '@/components/Achievements.astro';
-import { getNav } from '@/lib/nav';
 import { showPlaceholders } from '@/data/profile';
 import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 
@@ -21,21 +14,30 @@ interface Props {
   noindex?: boolean | undefined;
 }
 const { title, description, type, noindex = false } = Astro.props;
-const nav = await getNav();
 ---
 <!doctype html>
-<html lang="en" data-theme="dark" class:list={{ 'has-mobile-bar': nav.length > 0 }}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#080808" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
     <script is:inline>
-      try { var t = localStorage.getItem('kb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f1ec'); } catch (e) {}
-      /* The home-page entrance plays on a fresh arrival (direct, reload, external link), not when moving around inside the site. */
-      try { if (location.pathname === '/' && !(document.referrer && new URL(document.referrer).origin === location.origin)) document.documentElement.dataset.intro = ''; } catch (e) {}
-      /* The title sequence: once per visit, never for people who asked for less motion. */
-      try { if ('intro' in document.documentElement.dataset && !sessionStorage.getItem('kb-film') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.dataset.film = ''; sessionStorage.setItem('kb-film', '1'); } } catch (e) {}
+      /* The film intro: once per visit, on a fresh arrival at the home page. Never for reduced motion, data saving or a
+         slow arrival, and never for longer than 3.2 seconds, whatever else is still loading. See FilmIntro.astro. */
+      try {
+        const root = document.documentElement, net = navigator.connection;
+        const inside = document.referrer && new URL(document.referrer).origin === location.origin;
+        if (location.pathname === '/' && !inside && !sessionStorage.getItem('kb-film') && !matchMedia('(prefers-reduced-motion: reduce)').matches
+          && !(net && (net.saveData || /2g/.test(net.effectiveType))) && performance.now() < 4000) {
+          sessionStorage.setItem('kb-film', '1');
+          root.dataset.film = '';
+          const on = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
+          const done = () => { delete root.dataset.film; on.forEach((e) => removeEventListener(e, done)); };
+          on.forEach((e) => addEventListener(e, done, { passive: true }));
+          setTimeout(done, 3200);
+        }
+      } catch (e) { delete document.documentElement.dataset.film; }
     </script>
     <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -45,40 +47,9 @@ const nav = await getNav();
     <meta name="generator" content={Astro.generator} />
   </head>
   <body>
-    <a href="#main" class="sr-only z-[60] bg-ink px-3 py-2 text-surface focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
-    <IndexBar nav={nav} />
-    {showPlaceholders && (
-      <aside aria-label="Preview notice" class="kb-wrap kb-meta border-b border-dashed border-ink-3 py-2 text-ink-2">
-        Placeholder preview. Bracketed items are fixtures, not real content, and this build is not indexed.
-      </aside>
-    )}
-    <main id="main" tabindex="-1" class="outline-none">
-      <slot />
-    </main>
+    <a href="#main" class="kb-btn sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100]">Skip to content</a>
+    <Header />
+    <main id="main" tabindex="-1" class="outline-none"><slot /></main>
     <Footer />
-    <MobileBar nav={nav} />
-    <JumpMenu nav={nav} />
-    <Terminal />
-    <Game />
-    <Achievements />
-    <Cursor />
-    <script>
-      // Browsers without scroll timelines (CSS in motion.css) still get the reveals, once, as blocks arrive.
-      if (!CSS.supports('animation-timeline: view()') && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const io = new IntersectionObserver((entries) => {
-          for (const e of entries) if (e.isIntersecting) { e.target.classList.add('kb-seen'); io.unobserve(e.target); }
-        }, { rootMargin: '0px 0px -8% 0px' });
-        document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
-          if (el.getBoundingClientRect().top < innerHeight) return;
-          el.classList.add('kb-wait');
-          io.observe(el);
-        });
-      }
-    </script>
   </body>
 </html>
-<style is:global>
-  @media (max-width: 59.99rem) {
-    html.has-mobile-bar { --kb-mobile-bar-h: calc(57px + env(safe-area-inset-bottom)); }
-  }
-</style>

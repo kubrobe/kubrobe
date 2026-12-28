@@ -1,0 +1,16 @@
+---
+/** Where the owner has been and what is ahead, in huge names. An outlined name has not happened yet. Facts from profile.ts. */
+import { profile } from '@/data/profile';
+---
+<ol class="pt">
+  {profile.path.map((s) => <li class:list={['kb-see', s.ahead && 'pt-ahead']}><h3>{s.place}</h3><p>{s.note}</p></li>)}
+</ol>
+<style>
+  .pt { container-type: inline-size; }
+  li { display: grid; gap: 10px 32px; padding-block: 22px 26px; border-top: 1px solid var(--kb-line); }
+  li:last-child { border-bottom: 1px solid var(--kb-line); }
+  h3 { font-size: clamp(3rem, 13cqw, 7rem); font-weight: 640; line-height: 1; letter-spacing: -0.055em; margin-left: -0.04em; }
+  .pt-ahead h3 { color: transparent; -webkit-text-stroke: 1.5px var(--kb-ink-2); }
+  p { max-width: 26rem; color: var(--kb-ink-2); text-wrap: pretty; }
+  @container (min-width: 40rem) { li { grid-template-columns: 1.4fr 1fr; align-items: center; } }
+</style>

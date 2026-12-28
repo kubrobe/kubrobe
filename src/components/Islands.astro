@@ -1,0 +1,82 @@
+---
+/** Five floating places. Only the still of the first one loads with the page; each loop (about 300 KB) loads when it is shown. */
+import { Image } from 'astro:assets';
+import { islands, live3d } from '@/data/islands';
+const stills = import.meta.glob<{ default: ImageMetadata }>('/src/assets/work/islands/*.webp', { eager: true });
+---
+<div class="is" data-isles>
+  <div class="is-stage">
+    {islands.map((p, i) => (
+      <div class="is-one" data-isle={p.id} data-on={i === 0 ? '' : undefined}>
+        <Image src={stills[`/src/assets/work/islands/${p.id}.webp`]!.default} alt={`${p.name} as a floating island, modelled in 3D.`} widths={[640, 1000]} sizes="(min-width: 60rem) 56rem, 96vw" loading={i === 0 ? 'eager' : 'lazy'} quality={82} />
+        <video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src={`/islands/${p.id}.mp4`}></video>
+      </div>
+    ))}
+  </div>
+  <div class="is-notes" aria-live="polite">{islands.map((p, i) => <p data-note={p.id} data-on={i === 0 ? '' : undefined}>{p.note}</p>)}</div>
+  <div class="is-seg" role="group" aria-label="Choose an island" data-seg hidden>
+    <i aria-hidden="true"></i>
+    {islands.map((p, i) => <button type="button" data-pick={p.id} aria-pressed={i === 0 ? 'true' : 'false'}>{p.name}</button>)}
+  </div>
+  {live3d && (
+    <div class="is-live">
+      <a href={live3d} class="kb-btn">Open the full 3D version</a>
+      <p>It is a large download. On mobile data it can take a minute or more.</p>
+    </div>
+  )}
+</div>
+<style>
+  .is { display: grid; justify-items: center; }
+  .is-stage { position: relative; width: 100%; max-width: 56rem; aspect-ratio: 1000 / 640; touch-action: pan-y; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4% 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4% 96%, transparent); }
+  .is-one { position: absolute; inset: 0; opacity: 0; visibility: hidden; transform: scale(0.94); transition: opacity 360ms, transform 520ms var(--kb-spring), visibility 0s 360ms; }
+  .is-one[data-on] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .is-one > :global(*) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  video { opacity: 0; transition: opacity 600ms; }
+  video[data-on] { opacity: 1; }
+  .is-notes { display: grid; margin: 8px 0 20px; text-align: center; color: var(--kb-ink-2); }
+  .is-notes p { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 300ms; }
+  .is-notes p[data-on] { visibility: visible; opacity: 1; }
+  .is-seg { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; max-width: 30rem; padding: 4px; border: 1px solid var(--kb-line); border-radius: 14px; background: var(--kb-glass); }
+  .is-seg[hidden] { display: none; }
+  .is-seg i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 8px) / 5); border-radius: 10px; background: rgb(255 255 255 / 0.12); transform: translateX(calc(var(--at, 0) * 100%)); }
+  .is-seg button { position: relative; min-height: 44px; font-size: 0.8125rem; font-weight: 500; color: var(--kb-ink-2); cursor: pointer; transition: color 200ms; }
+  .is-seg button[aria-pressed='true'] { color: var(--kb-ink); }
+  @media (min-width: 48rem) { .is-seg button { font-size: 0.9375rem; } }
+  .is-live { display: grid; justify-items: center; gap: 10px; margin-top: 32px; text-align: center; font-size: 0.875rem; color: var(--kb-ink-2); }
+  @media (prefers-reduced-motion: no-preference) {
+    .is-seg i { transition: transform 400ms var(--kb-spring); }
+    .is-stage { animation: kb-float 5s ease-in-out infinite alternate; }
+  }
+</style>
+<script>
+  const root = document.querySelector<HTMLElement>('[data-isles]');
+  if (root) {
+    const all = [...root.querySelectorAll<HTMLElement>('[data-isle]')];
+    const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    const seg = root.querySelector<HTMLElement>('[data-seg]')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    let at = 0;
+    const show = (n: number) => {
+      at = (n + all.length) % all.length;
+      seg.style.setProperty('--at', String(at));
+      all.forEach((el, i) => {
+        const on = i === at, film = el.querySelector('video')!;
+        el.toggleAttribute('data-on', on);
+        picks[i]!.setAttribute('aria-pressed', String(on));
+        root.querySelector(`[data-note="${el.dataset['isle']}"]`)!.toggleAttribute('data-on', on);
+        if (!on) film.pause();
+        else if (!still) {
+          if (!film.src) { film.addEventListener('playing', () => { film.dataset['on'] = ''; }, { once: true }); film.src = film.dataset['src']!; }
+          film.play().catch(() => {}); // the still stays when the phone refuses to play
+        }
+      });
+    };
+    seg.hidden = false;
+    picks.forEach((b, i) => b.addEventListener('click', () => { navigator.vibrate?.(8); show(i); }));
+    const stage = root.querySelector<HTMLElement>('.is-stage')!;
+    let x = 0;
+    stage.addEventListener('touchstart', (e) => { x = e.touches[0]!.clientX; }, { passive: true });
+    stage.addEventListener('touchend', (e) => { const d = e.changedTouches[0]!.clientX - x; if (Math.abs(d) > 48) show(at + (d < 0 ? 1 : -1)); }, { passive: true });
+    show(0);
+  }
+</script>

@@ -10,7 +10,7 @@ interface Props {
 }
 const SITE = meta.brand;
 // Plain-text version of the approved statement and introduction; never invent a tagline.
-const fallback = [profile.statement.replaceAll('*', ''), profile.intro].join(' ');
+const fallback = [profile.statement, profile.intro].join(' ');
 const isHome = Astro.url.pathname === '/';
 const isAbout = /^\/about\/?$/.test(Astro.url.pathname);
 const isContact = /^\/contact\/?$/.test(Astro.url.pathname);

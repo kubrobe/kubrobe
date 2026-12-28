@@ -28,6 +28,8 @@ const work = defineCollection({
   schema: ({ image }) => z.object({
     ...base,
     summary: z.string().min(1),
+    /** One short sentence for the project card. Falls back to the summary. */
+    line: z.string().optional(),
     type: z.enum(['case-study', 'app', 'experiment', 'tool', 'site', 'study']),
     year: z.number().int().min(1990).max(2100),
     featured: z.boolean().default(false),
@@ -45,9 +47,7 @@ const work = defineCollection({
     gallery: z
       .array(z.object({ src: image(), alt: z.string().min(1), caption: z.string().optional(), group: z.string().optional() }))
       .default([]),
-    /** Where the screenshots come from, shown under the gallery. */
-    /** How screens are composed on the home page and case study. `devices` frames them as phones. */
-    presentation: z.enum(['board', 'devices', 'exhibit']).default('board'),
+    /** Where the screenshots come from, shown under the screens. */
     gallerySource: z.string().optional(),
     /** Key into `videos` in src/data/media.ts. The section renders only when that entry has a real URL. */
     video: z.string().optional(),

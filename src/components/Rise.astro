@@ -1,0 +1,19 @@
+---
+/** Text whose words rise one after another, each through its own mask. `em` sets the last word in the serif italic. */
+interface Props { text: string; em?: boolean }
+const { text, em = false } = Astro.props;
+const words = text.split(' ');
+const last = words.length - 1;
+// The full stop stays in the sans, as in a printed title.
+const [, word, end] = words[last]!.match(/^(.*?)([.,!?]*)$/)!;
+---
+{words.map((w, i) => <><span class="rs"><span style={`--n:${i}`}>{em && i === last ? <><em>{word}</em>{end}</> : w}</span></span>{i < last && ' '}</>)}
+<style>
+  .rs { display: inline-block; text-indent: 0; max-width: 100%; overflow: clip; vertical-align: top; padding: 0.1em 0.06em 0.2em; margin: -0.1em -0.06em -0.2em; }
+  .rs > span { display: inline-block; }
+  em { font-family: var(--font-serif); font-weight: 400; font-size: 1.08em; letter-spacing: -0.01em; line-height: 0.8; }
+  @media (prefers-reduced-motion: no-preference) {
+    .rs > span { animation: rs-up 1000ms var(--kb-mask) both; animation-delay: calc(var(--film, 0ms) + var(--at, 80ms) + var(--n) * 80ms); }
+    @keyframes rs-up { from { transform: translateY(115%) rotate(5deg); } }
+  }
+</style>

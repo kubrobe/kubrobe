@@ -1,12 +1,12 @@
 ---
 number: 101
 title: SkillSwap
+line: Students teach an hour, then spend it learning something new.
 summary: A peer-to-peer skill exchange for university students. Teach what you know, earn time-bank credits, spend them learning something new. One backend serves a website and an Android app.
 type: case-study
 year: 2026
 status: in-progress
 featured: true
-presentation: exhibit
 video: skillswap
 order: 1
 role: Independent developer — designed and built from scratch

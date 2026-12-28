@@ -68,3 +68,11 @@ Short records of choices that are not obvious from the code. Newest last.
 | 62 | Added at the owner's request: film-style intro on the home page (once per session, skippable), spotlight on KUBROBE, pinned project scenes, moving word bands, quick jump menu (Ctrl or Cmd + K), custom cursor and a live Tashkent clock. No sounds | Owner picked these from tappable ideas. Supersedes the earlier "no custom cursor" rule. All motion is off under reduced motion. |
 | 63 | 2026-12-24, third round: KUBROBE is drawn from particles (replaces the spotlight), projects show a playable phone made of real screenshots, a journey scene, a terminal mode and a brick-breaking game were added. No new dependencies | Owner picked these from tappable questions. Supersedes the spotlight in 62. |
 | 64 | 2026-12-24: added the IELTS certificate as a pixel game card that opens a scan with the ID, date of birth, candidate number and report number painted out; an achievement hunt with 8 badges; the journey redrawn as a pixel world map | Owner picked these from tappable questions and chose to cover the private details. The uncovered file must never be committed. |
+
+## Calm redesign (2026-12-28, preview)
+
+The owner picked a calm, Apple-like look with chanhdai.com as the reference, replacing the cinematic catalogue (green accent, film intro, particle name, terminal, brick game, badges, custom cursor, light theme). The 3D islands become one project instead of the home page. That page shows short recordings, because the full 3D version is slow to load on phones.
+
+Later the same day the owner asked for the terminal back. Only the terminal returned: a bottom sheet on phones and a centered panel on wider screens, opened from the footer or with the ` key. Its commands follow the new site: `game`, `badges` and `theme` are gone, `journey` became `path`, and `open` reaches Islands.
+
+Later still, the owner asked to remove the terminal again and mix the old site's design with this one, and picked "Old bones, calm colours": the huge type, bold motion and film intro of the live site in black, cream and sage, with Islands staying a project. The particle name, brick game, badges, custom cursor, jump menu, catalogue numbers and light theme stay out. Glass stays only on small pieces.

@@ -1,0 +1,35 @@
+---
+/** A scored test: the overall band and one bar for each part, on the 0 to 9 band scale. */
+import type { CollectionEntry } from 'astro:content';
+interface Props { cert: CollectionEntry<'certifications'> }
+const { title, result, date } = Astro.props.cert.data;
+const day = date?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+---
+{result && (
+  <div class="sc">
+    <h3>{title}</h3>
+    <p class="sc-top"><span class="kb-mono">{result.overall}</span> {result.level && `Level ${result.level}`}{day && `, ${day}`}</p>
+    <dl>
+      {result.scores.map((s) => (
+        <div><dt>{s.label}</dt><dd class="sc-bar" aria-hidden="true"><i style={`width:${(s.value / 9) * 100}%`} /></dd><dd class="kb-mono">{s.value.toFixed(1)}</dd></div>
+      ))}
+    </dl>
+  </div>
+)}
+<style>
+  .sc-top { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 28px; flex-wrap: wrap; color: var(--kb-ink-2); font-size: 0.9375rem; }
+  .sc-top .kb-mono { font-size: clamp(5.5rem, 3.6rem + 8vw, 11rem); line-height: 0.95; letter-spacing: -0.05em; color: var(--kb-ink); }
+  dl { display: grid; gap: 12px; }
+  dl > div { display: grid; grid-template-columns: 5.5rem 1fr 2rem; align-items: center; gap: 12px; font-size: 0.9375rem; }
+  dt { color: var(--kb-ink-2); }
+  dd.kb-mono { text-align: right; font-size: 0.875rem; }
+  .sc-bar { height: 5px; border-radius: 3px; background: var(--kb-glass-hi); overflow: clip; }
+  .sc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--kb-sage); transform-origin: left; }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .sc-bar i { animation: sc-grow 1ms var(--kb-ease) both; }
+      .sc .sc-bar i { animation-timeline: view(); animation-range: entry 20% entry 260%; }
+    }
+    @keyframes sc-grow { from { transform: scaleX(0); } }
+  }
+</style>

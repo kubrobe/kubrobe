@@ -1,0 +1,34 @@
+---
+/**
+ * Giant words that slide sideways as the page scrolls. Decoration only: every word already appears
+ * elsewhere, so screen readers skip it. Still where scroll timelines are missing or motion is reduced.
+ */
+interface Props { rows: string[][]; reverse?: boolean }
+const { rows, reverse = false } = Astro.props;
+// Enough copies that a row never runs out while it slides.
+const fill = (words: string[]) => Array.from({ length: Math.max(2, Math.ceil(16 / words.length)) }, () => words).flat();
+---
+<div class="bd" aria-hidden="true">
+  {rows.map((words, r) => (
+    <div class:list={['bd-row', (reverse ? r + 1 : r) % 2 === 1 && 'bd-row--r']}>
+      {fill(words).map((w, i) => <span class:list={[(i + r) % 2 === 0 && 'bd-line']}>{w}<i></i></span>)}
+    </div>
+  ))}
+</div>
+<style>
+  .bd { margin-top: var(--kb-gap); overflow: clip; border-block: 1px solid var(--kb-line); padding-block: clamp(16px, 3vw, 40px); view-timeline-name: --bd; user-select: none; }
+  .bd-row { display: flex; width: max-content; white-space: nowrap; font-size: clamp(3.5rem, 11vw, 10rem); line-height: 1.12; font-weight: 640; letter-spacing: -0.045em; }
+  .bd-row > span { display: inline-flex; align-items: center; }
+  i { width: 0.12em; height: 0.12em; margin-inline: 0.32em; border-radius: 50%; background: var(--kb-sage); }
+  .bd-line { color: transparent; -webkit-text-stroke: 1px var(--kb-mute); }
+  .bd-row--r { margin-left: -60vw; }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .bd-row { animation: bd-l linear both; will-change: transform; }
+      .bd-row:is(.bd-row) { animation-timeline: --bd; animation-range: cover 0% cover 100%; }
+      .bd-row--r:is(.bd-row) { animation-name: bd-r; }
+    }
+    @keyframes bd-l { from { transform: translateX(8vw); } to { transform: translateX(-70vw); } }
+    @keyframes bd-r { from { transform: translateX(-40vw); } to { transform: translateX(38vw); } }
+  }
+</style>

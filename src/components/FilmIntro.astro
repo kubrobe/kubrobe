@@ -1,0 +1,32 @@
+---
+/**
+ * The 1.75 second title sequence, once per visit to the home page: a counter runs up to the number of
+ * projects, KUBROBE slams in, then the black curtain lifts over a page that is already there.
+ * It can never hold the page back: CSS alone plays it, it waits for no file, and the inline script in
+ * Base.astro removes it on any touch, click, key or wheel, and by force after 3.2 seconds.
+ */
+import { getWork } from '@/lib/entries';
+const n = (await getWork()).length;
+---
+<div class="fi" aria-hidden="true">
+  <span class="fi-count kb-mono"><span style={`--steps:${n}`}>{Array.from({ length: n + 1 }, (_, i) => <span>{String(i).padStart(3, '0')}</span>)}</span></span>
+  <span class="fi-word">{[...'KUBROBE'].map((l, i) => <span style={`--i:${i}`}>{l}</span>)}</span>
+  <span class="fi-line"></span>
+</div>
+<style>
+  .fi { display: none; }
+  :global(html[data-film]) .fi {
+    display: grid; place-content: center; justify-items: center; gap: 24px; position: fixed; inset: 0; z-index: 130; overflow: hidden;
+    background: var(--kb-bg); animation: fi-lift 600ms var(--kb-mask) 1150ms forwards;
+  }
+  .fi-count { display: block; height: 1.5em; overflow: clip; font-size: 0.875rem; line-height: 1.5; color: var(--kb-sage); }
+  .fi-count > span { display: grid; animation: fi-count 800ms steps(var(--steps), jump-end) 100ms forwards; }
+  .fi-word { display: flex; font-size: clamp(3.75rem, 19vw, 14rem); font-weight: 640; letter-spacing: -0.055em; line-height: 0.85; }
+  .fi-word > span { display: block; animation: fi-slam 420ms var(--kb-mask) both; animation-delay: calc(200ms + var(--i) * 75ms); }
+  .fi-line { width: min(84vw, 900px); height: 1px; background: var(--kb-sage); transform-origin: left; animation: fi-line 1050ms var(--kb-mask) 100ms both; }
+  @keyframes fi-count { to { transform: translateY(calc(var(--steps) * -1.5em)); } }
+  @keyframes fi-slam { from { opacity: 0; transform: scale(2.6); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes fi-line { from { transform: scaleX(0); } }
+  @keyframes fi-lift { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+  @media print { .fi { display: none !important; } }
+</style>

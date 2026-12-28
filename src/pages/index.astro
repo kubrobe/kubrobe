@@ -1,36 +1,67 @@
 ---
 import Base from '@/layouts/Base.astro';
-import Hero from '@/components/home/Hero.astro';
-import FilmIntro from '@/components/home/FilmIntro.astro';
-import Band from '@/components/home/Band.astro';
-import Intro from '@/components/home/Intro.astro';
-import FeaturedWork from '@/components/home/FeaturedWork.astro';
-import Journey from '@/components/home/Journey.astro';
-import NowPreview from '@/components/home/NowPreview.astro';
-import CertPreview from '@/components/home/CertPreview.astro';
-import WritingPreview from '@/components/home/WritingPreview.astro';
-import { profile } from '@/data/profile';
-import { getNav } from '@/lib/nav';
-import { getWork, getWriting, getCertifications } from '@/lib/entries';
-
-const [work, writing, certs, nav] = await Promise.all([getWork(), getWriting(), getCertifications(), getNav()]);
-const featured = (work.some((w) => w.data.featured) ? work.filter((w) => w.data.featured) : work).slice(0, 4);
-const latest = writing.slice(0, 3);
-const total = work.length + writing.length + certs.length;
-// The moving word bands say only what the site already says: project names, tools and interests.
-const names = work.map((w) => w.data.title);
-const tools = profile.tools.flatMap((t) => t.tools);
-const interests = profile.interests.flatMap((g) => g.items.map((i) => i.title));
+import Icon from '@/components/Icon.astro';
+import CopyEmail from '@/components/CopyEmail.astro';
+import Projects from '@/components/Projects.astro';
+import Path from '@/components/Path.astro';
+import Score from '@/components/Score.astro';
+import ContactList from '@/components/ContactList.astro';
+import { profile, yearLabel } from '@/data/profile';
+import { contact } from '@/data/site';
+import { getCertifications } from '@/lib/entries';
+const scored = (await getCertifications()).find((c) => c.data.result);
+const edu = profile.education;
 ---
 <Base>
-  <FilmIntro entries={total} />
-  <Hero entries={total} nav={nav} />
-  <Intro />
-  {names.length > 0 && <Band rows={[names, tools]} />}
-  {featured.length > 0 && <FeaturedWork featured={featured} total={work.length} />}
-  {tools.length > 0 && <Band rows={[interests]} reverse />}
-  {certs.length > 0 && <CertPreview certs={certs} />}
-  <Journey />
-  {profile.now.length > 0 && <NowPreview />}
-  {latest.length > 0 && <WritingPreview posts={latest} />}
+  <section class="hm-hero kb-col">
+    <h1 class="kb-title kb-in">{profile.name}.<span>{profile.statement}</span></h1>
+    <ul class="hm-facts kb-rows kb-in" style="--n:2">
+      <li><Icon name="pin" />{profile.location.display}</li>
+      <li><Icon name="study" />{edu.major}, {yearLabel(edu.year)?.toLowerCase()}</li>
+      <li data-clock={profile.timeZone} hidden><Icon name="clock" /><span><time class="kb-mono" data-clock-time></time> in {profile.location.studyCity}</span></li>
+      {contact.email && <li class="hm-mail"><Icon name="mail" /><a class="kb-link" href={`mailto:${contact.email}`}>{contact.email}</a><CopyEmail email={contact.email} /></li>}
+    </ul>
+  </section>
+
+  <section class="kb-wide hm-first" aria-labelledby="work-h">
+    <h2 id="work-h" class="kb-h2">Projects</h2>
+    <Projects />
+  </section>
+
+  <section class:list={['kb-wide kb-sec', scored && 'hm-two']} aria-label="Path and English level">
+    <div class="hm-path"><h2 class="kb-h2">My path</h2><Path /></div>
+    {scored && <a href="/certifications/" class="hm-score kb-card kb-see"><Score cert={scored} /><span class="hm-more">See the certificate</span></a>}
+  </section>
+
+  <section class="kb-col kb-sec" aria-labelledby="contact-h">
+    <h2 id="contact-h" class="kb-h2">Say hello</h2>
+    <ContactList />
+  </section>
 </Base>
+<style>
+  .hm-hero { padding-block: clamp(56px, 11vw, 112px) clamp(56px, 9vw, 88px); text-align: center; background: radial-gradient(46% 42% at 50% 34%, rgb(154 170 148 / 0.1), transparent); }
+  .hm-facts { display: grid; justify-content: center; margin-top: 32px; text-align: left; color: var(--kb-ink-2); }
+  .hm-facts [hidden] { display: none; }
+  .hm-mail { gap: 14px; }
+  .hm-mail a { overflow-wrap: anywhere; }
+  .hm-mail :global(.cp) { margin-left: -10px; }
+  .hm-two { display: grid; gap: 56px; }
+  .hm-score { display: block; padding: 24px; text-decoration: none; align-self: start; }
+  .hm-more { display: block; margin-top: 24px; color: var(--kb-sage); font-weight: 500; font-size: 0.9375rem; }
+  @media (min-width: 48rem) {
+    .hm-facts { grid-template-columns: auto auto; column-gap: 40px; }
+    .hm-two { grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+    .hm-score { padding: 32px; }
+  }
+</style>
+<script>
+  // The time where the owner lives, on the minute.
+  const row = document.querySelector<HTMLElement>('[data-clock]');
+  if (row) {
+    const el = row.querySelector<HTMLElement>('[data-clock-time]')!;
+    const f = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: row.dataset['clock']! });
+    const tick = () => { el.textContent = f.format(new Date()); setTimeout(tick, 60_000 - (Date.now() % 60_000)); };
+    tick();
+    row.hidden = false;
+  }
+</script>

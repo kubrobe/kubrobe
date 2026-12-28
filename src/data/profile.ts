@@ -5,7 +5,6 @@
  * Approved by the owner on 2026-11-23 (V3 master brief). Rules:
  *  - Only verified facts. Leave a field empty rather than guess; empty fields are hidden.
  *  - `age` is a plain number on purpose. Update it by hand: no birth date is stored.
- *  - Mark one word in `statement` with *asterisks* to set it in Instrument Serif italic.
  *
  * Contact channels live in `src/data/site.ts`.
  */
@@ -28,17 +27,6 @@ export interface ToolUse {
   tools: string[];
   /** Where they were used. Project names link to their case studies. */
   where: { label: string; href?: string }[];
-}
-
-export interface NowItem {
-  /** Short name to scan by, e.g. the project. */
-  label: string;
-  /** Where it happens or what it is, in a few words. */
-  context?: string;
-  text: string;
-  href?: string;
-  /** Status glyph shared with work entries. */
-  status?: 'in-progress' | 'complete' | 'planned';
 }
 
 export const profile = {
@@ -67,7 +55,7 @@ export const profile = {
   },
 
   /** Approved primary statement. */
-  statement: 'A curious mind, building across *disciplines*.',
+  statement: 'A curious mind, building across disciplines.',
   /** Approved supporting introduction, verbatim. */
   intro:
     "I'm Najmiddin Kurganov, an IT-Business student interested in technology, business and creative problem-solving. I explore ideas, build projects and document what I learn along the way.",
@@ -81,12 +69,13 @@ export const profile = {
     "My work includes SkillSwap, a skill-exchange platform that I designed and built entirely from scratch for a university subject and hackathon, and Doran, a Korean-learning app I'm developing independently. KUBROBE is where I document my work, keeping completed projects distinct from those still in progress.",
   ],
 
-  /** What is happening now. Verified activities only. */
-  now: [
-    { label: 'Doran', context: 'Solo · Android', text: 'Building an offline Korean-learning app for Android, on my own.', href: '/work/doran/', status: 'in-progress' },
-    { label: 'SkillSwap', context: 'Solo · Web and Android', text: 'Building the website and Android app of a peer-to-peer skill exchange, on my own.', href: '/work/skillswap/', status: 'in-progress' },
-    { label: 'IT-Business', context: 'Ajou University in Tashkent', text: 'Third year of the bachelor’s degree; graduating in May 2028.', status: 'in-progress' },
-  ] as NowItem[],
+  /** From home to what comes next. `ahead` marks what has not happened yet. */
+  path: [
+    { place: 'Bekobod', note: 'Where I’m from.' },
+    { place: 'Tashkent', note: 'Third year of IT-Business at Ajou University in Tashkent. Graduating in May 2028.' },
+    { place: 'Suwon', note: 'My exchange at Ajou University in South Korea is coming up.', ahead: true },
+    { place: 'Seoul', note: 'I want to work here next.', ahead: true },
+  ] as { place: string; note: string; ahead?: boolean }[],
 
   /** Grouped so they read as directions, not tags. Notes point to evidence only. */
   interests: [
@@ -122,8 +111,6 @@ export const profile = {
 
   /** IANA zone, used for the optional local clock. */
   timeZone: 'Asia/Tashkent',
-  /** The live clock in the home opening screen. */
-  showLocalTime: true,
 };
 
 export type Profile = typeof profile;

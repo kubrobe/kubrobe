@@ -1,0 +1,18 @@
+---
+/** Where the owner has been and what is ahead. Facts from profile.ts. */
+import { profile } from '@/data/profile';
+---
+<ol class="pt">
+  {profile.path.map((s) => <li class:list={['kb-see', s.ahead && 'pt-ahead']}><h3>{s.place}</h3><p>{s.note}</p></li>)}
+</ol>
+<style>
+  .pt { position: relative; display: grid; gap: 28px; padding-left: 30px; }
+  li { position: relative; }
+  li::before { content: ''; position: absolute; left: -30px; top: 0.5em; width: 9px; height: 9px; border-radius: 50%; background: var(--kb-ink); }
+  li:not(:last-child)::after { content: ''; position: absolute; left: -26px; top: calc(0.5em + 15px); bottom: calc(-28px - 0.5em + 6px); width: 1.5px; border-radius: 1px; background: var(--kb-mute); }
+  .pt-ahead::before { background: none; border: 1.5px solid var(--kb-ink-2); }
+  li:has(+ .pt-ahead)::after { background: repeating-linear-gradient(var(--kb-mute) 0 3px, transparent 3px 7px); }
+  h3 { line-height: 1.5; }
+  .pt-ahead h3 { color: var(--kb-ink-2); }
+  p { color: var(--kb-ink-2); font-size: 0.9375rem; }
+</style>

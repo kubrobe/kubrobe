@@ -1,9 +1,9 @@
 ---
 import Base from '@/layouts/Base.astro';
-import PageHead from '@/components/PageHead.astro';
 ---
-<Base title="Not found" description="This address is not in the KUBROBE index." noindex>
-  <PageHead marker="404" label="Missing" title="No such *entry*" lede="This address is not in the index.">
-    <a href="/" class="kb-meta kb-link mt-8 inline-flex min-h-11 items-center text-ink-2 hover:text-ink">← Back to the index</a>
-  </PageHead>
+<Base title="Not found" description="This page does not exist." noindex>
+  <div class="kb-col" style="padding-top:clamp(72px,14vw,160px);text-align:center">
+    <h1 class="kb-title">This page isn’t here.<span>The projects are.</span></h1>
+    <p style="margin-top:32px"><a href="/work/" class="kb-btn">See the projects</a></p>
+  </div>
 </Base>

@@ -1,6 +1,7 @@
 ---
 number: 102
 title: Doran
+line: A Korean course for Android that works offline.
 summary: An Android app for learning Korean, from Hangul to everyday exchange-student life. It runs fully offline, including pronunciation scoring.
 type: app
 year: 2026
@@ -28,7 +29,6 @@ gallery:
   - src: ../../assets/work/doran/build-korean.png
     alt: Doran exercise asking what sound a Hangul syllable makes, with four answers and the correct one marked.
     caption: Name the sound
-presentation: devices
 gallerySource: Screenshots captured automatically by the project's Android 14 emulator test run.
 facts:
   - value: "26"

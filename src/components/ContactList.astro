@@ -1,0 +1,24 @@
+---
+/** Every way to reach the owner. All data: src/data/site.ts. */
+import CopyEmail from './CopyEmail.astro';
+import { contact, externalAttrs } from '@/data/site';
+---
+<ul class="ct">
+  {contact.channels.map((c) => (
+    <li>
+      <a href={c.href} {...(c.external ? externalAttrs : {})}>
+        <span class="ct-l">{c.label}</span><span class="ct-v">{c.handle.split(/(?=@)/).map((part) => <><wbr />{part}</>)}</span>
+        <span class="sr-only">{c.external && ', opens in a new tab'}</span>
+      </a>
+      {c.kind === 'email' && <CopyEmail email={c.handle} />}
+    </li>
+  ))}
+</ul>
+<style>
+  li { display: flex; align-items: center; border-radius: 12px; transition: background-color 200ms; }
+  li:nth-child(odd) { background: rgb(255 255 255 / 0.035); }
+  li:has(a:hover), li:has(a:active) { background: var(--kb-glass-hi); }
+  a { display: flex; flex: 1; min-width: 0; align-items: center; gap: 16px; min-height: 52px; padding: 0 14px; text-decoration: none; }
+  .ct-l { flex: none; width: 5rem; color: var(--kb-ink-2); }
+  .ct-v { min-width: 0; overflow-wrap: anywhere; }
+</style>

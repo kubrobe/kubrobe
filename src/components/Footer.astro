@@ -1,67 +1,11 @@
 ---
-/**
- * Site footer. On every page except /contact/ it opens with a compact contact strip:
- * the email (with copy), the profiles by name, and a link to the full contact page.
- * All contact data comes from src/data/site.ts.
- */
-import CopyEmail from './CopyEmail.astro';
-import { contact, externalAttrs } from '@/data/site';
 import { profile } from '@/data/profile';
-import { getNav } from '@/lib/nav';
-import pkg from '../../package.json';
-const sha = import.meta.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
-const onContact = /^\/contact\/?$/.test(Astro.url.pathname);
-const showContact = contact.channels.length > 0 && !onContact;
-const nav = await getNav();
 const year = new Date().getFullYear();
 ---
-<footer id="contact" class="kb-foot kb-wrap pb-6 lg:pb-8" aria-labelledby={showContact ? 'contact-h' : undefined} aria-label={showContact ? undefined : 'Site footer'}>
-  {showContact && (
-    <div class="kb-grid kb-sheet kb-panel my-[clamp(40px,6vw,80px)] gap-y-6" data-reveal>
-      <div class="kb-rail kb-meta flex gap-3 text-ink-2 lg:block lg:pt-1">
-        <span class="text-ink lg:block">@</span><h2 id="contact-h" class="inline">Contact</h2>
-      </div>
-      {contact.email && (
-        <div class="grid content-start gap-2 md:col-span-6 lg:col-[3/8]">
-          <p class="kb-label">Email</p>
-          <CopyEmail email={contact.email} compact />
-        </div>
-      )}
-      {contact.social.length > 0 && (
-        <div class="grid content-start gap-2 md:col-span-3 lg:col-[8/11]">
-          <p class="kb-label">Elsewhere</p>
-          <ul class="kb-foot-social flex flex-wrap gap-x-5">
-            {contact.social.map((c) => (
-              <li>
-                <a href={c.href} {...externalAttrs} class="kb-draw inline-flex min-h-11 items-center gap-1">
-                  {c.label}<span class="kb-arrow kb-meta text-ink-3" data-dir="ne" aria-hidden="true">↗</span>
-                  <span class="sr-only"> ({c.handle}, opens in a new tab)</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div class="grid content-start gap-2 md:col-span-3 lg:col-[11/13] lg:justify-items-end">
-        <p class="kb-label lg:text-right">Everything</p>
-        <a href="/contact/" class="kb-btn kb-btn--line w-fit gap-3 whitespace-nowrap">All contact details <span class="kb-arrow" data-dir="e" aria-hidden="true">→</span></a>
-      </div>
-    </div>
-  )}
-  <div class="kb-colophon kb-meta border-t border-rule pt-4 text-ink-2">
-    <p class="text-ink">© {year} {profile.name}</p>
-    <nav aria-label="Footer">
-      <ul class="flex flex-wrap gap-x-5">
-        {nav.map((n) => <li><a class="kb-draw inline-flex min-h-11 items-center" href={n.href}>{n.label}</a></li>)}
-        <li><button type="button" hidden data-term-open class="kb-draw inline-flex min-h-11 cursor-pointer items-center">&gt;_ Terminal</button></li>
-        <li><a class="kb-draw inline-flex min-h-11 items-center" href="#main">Top <span aria-hidden="true" class="kb-arrow ml-1" data-dir="n">↑</span></a></li>
-      </ul>
-    </nav>
-    <p class="text-ink-3">{profile.brand} v{pkg.version}{sha && <> · {sha}</>} · Geist, Geist Mono, Instrument Serif · Astro</p>
-  </div>
+<footer class="ft kb-col">
+  <p>© {year} {profile.name}</p>
+  <p>{profile.location.display}</p>
 </footer>
 <style>
-  .kb-colophon { display: grid; gap: 4px 24px; align-items: center; }
-  @media (min-width: 48rem) { .kb-colophon { grid-template-columns: auto auto minmax(0, 1fr); } .kb-colophon > :last-child { justify-self: end; text-align: right; } }
-  .kb-foot-social a:hover .kb-arrow { color: var(--kb-jade); }
+  .ft { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin-top: clamp(72px, 11vw, 120px); padding-block: 24px calc(32px + env(safe-area-inset-bottom)); font-size: 0.875rem; color: var(--kb-ink-2); }
 </style>

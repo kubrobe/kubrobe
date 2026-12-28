@@ -1,6 +1,6 @@
 # KUBROBE design system
 
-Calm and Apple-like: pure black, cream text, one grey-sage accent, a single quiet column, small careful details. Reference for the feel: chanhdai.com (no code taken from it). The code is the source of truth; this file explains it.
+Old bones, calm colours: the huge type, bold motion and film intro of the earlier cinematic site, in pure black, cream and one grey-sage accent. The code is the source of truth; this file explains it.
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -11,15 +11,16 @@ Calm and Apple-like: pure black, cream text, one grey-sage accent, a single quie
 | `--kb-sage` | `#9AAA94` | button labels, score bars, focus ring. Never a large fill |
 | `--kb-glass`, `--kb-line` | 7% and 10% white | cards and their hairline |
 
-- Dark only. Geist for text, Geist Mono for numbers. Weights 400 and 500, sentence case.
+- Dark only. Geist for text, Geist Mono for numbers, Instrument Serif italic for one word in the opening statement. Weights 400 and 500, and 640 for huge type. Sentence case.
 - Corners: 16px cards, 12px rows, 10px buttons. No shadows except a faint sage glow on press or hover.
-- `.kb-title` is the signature headline: cream, then grey. Title pages are centred, reading pages are left aligned.
-- No labels above headings, catalogue numbers, decorative arrows, badges or dots. A hollow dot in the path means it has not happened yet.
-- Motion is springy and short, uses `transform` and `opacity`, and stops for `prefers-reduced-motion`. Keep `animation-timeline` in its own rule with higher specificity, or Lightning CSS folds it into the shorthand and breaks it.
+- `.kb-title` is a page title and `.kb-big` a section title, both huge. Titles span `.kb-full` (90rem); reading text sits on the right in `.kb-rail` (45rem).
+- Glass is for the header, buttons, the score, facts and the next-project card. Projects are full-width plates divided by hairlines.
+- No labels above headings, catalogue numbers, decorative arrows, badges or dots. An outlined place name in the path has not happened yet.
+- Motion is big but never in the way: words rise through masks, bands slide, phones swing in, and wide screens hold a project still while its phone tours. It uses `transform` and `opacity`, and stops for `prefers-reduced-motion`. Keep `animation-timeline` in its own rule with higher specificity, or Lightning CSS folds it into the shorthand and breaks it.
 
-## Terminal
+## Film intro
 
-`Terminal.astro` is on every page and opens from the footer or with the ` key. Answers come from the same data as the pages, so new projects appear by themselves. It prints text and links only and never evaluates input. New commands go in both `help` and `commands`.
+`FilmIntro.astro` plays once per visit, for 1.75 seconds, over a page that is already there. CSS alone plays it and it waits for no file. The inline script in `Base.astro` removes it on any touch, click, key or wheel, and by force after 3.2 seconds. It is skipped for reduced motion, data saving, 2G and slow arrivals.
 
 ## Islands
 

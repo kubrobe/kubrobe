@@ -11,8 +11,8 @@ const link = src ? (src.kind === 'mp4' ? src.src : src.watch) : '#';
 const kind = src?.kind;
 ---
 {v && (src || preview) && (
-  <section class="kb-col kb-sec" aria-labelledby={`${id}-h`}>
-    <h2 id={`${id}-h`} class="kb-h2">{v.cfg.title}</h2>
+  <section class="kb-full kb-sec" aria-labelledby={`${id}-h`}>
+    <h2 id={`${id}-h`} class="kb-big">{v.cfg.title}</h2>
     <p class="kb-lede mb-6">{v.cfg.description}</p>
         <figure>
           {src ? (

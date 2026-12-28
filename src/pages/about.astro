@@ -1,33 +1,34 @@
 ---
 import Base from '@/layouts/Base.astro';
+import Rise from '@/components/Rise.astro';
 import Path from '@/components/Path.astro';
 import { profile } from '@/data/profile';
 ---
 <Base title="About" description={profile.intro}>
-  <div class="kb-col ab">
-    <h1 class="kb-title kb-in">{profile.name}</h1>
-    <div class="ab-text kb-in" style="--n:1"><p>{profile.intro}</p>{profile.about.map((p) => <p>{p}</p>)}</div>
+  <div class="kb-full ab">
+    <h1 class="kb-title"><Rise text={profile.name} /></h1>
+    <div class="ab-text kb-rail kb-in" style="--n:1"><p>{profile.intro}</p>{profile.about.map((p) => <p>{p}</p>)}</div>
 
-    <section class="kb-sec" aria-labelledby="path-h"><h2 id="path-h" class="kb-h2">My path</h2><Path /></section>
+    <section class="kb-sec" aria-labelledby="path-h"><h2 id="path-h" class="kb-big">My path</h2><Path /></section>
 
     <section class="kb-sec" aria-labelledby="tools-h">
-      <h2 id="tools-h" class="kb-h2">What I build with</h2>
-      <dl class="ab-list">
+      <h2 id="tools-h" class="kb-big">What I build with</h2>
+      <dl class="ab-list kb-rail">
         {profile.tools.map((t) => <div><dt>{t.tools.join(', ')}</dt><dd>{t.where.map((w, i) => <>{i > 0 && ', '}{w.href ? <a class="kb-link" href={w.href}>{w.label}</a> : w.label}</>)}</dd></div>)}
       </dl>
     </section>
 
     <section class="kb-sec" aria-labelledby="int-h">
-      <h2 id="int-h" class="kb-h2">Interests</h2>
-      <dl class="ab-list">{profile.interests.flatMap((g) => g.items).map((i) => <div><dt>{i.title}</dt>{i.note && <dd>{i.note}</dd>}</div>)}</dl>
+      <h2 id="int-h" class="kb-big">Interests</h2>
+      <dl class="ab-list kb-rail">{profile.interests.flatMap((g) => g.items).map((i) => <div><dt>{i.title}</dt>{i.note && <dd>{i.note}</dd>}</div>)}</dl>
     </section>
 
-    <p class="ab-end"><a href="/certifications/" class="kb-btn">See my IELTS result</a> <a href="/contact/" class="kb-btn kb-btn--quiet">Contact me</a></p>
+    <p class="ab-end kb-rail"><a href="/certifications/" class="kb-btn">See my IELTS result</a> <a href="/contact/" class="kb-btn kb-btn--quiet">Contact me</a></p>
   </div>
 </Base>
 <style>
   .ab { padding-top: clamp(48px, 8vw, 88px); }
-  .ab-text { display: grid; gap: 1.1em; margin-top: 24px; font-size: 1.0625rem; color: var(--kb-ink-2); text-wrap: pretty; }
+  .ab-text { display: grid; gap: 1.1em; margin-top: clamp(32px, 5vw, 72px); font-size: 1.125rem; color: var(--kb-ink-2); text-wrap: pretty; }
   .ab-text p:first-child { color: var(--kb-ink); }
   .ab-list > div { padding: 12px 14px; border-radius: 12px; }
   .ab-list > div:nth-child(odd) { background: rgb(255 255 255 / 0.035); }

@@ -1,5 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro';
+import Rise from '@/components/Rise.astro';
 import ContactList from '@/components/ContactList.astro';
 import { profile } from '@/data/profile';
 import { contact } from '@/data/site';
@@ -7,8 +8,8 @@ const ways = contact.channels.map((c) => c.label.toLowerCase());
 const description = `How to reach ${profile.name} (${profile.brand}): ${ways.slice(0, -1).join(', ')} and ${ways.at(-1)}.`;
 ---
 <Base title="Contact" description={description}>
-  <div class="kb-col" style="padding-top:clamp(48px,8vw,88px)">
-    <h1 class="kb-title kb-in" style="margin-bottom:32px">Say hello</h1>
-    <div class="kb-in" style="--n:1"><ContactList /></div>
+  <div class="kb-full" style="padding-top:clamp(48px,8vw,88px)">
+    <h1 class="kb-title" style="margin-bottom:clamp(32px,5vw,72px)"><Rise text="Say hello" /></h1>
+    <div class="kb-rail kb-in" style="--n:1"><ContactList /></div>
   </div>
 </Base>

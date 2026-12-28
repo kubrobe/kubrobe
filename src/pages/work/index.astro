@@ -1,10 +1,9 @@
 ---
 import Base from '@/layouts/Base.astro';
+import Rise from '@/components/Rise.astro';
 import Projects from '@/components/Projects.astro';
 ---
 <Base title="Projects" description="Projects by Kubrobe: SkillSwap, a skill exchange for students, Doran, an offline Korean course for Android, and Islands, five real places in 3D.">
-  <div class="kb-wide" style="padding-top:clamp(48px,8vw,88px)">
-    <h1 class="kb-title kb-in" style="margin-bottom:32px">Projects</h1>
-    <Projects />
-  </div>
+  <h1 class="kb-title kb-full" style="padding-block:clamp(48px,8vw,88px) clamp(32px,5vw,72px)"><Rise text="Projects" /></h1>
+  <Projects />
 </Base>

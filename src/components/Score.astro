@@ -17,8 +17,8 @@ const day = date?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', 
   </div>
 )}
 <style>
-  .sc-top { display: flex; align-items: baseline; gap: 12px; margin: 6px 0 20px; color: var(--kb-ink-2); font-size: 0.9375rem; }
-  .sc-top .kb-mono { font-size: 3rem; line-height: 1.1; letter-spacing: -0.05em; color: var(--kb-ink); }
+  .sc-top { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 28px; flex-wrap: wrap; color: var(--kb-ink-2); font-size: 0.9375rem; }
+  .sc-top .kb-mono { font-size: clamp(5.5rem, 3.6rem + 8vw, 11rem); line-height: 0.95; letter-spacing: -0.05em; color: var(--kb-ink); }
   dl { display: grid; gap: 12px; }
   dl > div { display: grid; grid-template-columns: 5.5rem 1fr 2rem; align-items: center; gap: 12px; font-size: 0.9375rem; }
   dt { color: var(--kb-ink-2); }

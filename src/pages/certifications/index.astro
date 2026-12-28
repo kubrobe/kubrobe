@@ -1,15 +1,16 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '@/layouts/Base.astro';
+import Rise from '@/components/Rise.astro';
 import Score from '@/components/Score.astro';
 import { getCertifications } from '@/lib/entries';
 const certs = await getCertifications();
 ---
 <Base title="Certificates" description="Certificates earned by Najmiddin Kurganov." noindex={certs.length === 0}>
-  <div class="kb-col ce">
-    <h1 class="kb-title kb-in">Certificates</h1>
+  <div class="kb-full ce">
+    <h1 class="kb-title"><Rise text="Certificates" /></h1>
     {certs.map(({ data: d }, i) => (
-      <section class="ce-one kb-in" style="--n:1">
+      <section class="ce-one kb-rail kb-in" style="--n:1">
         {d.result ? <div class="kb-card ce-card"><Score cert={certs[i]!} /></div> : <h2 class="kb-h2">{d.title}</h2>}
         <p>Issued by {d.issuer}.</p>
         {d.scan && <Image src={d.scan} alt={`${d.title} certificate. Private numbers and the date of birth are covered.`} widths={[720, 1200]} sizes="(min-width: 45rem) 42rem, 94vw" loading="lazy" quality={82} />}
@@ -20,7 +21,7 @@ const certs = await getCertifications();
 </Base>
 <style>
   .ce { padding-top: clamp(48px, 8vw, 88px); }
-  .ce-one { display: grid; gap: 20px; margin-top: 32px; color: var(--kb-ink-2); }
+  .ce-one { display: grid; gap: 20px; margin-top: clamp(32px, 5vw, 72px); color: var(--kb-ink-2); }
   .ce-card { padding: 24px; color: var(--kb-ink); }
   .ce-one :global(img) { width: 100%; height: auto; border-radius: 12px; filter: brightness(0.9); }
 </style>

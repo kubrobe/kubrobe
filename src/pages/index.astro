@@ -1,5 +1,8 @@
 ---
 import Base from '@/layouts/Base.astro';
+import FilmIntro from '@/components/FilmIntro.astro';
+import Rise from '@/components/Rise.astro';
+import Band from '@/components/Band.astro';
 import Icon from '@/components/Icon.astro';
 import CopyEmail from '@/components/CopyEmail.astro';
 import Projects from '@/components/Projects.astro';
@@ -8,51 +11,105 @@ import Score from '@/components/Score.astro';
 import ContactList from '@/components/ContactList.astro';
 import { profile, yearLabel } from '@/data/profile';
 import { contact } from '@/data/site';
-import { getCertifications } from '@/lib/entries';
+import { getCertifications, getWork } from '@/lib/entries';
 const scored = (await getCertifications()).find((c) => c.data.result);
+const names = (await getWork()).map((w) => w.data.title);
 const edu = profile.education;
+const intro = profile.intro.split(' ');
 ---
 <Base>
-  <section class="hm-hero kb-col">
-    <h1 class="kb-title kb-in">{profile.name}.<span>{profile.statement}</span></h1>
-    <ul class="hm-facts kb-rows kb-in" style="--n:2">
-      <li><Icon name="pin" />{profile.location.display}</li>
-      <li><Icon name="study" />{edu.major}, {yearLabel(edu.year)?.toLowerCase()}</li>
-      <li data-clock={profile.timeZone} hidden><Icon name="clock" /><span><time class="kb-mono" data-clock-time></time> in {profile.location.studyCity}</span></li>
-      {contact.email && <li class="hm-mail"><Icon name="mail" /><a class="kb-link" href={`mailto:${contact.email}`}>{contact.email}</a><CopyEmail email={contact.email} /></li>}
-    </ul>
+  <FilmIntro />
+  <section class="hm-hero kb-full">
+    <h1 class="hm-mark"><span class="sr-only">{profile.brand}</span><span class="hm-letters" aria-hidden="true">{[...profile.brand].map((l, i) => <span><span style={`--d:${i}`}>{l}</span></span>)}</span></h1>
+    <div class="hm-row">
+      <div>
+        <p class="hm-say" style="--at:600ms"><Rise text={profile.statement} em /></p>
+        <p class="hm-who kb-in" style="--n:8"><span>{profile.name}</span>, {edu.major} student at {edu.institution}.</p>
+      </div>
+      <ul class="hm-facts kb-rows kb-in" style="--n:9">
+        <li><Icon name="pin" />{profile.location.display}</li>
+        <li><Icon name="study" />{edu.major}, {yearLabel(edu.year)?.toLowerCase()}</li>
+        <li data-clock={profile.timeZone} hidden><Icon name="clock" /><span><time class="kb-mono" data-clock-time></time> in {profile.location.studyCity}</span></li>
+        {contact.email && <li class="hm-mail"><Icon name="mail" /><a class="kb-link" href={`mailto:${contact.email}`}>{contact.email}</a><CopyEmail email={contact.email} /></li>}
+      </ul>
+    </div>
   </section>
 
-  <section class="kb-wide hm-first" aria-labelledby="work-h">
-    <h2 id="work-h" class="kb-h2">Projects</h2>
+  <section class="kb-full kb-sec" aria-label="Introduction">
+    <p class="hm-intro">{intro.map((w, i) => <><span style={`--p:${(i / intro.length).toFixed(3)}`}>{w}</span>{' '}</>)}</p>
+    <a href="/about/" class="kb-btn">More about me</a>
+  </section>
+
+  <Band rows={[names, profile.tools.flatMap((t) => t.tools)]} />
+
+  <section class="kb-sec" aria-labelledby="work-h">
+    <h2 id="work-h" class="kb-big kb-full">Projects</h2>
     <Projects />
   </section>
 
-  <section class:list={['kb-wide kb-sec', scored && 'hm-two']} aria-label="Path and English level">
-    <div class="hm-path"><h2 class="kb-h2">My path</h2><Path /></div>
-    {scored && <a href="/certifications/" class="hm-score kb-card kb-see"><Score cert={scored} /><span class="hm-more">See the certificate</span></a>}
+  <section class="kb-full kb-sec" aria-labelledby="path-h">
+    <h2 id="path-h" class="kb-big">My path</h2>
+    <Path />
   </section>
 
-  <section class="kb-col kb-sec" aria-labelledby="contact-h">
-    <h2 id="contact-h" class="kb-h2">Say hello</h2>
-    <ContactList />
+  {scored && (
+    <section class="kb-full kb-sec" aria-label="English level">
+      <a href="/certifications/" class="hm-score kb-card kb-see"><Score cert={scored} /><span class="hm-more">See the certificate</span></a>
+    </section>
+  )}
+
+  <Band rows={[profile.interests.flatMap((g) => g.items.map((i) => i.title))]} reverse />
+
+  <section class="kb-full kb-sec" aria-labelledby="contact-h">
+    <h2 id="contact-h" class="kb-big">Say hello</h2>
+    <div class="kb-rail"><ContactList /></div>
   </section>
 </Base>
 <style>
-  .hm-hero { padding-block: clamp(56px, 11vw, 112px) clamp(56px, 9vw, 88px); text-align: center; background: radial-gradient(46% 42% at 50% 34%, rgb(154 170 148 / 0.1), transparent); }
-  .hm-facts { display: grid; justify-content: center; margin-top: 32px; text-align: left; color: var(--kb-ink-2); }
+  .hm-hero { --hd: 64px; display: grid; align-content: center; gap: clamp(28px, 4.5vh, 52px); padding-block: clamp(32px, 6vh, 64px); overflow-x: clip; }
+  @media (min-height: 600px) { .hm-hero { min-height: calc(100svh - var(--hd)); } }
+  .hm-mark { container-type: inline-size; }
+  /* Seven letters of Geist 640 at this spacing are 4.43em wide, so the name fills the line. */
+  .hm-letters { display: flex; font-size: calc(100cqw / 4.43); font-weight: 640; line-height: 0.8; letter-spacing: -0.055em; margin-left: -0.045em; white-space: nowrap; user-select: none; }
+  .hm-letters > span { display: block; overflow: clip; padding-block: 0.03em 0.02em; }
+  .hm-letters > span > span { display: block; }
+  .hm-row { display: grid; gap: 32px; padding-top: clamp(28px, 3vw, 40px); border-top: 1px solid var(--kb-line); }
+  .hm-say { max-width: 18ch; font-size: clamp(2.5rem, 1.3rem + 4vw, 5rem); font-weight: 500; line-height: 1.02; letter-spacing: -0.042em; text-wrap: balance; }
+  .hm-who { max-width: 46ch; margin-top: 20px; font-size: 1.125rem; line-height: 1.45; color: var(--kb-ink-2); }
+  .hm-who span { color: var(--kb-ink); }
+  .hm-facts { align-content: start; color: var(--kb-ink-2); }
   .hm-facts [hidden] { display: none; }
   .hm-mail { gap: 14px; }
   .hm-mail a { overflow-wrap: anywhere; }
   .hm-mail :global(.cp) { margin-left: -10px; }
-  .hm-two { display: grid; gap: 56px; }
-  .hm-score { display: block; padding: 24px; text-decoration: none; align-self: start; }
-  .hm-more { display: block; margin-top: 24px; color: var(--kb-sage); font-weight: 500; font-size: 0.9375rem; }
-  @media (min-width: 48rem) {
-    .hm-facts { grid-template-columns: auto auto; column-gap: 40px; }
-    .hm-two { grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
-    .hm-score { padding: 32px; }
+  .hm-intro { max-width: 24ch; margin-bottom: 32px; font-size: clamp(2.125rem, 1.2rem + 4vw, 4.75rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.038em; text-wrap: pretty; }
+  .hm-score { display: block; padding: clamp(24px, 4vw, 56px); text-decoration: none; }
+  .hm-more { display: block; margin-top: 28px; color: var(--kb-sage); font-weight: 500; font-size: 0.9375rem; }
+  @media (min-width: 60rem) {
+    .hm-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .hm-intro { margin-left: 16.6%; }
+    .hm-intro + .kb-btn { margin-left: 16.6%; }
+    .hm-score :global(.sc) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 64px; align-items: center; }
+    .hm-score :global(.sc h3) { grid-column: 1 / -1; font-size: 1.5rem; }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .hm-letters > span > span { animation: hm-up 1100ms var(--kb-mask) both; animation-delay: calc(var(--film, 0ms) + 100ms + var(--d) * 85ms); }
+    .hm-row { animation: hm-line 1100ms var(--kb-mask) calc(var(--film, 0ms) + 400ms) both; }
+    @supports (animation-timeline: view()) {
+      /* The name swells and fades as it leaves. */
+      .hm-letters { animation: hm-leave 1ms linear both; }
+      .hm-mark .hm-letters { animation-timeline: view(); animation-range: exit 0% exit 100%; }
+      /* The introduction lights up in reading order. */
+      .hm-intro { view-timeline-name: --intro; }
+      .hm-intro > span { animation: hm-lit 1ms linear both; }
+      .hm-intro > span:is(span) { animation-timeline: --intro; animation-range: cover calc(12% + var(--p) * 30%) cover calc(22% + var(--p) * 30%); }
+    }
+    @keyframes hm-up { from { transform: translateY(108%) rotate(9deg) scale(1.2); } }
+    @keyframes hm-line { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 -20% 0); } }
+    @keyframes hm-leave { to { opacity: 0.08; transform: translateY(40%) scale(1.15); } }
+    @keyframes hm-lit { from { opacity: 0.14; } }
+  }
+  @media print { .hm-letters, .hm-intro > span { animation: none !important; } }
 </style>
 <script>
   // The time where the owner lives, on the minute.

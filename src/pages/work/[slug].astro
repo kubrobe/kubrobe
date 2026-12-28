@@ -18,32 +18,35 @@ const about = [['Status', statusLabel('work', d.status)], ['Role', d.role], ['Co
 ---
 <Base title={d.title} description={d.summary} type="article">
   <article>
-    <header class="wk-top kb-col">
+    <div class:list={['kb-full', apps[entry.id] && 'wk-split']}>
+    <header class="wk-top">
       <h1 class="kb-title" style={`view-transition-name:t-${entry.id};view-transition-class:kb-vt`}>{d.title}</h1>
       <p class="kb-lede kb-in">{d.summary}</p>
       {d.links.length > 0 && <div class="wk-links kb-in" style="--n:1">{d.links.map((l) => <a class="kb-btn" href={l.href} target="_blank" rel="noopener">{l.label}<span class="sr-only"> (opens in a new tab)</span></a>)}</div>}
     </header>
 
-    <div class="kb-wide kb-in" style="--n:2">
+    <div class="kb-in" style="--n:2">
       {entry.id === 'islands' ? <Islands /> : apps[entry.id] && <PlayPhone app={entry.id} />}
+    </div>
     </div>
     {d.video && <VideoPlayer video={d.video} />}
 
-    <div class="kb-col wk-body">
+    <div class="kb-full wk-body"><div class="kb-rail">
       {d.facts.length > 0 && <dl class="wk-facts">{d.facts.map((f) => <div class="kb-card"><dt>{f.label}</dt><dd class="kb-mono">{f.value}</dd>{f.note && <dd class="wk-note">{f.note}</dd>}</div>)}</dl>}
       <dl class="wk-about">{about.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div class="kb-prose"><Content /></div>
-    </div>
+    </div></div>
   </article>
   {next.id !== entry.id && (
-    <nav class="kb-col kb-sec" aria-label="Next project">
+    <nav class="kb-full kb-sec" aria-label="Next project">
       <a href={`/work/${next.id}/`} class="wk-next kb-card"><span class="wk-note">Next project</span><span class="wk-nt" style={`view-transition-name:t-${next.id};view-transition-class:kb-vt`}>{next.data.title}</span><span class="wk-nl">{next.data.line}</span></a>
     </nav>
   )}
 </Base>
 <style>
-  .wk-top { display: grid; justify-items: center; gap: 16px; padding-block: clamp(48px, 8vw, 88px) 40px; text-align: center; }
-  .wk-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+  .wk-top { display: grid; gap: 24px; padding-block: clamp(48px, 8vw, 88px) 40px; }
+  @media (min-width: 60rem) { .wk-split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 32px; align-items: center; padding-top: 32px; } }
+  .wk-links { display: flex; flex-wrap: wrap; gap: 8px; }
   .wk-body { padding-top: clamp(48px, 8vw, 80px); }
   .wk-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 40px; }
   .wk-facts > div { display: grid; align-content: start; padding: 18px; }
@@ -53,7 +56,7 @@ const about = [['Status', statusLabel('work', d.status)], ['Role', d.role], ['Co
   .wk-about { display: grid; gap: 14px; }
   .wk-about > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 16px; }
   .wk-about dt { color: var(--kb-ink-2); }
-  .wk-next { display: grid; padding: 24px; text-decoration: none; }
-  .wk-nt { width: fit-content; font-size: 1.25rem; font-weight: 500; }
+  .wk-next { display: grid; gap: 8px; padding: clamp(24px, 4vw, 48px); text-decoration: none; }
+  .wk-nt { width: fit-content; font-size: clamp(3rem, 1.4rem + 7vw, 7.5rem); font-weight: 640; line-height: 1; letter-spacing: -0.055em; }
   .wk-nl { color: var(--kb-ink-2); }
 </style>

@@ -1,45 +1,72 @@
 ---
-/** The projects as a bento: the first one large, the rest beside and below it. */
+/**
+ * One full-width plate per project: a huge name, what it is, and something to touch or watch.
+ * On wide screens a plate with a phone holds still while scrolling tours the phone's screens.
+ */
 import { Image } from 'astro:assets';
+import PlayPhone from '@/components/PlayPhone.astro';
+import { apps } from '@/data/apps';
 import { getWork } from '@/lib/entries';
 const work = await getWork();
 ---
 <div class="pj">
-  {work.map((w, i) => {
-    const isles = w.id === 'islands';
-    const shots = w.data.gallery.slice(0, isles ? 1 : i === 0 ? 2 : 1);
+  {work.map((w) => {
+    const playable = Boolean(apps[w.id]);
+    const shot = !playable && w.data.gallery[0];
     return (
-      <a href={`/work/${w.id}/`} class:list={['pj-card kb-card kb-see', isles && 'pj-card--isles']}>
-        <div class="pj-text">
-          <h3 style={`view-transition-name:t-${w.id};view-transition-class:kb-vt`}>{w.data.title}</h3>
-          <p>{w.data.line ?? w.data.summary}</p>
+      <article class:list={['pj-plate', playable && 'pj-plate--scene']} data-plate>
+        <div class="pj-in kb-full">
+          <div class="pj-text">
+            <h3><a href={`/work/${w.id}/`} style={`view-transition-name:t-${w.id};view-transition-class:kb-vt`}>{w.data.title}</a></h3>
+            <p>{w.data.summary}</p>
+            <a href={`/work/${w.id}/`} class="kb-btn">See {w.data.title}</a>
+          </div>
+          <div class="pj-stage">
+            <div class="pj-rig">
+              {playable && <PlayPhone app={w.id} tour />}
+              {shot && <a href={`/work/${w.id}/`} class="pj-isle" tabindex="-1" aria-hidden="true"><Image src={shot.src} alt="" widths={[500, 1000]} sizes="(min-width: 60rem) 44rem, 96vw" loading="lazy" decoding="async" quality={80} /></a>}
+            </div>
+          </div>
         </div>
-        <div class="pj-art" aria-hidden="true">
-          {shots.map((s) => <Image src={s.src} alt="" widths={isles ? [500, 1000] : [320, 560]} sizes={isles ? '(min-width: 48rem) 34rem, 92vw' : '(min-width: 48rem) 17rem, 58vw'} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" quality={isles ? 80 : 74} />)}
-        </div>
-      </a>
+      </article>
     );
   })}
 </div>
 <style>
-  .pj { display: grid; gap: 12px; }
-  .pj-card { position: relative; display: grid; grid-template-rows: auto 1fr; overflow: clip; text-decoration: none; }
-  .pj-text { padding: 24px 24px 0; }
-  h3 { width: fit-content; font-size: 1.25rem; line-height: 1.3; letter-spacing: -0.015em; }
-  p { margin-top: 4px; max-width: 30rem; color: var(--kb-ink-2); text-wrap: pretty; }
-  .pj-art { display: flex; justify-content: center; gap: 16px; height: 300px; margin-top: 28px; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
-  .pj-art :global(img) { width: 58%; max-width: 17rem; height: auto; align-self: flex-start; border: 1px solid var(--kb-line); border-radius: 24px; transition: transform 420ms var(--kb-spring); }
-  .pj-art :global(img + img) { margin-top: 36px; }
-  .pj-card--isles .pj-art { height: auto; margin-top: 4px; padding-bottom: 16px; -webkit-mask-image: none; mask-image: none; }
-  .pj-card--isles .pj-art :global(img) { width: 100%; max-width: 34rem; border: 0; border-radius: 0; mix-blend-mode: screen; }
-  @media (max-width: 47.99rem) { .pj-art :global(img + img) { display: none; } }
-  @media (hover: hover) { .pj-card:not(.pj-card--isles):hover .pj-art :global(img) { transform: translateY(-6px); } }
-  @media (prefers-reduced-motion: no-preference) { .pj-card--isles .pj-art :global(img) { animation: kb-float 5s ease-in-out infinite alternate; } }
-  @media (min-width: 48rem) {
-    .pj { grid-template-columns: 1.55fr 1fr; gap: 16px; }
-    .pj-art { height: 380px; }
-    .pj-card--isles { grid-column: 1 / -1; grid-template-rows: none; grid-template-columns: 1fr 1.35fr; align-items: center; }
-    .pj-card--isles .pj-text { padding: 32px; }
-    .pj-card--isles .pj-art { margin: 0; padding: 12px 24px 12px 0; }
+  .pj-plate { border-top: 1px solid var(--kb-line); overflow: clip; view-timeline-name: --pj; }
+  .pj-plate:last-child { border-bottom: 1px solid var(--kb-line); }
+  .pj-in { display: grid; align-content: center; gap: 40px; padding-block: clamp(48px, 7vw, 104px); }
+  .pj-text { display: grid; justify-items: start; gap: 18px; min-width: 0; }
+  h3 { max-width: 100%; margin-left: -0.04em; font-size: clamp(3.75rem, 1.6rem + 8vw, 8.5rem); font-weight: 640; line-height: 0.95; letter-spacing: -0.058em; }
+  h3 a { display: inline-block; text-decoration: none; transition: translate 420ms var(--kb-spring); }
+  p { max-width: 40ch; font-size: 1.125rem; line-height: 1.5; color: var(--kb-ink-2); text-wrap: pretty; }
+  .pj-text .kb-btn { margin-top: 6px; }
+  .pj-stage { display: grid; justify-items: center; align-content: center; min-width: 0; perspective: 1400px; }
+  .pj-rig { display: grid; width: 100%; }
+  .pj-isle { display: block; margin-inline: calc(var(--kb-pad) * -0.6); }
+  .pj-isle :global(img) { width: 100%; height: auto; mix-blend-mode: screen; }
+  @media (hover: hover) { h3 a:hover { translate: 12px 0; } }
+  @media (min-width: 60rem) {
+    .pj-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+    .pj-plate:nth-child(even) .pj-text { order: 2; }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      /* The phone swings in as its plate arrives, then stands nearly flat so it is easy to tap. */
+      .pj-rig { animation: pj-swing linear both; }
+      .pj-rig:is(.pj-rig) { animation-timeline: --pj; animation-range: entry 0% entry 100%; }
+      .pj-plate:nth-child(even) .pj-rig { animation-name: pj-swing-r; }
+      .pj-plate:not(.pj-plate--scene) .pj-rig { animation-name: pj-grow; }
+      @media (min-width: 60rem) and (min-height: 620px) {
+        .pj-plate--scene { height: 220svh; }
+        .pj-plate--scene .pj-in { position: sticky; top: 0; height: 100svh; padding-block: 76px 12px; }
+        .pj-plate--scene .pj-stage { --pw: clamp(10rem, calc((100svh - 300px) * 0.47), 19rem); }
+      }
+    }
+    @keyframes pj-swing { from { transform: translateY(90px) rotateY(-42deg) rotateX(14deg) scale(0.86); } to { transform: rotateY(-7deg) rotateX(2deg); } }
+    @keyframes pj-swing-r { from { transform: translateY(90px) rotateY(42deg) rotateX(14deg) scale(0.86); } to { transform: rotateY(7deg) rotateX(2deg); } }
+    @keyframes pj-grow { from { transform: translateY(90px) scale(0.72); } to { transform: none; } }
+  }
+  @media (prefers-reduced-motion: reduce) { h3 a { transition: none; } }
+  @media print { .pj-plate--scene, .pj-plate--scene .pj-in { height: auto !important; position: static !important; } .pj-rig { animation: none !important; } }
 </style>

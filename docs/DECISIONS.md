@@ -74,3 +74,5 @@ Short records of choices that are not obvious from the code. Newest last.
 The owner picked a calm, Apple-like look with chanhdai.com as the reference, replacing the cinematic catalogue (green accent, film intro, particle name, terminal, brick game, badges, custom cursor, light theme). The 3D islands become one project instead of the home page. That page shows short recordings, because the full 3D version is slow to load on phones.
 
 Later the same day the owner asked for the terminal back. Only the terminal returned: a bottom sheet on phones and a centered panel on wider screens, opened from the footer or with the ` key. Its commands follow the new site: `game`, `badges` and `theme` are gone, `journey` became `path`, and `open` reaches Islands.
+
+Later still, the owner asked to remove the terminal again and mix the old site's design with this one, and picked "Old bones, calm colours": the huge type, bold motion and film intro of the live site in black, cream and sage, with Islands staying a project. The particle name, brick game, badges, custom cursor, jump menu, catalogue numbers and light theme stay out. Glass stays only on small pieces.

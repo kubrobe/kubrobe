@@ -1,8 +1,9 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist/wght.css';
 @import '@fontsource-variable/geist-mono/wght.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
 
-/* Calm: pure black, cream text, one grey-sage accent, glass and grain. Rules in docs/DESIGN-SYSTEM.md. */
+/* Old bones, calm colours: huge type and bold motion in pure black, cream and one grey-sage accent. Rules in docs/DESIGN-SYSTEM.md. */
 :root {
   --kb-bg: #000;
   --kb-ink: #ede3cf;
@@ -16,12 +17,16 @@
   --kb-line: rgb(255 255 255 / 0.1);
   --kb-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --kb-ease: cubic-bezier(0.2, 0.7, 0, 1);
+  --kb-mask: cubic-bezier(0.76, 0, 0.24, 1);
+  --kb-pad: clamp(20px, 4vw, 56px);
+  --kb-gap: clamp(80px, 11vw, 160px);
   --kb-side: max(20px, env(safe-area-inset-left));
   color-scheme: dark;
 }
 
 @theme inline {
   --font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, Menlo, monospace;
 }
 
@@ -39,15 +44,18 @@
 
 @layer components {
   .kb-col { width: 100%; max-width: 45rem; margin-inline: auto; padding-inline: var(--kb-side); }
-  .kb-wide { width: 100%; max-width: 64rem; margin-inline: auto; padding-inline: var(--kb-side); }
+  .kb-full { width: 100%; max-width: 90rem; margin-inline: auto; padding-inline: max(var(--kb-pad), env(safe-area-inset-left)); }
+  /* Reading text sits to the right under a full-width title. */
+  .kb-rail { width: 100%; max-width: 45rem; margin-left: auto; }
   .kb-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .kb-sec { margin-top: clamp(72px, 11vw, 120px); }
+  .kb-sec { margin-top: var(--kb-gap); }
 
-  /* The signature headline: cream, then grey. */
-  .kb-title { font-size: clamp(2rem, 1.6rem + 1.9vw, 3rem); line-height: 1.12; letter-spacing: -0.03em; }
-  .kb-title span { display: block; color: var(--kb-mute); }
+  /* The page title, huge. A second half goes grey. */
+  .kb-title { text-indent: -0.04em; font-size: clamp(2.75rem, 1rem + 9.6vw, 10rem); font-weight: 640; line-height: 0.95; letter-spacing: -0.058em; }
+  .kb-title > .kb-grey { display: block; color: var(--kb-mute); }
+  .kb-big { text-indent: -0.03em; font-size: clamp(3rem, 1.6rem + 5.6vw, 7rem); font-weight: 640; line-height: 0.98; letter-spacing: -0.05em; margin-bottom: clamp(28px, 4vw, 56px); }
   .kb-h2 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.02em; margin-bottom: 20px; }
-  .kb-lede { color: var(--kb-ink-2); font-size: 1.0625rem; max-width: 36rem; text-wrap: balance; }
+  .kb-lede { color: var(--kb-ink-2); font-size: 1.0625rem; max-width: 36rem; text-wrap: pretty; }
 
   .kb-card { background: var(--kb-glass); border: 1px solid var(--kb-line); border-radius: 16px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06); }
   a.kb-card, .kb-btn { transition: border-color 260ms var(--kb-ease), background-color 260ms var(--kb-ease), box-shadow 260ms var(--kb-ease); }
@@ -106,15 +114,27 @@ body::after {
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
+  html[data-film] { --film: 1250ms; }
+  .kb-in { animation: kb-rise 800ms var(--kb-spring) calc(var(--film, 0ms) + 200ms + var(--n, 0) * 70ms) both; }
+
+  /* Changing page: the old one falls back into the dark and the new one is drawn up over it. A project's name travels along. */
   @view-transition { navigation: auto; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
-  ::view-transition-group(*.kb-vt) { animation-duration: 480ms; animation-timing-function: var(--kb-ease); }
-  @keyframes kb-rise { from { opacity: 0; transform: translateY(18px); } }
+  ::view-transition { background: var(--kb-bg); }
+  ::view-transition-old(root) { animation: 360ms var(--kb-mask) both kb-vt-out; transform-origin: 50% 30%; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: 600ms var(--kb-mask) 60ms both kb-vt-in; mix-blend-mode: normal; }
+  ::view-transition-group(*.kb-vt) { animation-duration: 600ms; animation-timing-function: var(--kb-mask); }
+  @keyframes kb-vt-out { to { opacity: 0; transform: scale(0.92) translateY(-24px); } }
+  @keyframes kb-vt-in { from { clip-path: inset(100% 0 0 0); transform: translateY(80px); } to { clip-path: inset(0); transform: none; } }
+
   @keyframes kb-float { from { transform: translateY(-5px); } to { transform: translateY(5px); } }
-  .kb-in { animation: kb-rise 700ms var(--kb-ease) calc(var(--n, 0) * 70ms) both; }
-  /* Sections settle in as they are scrolled to. Without scroll timelines they are simply there. */
+  @keyframes kb-rise { from { opacity: 0; transform: translateY(48px) scale(0.97); } }
+  @keyframes kb-mask { from { clip-path: inset(0 0 100% 0); transform: translateY(0.4em); } to { clip-path: inset(-10% 0 -20% 0); transform: none; } }
+  /* Things settle in as they are scrolled to. Without scroll timelines they are simply there. */
   @supports (animation-timeline: view()) {
-    .kb-see { animation: kb-rise 1ms var(--kb-ease) backwards; }
-    html .kb-see { animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    .kb-see { animation: kb-rise 1ms linear backwards; }
+    html .kb-see { animation-timeline: view(); animation-range: entry 0% entry min(70%, 300px); }
+    .kb-big { animation: kb-mask 1ms linear both; }
+    html .kb-big { animation-timeline: view(); animation-range: entry 0% entry min(100%, 260px); }
   }
 }
+@media print { .kb-see, .kb-big, .kb-in { animation: none !important; } }

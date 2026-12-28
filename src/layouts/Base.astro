@@ -3,7 +3,6 @@ import '@/styles/global.css';
 import Seo from '@/components/Seo.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
-import Terminal from '@/components/Terminal.astro';
 import { showPlaceholders } from '@/data/profile';
 import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 
@@ -23,6 +22,23 @@ const { title, description, type, noindex = false } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
+    <script is:inline>
+      /* The film intro: once per visit, on a fresh arrival at the home page. Never for reduced motion, data saving or a
+         slow arrival, and never for longer than 3.2 seconds, whatever else is still loading. See FilmIntro.astro. */
+      try {
+        const root = document.documentElement, net = navigator.connection;
+        const inside = document.referrer && new URL(document.referrer).origin === location.origin;
+        if (location.pathname === '/' && !inside && !sessionStorage.getItem('kb-film') && !matchMedia('(prefers-reduced-motion: reduce)').matches
+          && !(net && (net.saveData || /2g/.test(net.effectiveType))) && performance.now() < 4000) {
+          sessionStorage.setItem('kb-film', '1');
+          root.dataset.film = '';
+          const on = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
+          const done = () => { delete root.dataset.film; on.forEach((e) => removeEventListener(e, done)); };
+          on.forEach((e) => addEventListener(e, done, { passive: true }));
+          setTimeout(done, 3200);
+        }
+      } catch (e) { delete document.documentElement.dataset.film; }
+    </script>
     <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
@@ -35,6 +51,5 @@ const { title, description, type, noindex = false } = Astro.props;
     <Header />
     <main id="main" tabindex="-1" class="outline-none"><slot /></main>
     <Footer />
-    <Terminal />
   </body>
 </html>

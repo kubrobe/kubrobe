@@ -1,6 +1,6 @@
 # KUBROBE
 
-Personal site of Kubrobe. A catalogued archive of work: white type on near-black, one green accent, hairline rules, huge type and scroll-driven motion.
+Personal site of Kubrobe. A catalogued archive of work: huge cream type on black, one grey-sage accent, hairline rules and scroll-driven motion.
 
 Astro 7 (static output) · Tailwind CSS 4 · strict TypeScript · no UI framework · no animation library.
 
@@ -29,10 +29,10 @@ npm run dev        # http://localhost:4321
 - `src/content/{work,writing,certifications}`: markdown entries with a typed schema (`src/content.config.ts`). `draft: true` never publishes; `placeholder: true` shows only in the placeholder build. See `src/content/README.md`.
 - `src/data/apps.ts`: the screens and tap spots of the playable phone.
 - `src/pages`: home, about, work (list and case study), writing, certifications, 404, `robots.txt`.
-- `src/components`: shared pieces. `Projects`, `Path`, `Score` and `ContactList` make up the home page; `PlayPhone` and `Islands` open the project pages.
+- `src/components`: shared pieces. `FilmIntro`, `Band`, `Projects`, `Path`, `Score` and `ContactList` make up the home page; `Rise` animates titles; `PlayPhone` and `Islands` open the project pages.
 - `src/styles/global.css`: tokens, type, prose and motion. Dark only.
 - `src/lib`: entry helpers and nav.
-- Scripts in pages: the Tashkent clock, copy-email, the playable phones and the island picker. Plain scripts with no libraries; homepage JS is about 1 KB gzipped.
+- Scripts in pages: the Tashkent clock, copy-email, the playable phones and the island picker. Plain scripts with no libraries; homepage JS is about 2 KB gzipped.
 
 Brand assets (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `og.png`) are generated from the Geist wordmark by `scripts/brand/` (see its README).
 

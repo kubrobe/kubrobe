@@ -14,13 +14,18 @@ const queued = <T>(job: () => Promise<T>): Promise<T> => {
   turn = mine.catch(() => {});
   return mine;
 };
-/** Called with the bytes of every finished file. */
-export const progress = { bytes: 0, on: () => {} };
+/** Called with the bytes of every finished file, and at the steps that follow the files. */
+export const progress = { bytes: 0, on: () => {}, step: (_done: number, _says: string) => {} };
+/** A phone's connection can stall without ever failing: a file that takes too long is asked for once more. */
+async function get(url: string): Promise<Response> {
+  const once = async (signal?: AbortSignal) => { const r = await fetch(url, signal ? { signal } : {}); return new Response(await r.blob(), { status: r.status }); };
+  try { return await once(AbortSignal.timeout(30_000)); } catch { return once(); }
+}
 const count = (n: number) => { progress.bytes += n; progress.on(); };
 
 export const image = (name: string, opts: { color?: boolean; aniso?: number } = {}) => queued(() => fetchImage(name, opts));
 async function fetchImage(name: string, { color = true, aniso = 4 }: { color?: boolean; aniso?: number }): Promise<THREE.Texture> {
-  const res = await fetch(picture(name));
+  const res = await get(picture(name));
   if (!res.ok) throw new Error(`${name}: ${res.status}`);
   const blob = await res.blob();
   count(blob.size);
@@ -49,7 +54,7 @@ type StackOptions = { color?: boolean; alpha?: string };
 export const pictureStack = (name: string, layers: number, size: number, opts: StackOptions = {}) => queued(() => fetchStack(name, layers, size, opts));
 async function fetchStack(name: string, layers: number, size: number, { color = true, alpha = '' }: StackOptions): Promise<THREE.DataArrayTexture> {
   const read = async (file_: string) => {
-    const res = await fetch(picture(file_));
+    const res = await get(picture(file_));
     if (!res.ok) throw new Error(`${file_}: ${res.status}`);
     const blob = await res.blob();
     count(blob.size);
@@ -75,7 +80,7 @@ async function fetchStack(name: string, layers: number, size: number, { color = 
 }
 
 async function unzip(name: string): Promise<ArrayBuffer> {
-  const res = await fetch(file(name));
+  const res = await get(file(name));
   if (!res.ok || !res.body) throw new Error(`${name}: ${res.status}`);
   const buf = await res.arrayBuffer();
   count(buf.byteLength);

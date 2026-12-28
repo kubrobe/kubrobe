@@ -354,10 +354,11 @@ export function start(root: HTMLElement) {
 
   // ---- opening and closing ----
   /** No 3D here: a picture of the place behind the same words. */
-  const still = (reason: 'start' | 'memory' | 'files') => { live = false; walk = null; delete map.dataset['walk']; map.removeAttribute('data-live'); for (const p of pins.values()) p.hidden = true; map.dataset['still'] = reason; why.textContent = why.dataset[reason]!; load.hidden = true; };
+  const still = (reason: 'start' | 'memory' | 'files' | 'slow') => { live = false; walk = null; delete map.dataset['walk']; map.removeAttribute('data-live'); for (const p of pins.values()) p.hidden = true; map.dataset['still'] = reason; why.textContent = why.dataset[reason]!; load.hidden = true; };
   const busy = (w: boolean) => { load.hidden = !w; };
   let base = 0;
-  progress.on = () => { if (now) bar.style.transform = `scaleX(${clamp((progress.bytes - base) / sizes[now.land], 0.04, 0.97)})`; };
+  progress.on = () => { if (now) bar.style.transform = `scaleX(${clamp((progress.bytes - base) / sizes[now.land], 0.04, 0.85)})`; };
+  progress.step = (done, says) => { bar.style.transform = `scaleX(${done})`; load.querySelector('span')!.textContent = says; };
   /** Loads what the island needs, then lets the land rise. */
   const raise = async (i: Island) => {
     calmDown(); const mine = ++run; live = false; lit = ''; walk = null; soon = null; delete map.dataset['walk']; delete map.dataset['still']; map.removeAttribute('data-live');
@@ -366,8 +367,13 @@ export function start(root: HTMLElement) {
       if (!w.ready[land]) {
         base = progress.bytes; bar.style.transform = 'scaleX(0.04)'; busy(true);
         if (phone) w.leave(land === 'uz' ? 'kr' : 'uz');
-        await w.loadBase(land); if (mine !== run) return;
-        await w.loadLand(land, PLACES[land]); if (mine !== run) return;
+        // a long wait gets a picture to look at; the map still opens when it is ready
+        const patience = setTimeout(() => { if (mine === run && !live) still('slow'); }, 45_000);
+        try {
+          await w.loadBase(land); if (mine !== run) return;
+          await w.loadLand(land, PLACES[land]); if (mine !== run) return;
+        } finally { clearTimeout(patience); }
+        delete map.dataset['still'];
       }
       busy(false);
       world!.size(innerWidth, innerHeight, q.dpr * scale);

@@ -1,7 +1,7 @@
 /** Puts it all together: loads each country when it is needed and draws one frame of its map. */
 import * as THREE from 'three';
 import { LEVELS, TOWNS, file, toXZ, type Land } from './atlas';
-import { breathe, footprints, heights, image, limit, roadLines, streetThings, treeSpots } from './load';
+import { breathe, footprints, heights, image, limit, roadLines, streetThings, treeSpots, progress } from './load';
 import { Ground, type LevelData, type Pad } from './ground';
 import { City } from './city';
 import { Roads } from './roads';
@@ -191,7 +191,8 @@ class Country {
       if ((o as THREE.InstancedMesh).isInstancedMesh && !(o as THREE.InstancedMesh).boundingSphere) (o as THREE.InstancedMesh).computeBoundingSphere();
       for (const a of [g.index, ...Object.values(g.attributes)]) if (a && (a as THREE.BufferAttribute).isBufferAttribute) (a as THREE.BufferAttribute).onUpload(drop as () => void);
     });
-    await r.compileAsync(this.scene, cam);
+    // some phones never say a shader is ready: after a while, draw anyway and let the first frame wait for it
+    await Promise.race([r.compileAsync(this.scene, cam).catch(() => {}), new Promise((ok) => setTimeout(ok, 8000))]);
   }
   /** Pictures that belong to this country alone. */
   private owned(r: THREE.WebGLRenderer) {
@@ -336,12 +337,15 @@ export class World {
   }
   async loadLand(land: Land, places: Place[]) {
     await this.c[land].load(this.r, this.region[land], this.assets, places);
+    progress.step(0.9, 'Raising the buildings');
+    await breathe();
     if (!this.q.fine) {
       const [lon, lat] = land === 'uz' ? [69.186, 40.21751] : [127.0458, 37.2825], pose: Pose = { lon, lat, h: 4, dist: 300, az: 148, el: 21, ox: 0, oy: 0, fov: 38 }, cam = this.warm, c = this.c[land];
       aimLocal(cam, land, pose, 0, c.ground.height); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       const [x, z] = toXZ(land, pose.lon, pose.lat);
       this.light.mix(MOODS.morning!, MOODS.morning!, 0);
       c.prepare(this.r, this.pmrem, this.light, 'morning', cam, new THREE.Vector3(x, 0, z), 200, 0);
+      progress.step(0.95, 'Almost there');
       await c.settle(this.r, cam);
     }
     this.ready[land] = true;

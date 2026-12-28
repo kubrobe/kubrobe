@@ -74,7 +74,7 @@ const V = 3;
         <button type="button" class="isl-act" data-fly aria-expanded="false" aria-label="Fly to another island">Fly to…</button>
       </div>
       <p class="isl-hint" data-map-hint>Drag to move, pinch to come closer</p>
-      <p class="isl-why" data-map-why data-start="This browser can’t draw the 3D map, so here is a picture." data-memory="This device ran out of memory for the 3D map, so here is a picture." data-files="Part of the 3D map didn’t load. Check your connection and open it again."></p>
+      <p class="isl-why" data-map-why data-start="This browser can’t draw the 3D map, so here is a picture." data-memory="This device ran out of memory for the 3D map, so here is a picture." data-files="Part of the 3D map didn’t load. Check your connection and open it again." data-slow="The 3D map is taking a while on this phone. Here is a picture until it is ready."></p>
     </div>
     <div class="isl-cross" data-cross hidden>
       <video muted playsinline preload="none" tabindex="-1" aria-hidden="true" hidden data-cross-film data-east-tall={`/isles/east-tall.mp4?v=${V}`} data-east-wide={`/isles/east-wide.mp4?v=${V}`} data-west-tall={`/isles/west-tall.mp4?v=${V}`} data-west-wide={`/isles/west-wide.mp4?v=${V}`}></video>
@@ -197,6 +197,7 @@ const V = 3;
   .isl[data-open] .isl-one { z-index: 2; }
   .isl[data-open] .isl-name { opacity: 0; }
   .isl[data-open] .isl-sea { overflow: visible; }
+  .isl[data-open] { overflow-x: clip; } /* the grown island must not widen a phone's page */
   .isl-one[data-up] a { transform: translate(var(--dx), var(--dy)) scale(var(--k)); }
 
   /* ---- the map ---- */

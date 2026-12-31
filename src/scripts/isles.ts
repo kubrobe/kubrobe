@@ -3,6 +3,7 @@
  * drag to move, pinch or wheel to come closer, two fingers or the right button to turn. A slider moves the sun, and Walk goes down to the street.
  * A plane flies from one island to the next, a drone races through rings, and it can rain or snow.
  */
+import { tr } from '@/i18n/client';
 import * as THREE from 'three';
 import { World, quality } from '@/world/world';
 import { PLACES } from '@/world/places';
@@ -203,7 +204,7 @@ export function start(root: HTMLElement) {
     if (live && fly?.edge && !going) { soon = () => void visitBy(i); return; } if (!grounded() || i === now) return;
     ways(false); fold(); const w = world!, old = now!, start = shotOf({ ...cam, ox: 0, oy: 0 });
     if (calm.matches) { leave(true); note(`#${i.id}`); enter(i, null); return; }
-    fly = null; map.dataset['trip'] = ''; canvas.focus({ preventScroll: true }); saying.textContent = `Flying to ${i.name}`; setSky('clear');
+    fly = null; map.dataset['trip'] = ''; canvas.focus({ preventScroll: true }); saying.textContent = tr('Flying to {0}', tr(i.name)); setSky('clear');
     if (i.land === old.land) {
       dress(i); // the words change at once, the ground follows
       const by = hourOf(i.mood) - hour; trip = new Trip(w, i.land, 'over', [cam.x, cam.z], i.home.at, start, shotOf({ ...from(i.open), ox: 0, oy: 0 })); air = { from: hour, by, done: () => arrive(i) }; setHour(hour); tick(); return;
@@ -228,7 +229,7 @@ export function start(root: HTMLElement) {
   /** The other islands take the place of the chips. */
   const ways = (on: boolean) => {
     flyTo.setAttribute('aria-expanded', String(on)); wayTo.hidden = !on; chips.hidden = on; if (!on) return;
-    wayTo.replaceChildren(...islands.filter((i) => i !== now).map((i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'isl-chip'; b.dataset['way'] = i.id; b.textContent = i.name; b.addEventListener('click', () => void visitBy(i)); return b; }));
+    wayTo.replaceChildren(...islands.filter((i) => i !== now).map((i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'isl-chip'; b.dataset['way'] = i.id; b.textContent = tr(i.name); b.addEventListener('click', () => void visitBy(i)); return b; }));
     wayTo.querySelector<HTMLElement>('button')!.focus({ preventScroll: true });
   };
   flyTo.addEventListener('click', () => { if (live && !trip && !race && !walk) ways(Boolean(wayTo.hidden)); });
@@ -248,8 +249,8 @@ export function start(root: HTMLElement) {
     Object.assign(cam, { x: w.x, z: w.z, h: w.y - g, dist: 30, el: 24, ox: 0, oy: 0, fov: FOV }); go(from(now.open), 2.2); $<HTMLElement>('[data-race-go]').focus({ preventScroll: true });
   };
   const score = (dt: number) => {
-    const w = race!, id = now!.id; clockEl.textContent = secs(w.clock); countEl.textContent = `${w.next} of ${w.total}`;
-    if (w.wait > 0) say(String(Math.ceil(w.wait)), 0.5); else if (w.clock < 0.1) say('Go'); else if (w.passed && !w.over) say(String(w.total - w.next), 0.5);
+    const w = race!, id = now!.id; clockEl.textContent = secs(w.clock); countEl.textContent = tr('{0} of {1}', w.next, w.total);
+    if (w.wait > 0) say(String(Math.ceil(w.wait)), 0.5); else if (w.clock < 0.1) say(tr('Go')); else if (w.passed && !w.over) say(String(w.total - w.next), 0.5);
     if ((bigFor -= dt) < 0 && big.textContent) big.textContent = '';
     if (w.hit) navigator.vibrate?.(40); else if (w.passed) navigator.vibrate?.(12);
     // an arrow at the edge shows the way while the next ring is out of sight
@@ -257,7 +258,7 @@ export function start(root: HTMLElement) {
     arrow.hidden = seen || w.over; if (!arrow.hidden) { const l = Math.max(Math.abs(x), Math.abs(y)) || 1; arrow.style.transform = `translate(${((x / l) * 0.8 * innerWidth) / 2}px,${((-y / l) * 0.5 * innerHeight) / 2}px) rotate(${Math.atan2(-y * innerHeight, x * innerWidth)}rad)`; }
     if (w.over && !finished) {
       finished = true; let best = 0; try { best = Number(localStorage.getItem(`race:${id}`)) || 0; if (!best || w.clock < best) localStorage.setItem(`race:${id}`, w.clock.toFixed(2)); } catch { /* no store here */ }
-      told2.textContent = !best ? 'Your first time here.' : w.clock < best ? `Your best yet, ${(best - w.clock).toFixed(1)} s faster.` : `Your best is ${secs(best)} s.`; end.hidden = false; end.querySelector<HTMLElement>('button')!.focus({ preventScroll: true });
+      told2.textContent = !best ? tr('Your first time here.') : w.clock < best ? tr('Your best yet, {0} s faster.', (best - w.clock).toFixed(1)) : tr('Your best is {0} s.', secs(best)); end.hidden = false; end.querySelector<HTMLElement>('button')!.focus({ preventScroll: true });
     }
   };
   $('[data-race-go]').addEventListener('click', start2); $('[data-race-again]').addEventListener('click', start2);
@@ -268,7 +269,7 @@ export function start(root: HTMLElement) {
   /** What is falling where, on arriving. */
   const SKY: Record<string, Sky> = { bekobod: 'snow', seoul: 'rain' }, NAMES: Record<Sky, string> = { clear: 'Clear', rain: 'Rain', snow: 'Snow' };
   let above: Sky = 'clear'; const skyEl = $('[data-sky]');
-  const setSky = (k: Sky) => { above = k; skyEl.textContent = NAMES[k]; skyEl.setAttribute('aria-label', `Weather: ${NAMES[k]}. Change it`); stale = true; };
+  const setSky = (k: Sky) => { above = k; skyEl.textContent = tr(NAMES[k]); skyEl.setAttribute('aria-label', tr('Weather: {0}. Change it', tr(NAMES[k]))); stale = true; };
   skyEl.addEventListener('click', () => { touched = true; setSky(above === 'clear' ? 'rain' : above === 'rain' ? 'snow' : 'clear'); });
   /** Lets the weather come and go; says whether it is still changing. */
   const sky = (dt: number) => {
@@ -358,7 +359,7 @@ export function start(root: HTMLElement) {
   const busy = (w: boolean) => { load.hidden = !w; };
   let base = 0;
   progress.on = () => { if (now) bar.style.transform = `scaleX(${clamp((progress.bytes - base) / sizes[now.land], 0.04, 0.85)})`; };
-  progress.step = (done, says) => { bar.style.transform = `scaleX(${done})`; load.querySelector('span')!.textContent = says; };
+  progress.step = (done, says) => { bar.style.transform = `scaleX(${done})`; load.querySelector('span')!.textContent = tr(says); };
   /** Loads what the island needs, then lets the land rise. */
   const raise = async (i: Island) => {
     calmDown(); const mine = ++run; live = false; lit = ''; walk = null; soon = null; delete map.dataset['walk']; delete map.dataset['still']; map.removeAttribute('data-live');
@@ -394,8 +395,8 @@ export function start(root: HTMLElement) {
   const dress = (i: Island) => {
     if (back && back !== cards.get(i.id)) { delete back.dataset['up']; back = cards.get(i.id)!; back.scrollIntoView({ block: 'center', behavior: 'instant' }); }
     now = i; back = cards.get(i.id)!;
-    setHour(hourOf(i.mood)); title.textContent = i.name; sub.textContent = i.sub; map.setAttribute('aria-label', i.name);
-    chips.replaceChildren(...i.spots.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'isl-chip'; b.dataset['chip'] = x.id; b.textContent = x.name; b.addEventListener('click', () => visit(x)); return b; }));
+    setHour(hourOf(i.mood)); title.textContent = tr(i.name); sub.textContent = tr(i.sub); map.setAttribute('aria-label', tr(i.name));
+    chips.replaceChildren(...i.spots.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'isl-chip'; b.dataset['chip'] = x.id; b.textContent = tr(x.name); b.addEventListener('click', () => visit(x)); return b; }));
     map.querySelectorAll<HTMLElement>('[data-pic]').forEach((p) => { p.hidden = p.dataset['pic'] !== i.id; });
     delete hint.dataset['off'];
     // the island comes to the middle of the window and grows; the others step back

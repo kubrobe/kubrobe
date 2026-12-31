@@ -28,9 +28,11 @@ npm run dev        # http://localhost:4321
 - `src/data/profile.ts`: personal facts. Anything empty is hidden. Only verified facts live in `real`.
 - `src/content/{work,writing,certifications}`: markdown entries with a typed schema (`src/content.config.ts`). `draft: true` never publishes; `placeholder: true` shows only in the placeholder build. See `src/content/README.md`.
 - `src/data/apps.ts`: the screens and tap spots of the playable phone.
-- `src/pages`: home, about, work (list and case study), writing, certifications, 404, `robots.txt`.
+- `src/pages`: all under `[...lang]/`: home, about, work (list and case study), writing, certifications, 404, `robots.txt`.
 - `src/components`: shared pieces. `home/` holds the homepage sections; `Gallery`, `DeviceStage` and `Lightbox` present project screens.
 - `src/styles/global.css`: tokens (dark and light palettes), type, prose. `src/styles/motion.css`: all motion (CSS only; scroll-driven reveals behind `@supports`, first-arrival intro, view transitions).
+- `src/i18n`: Korean and Uzbek. English is written in the components; `src/middleware.ts` swaps the text at build time from `ko.json` and `uz.json`, and the build lists any line without a translation. After changing Korean text, run `scripts/korean-fonts.py`.
+- `public/korean-street/`: the visitor version of the Korean study app, plain scripts with no build step. Licences are in its `CREDITS.txt`.
 - `src/lib`: entry helpers, build-time dither figure, nav, text helpers.
 - Scripts in pages: theme toggle (inline, applied before first paint), copy-email, lightbox stepping, contents scroll-spy. The particle wordmark, playable phone, journey line, terminal and game are also plain scripts with no libraries; homepage JS is about 8 KB gzipped.
 

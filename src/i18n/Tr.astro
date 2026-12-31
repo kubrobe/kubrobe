@@ -1,0 +1,8 @@
+---
+/** The few lines that scripts on this page write themselves, for pages that are not in English. */
+import { langOf, tx } from './index';
+interface Props { lines: readonly string[] }
+const lang = langOf(Astro.url.pathname);
+const words = Object.fromEntries(Astro.props.lines.map((l) => [l, tx(l, lang)]));
+---
+{lang !== 'en' && <script is:inline type="application/json" id="kb-tr" set:html={JSON.stringify(words).replace(/</g, '\\u003c')} />}

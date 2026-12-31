@@ -4,10 +4,12 @@
  * On the home page Particles.astro redraws it in dots (data-dots) and these letters step aside.
  * Fallback (no JavaScript or reduced motion): the letters rise through a mask (CSS, see motion.css).
  */
-const letters = ['K', 'U', 'B', 'R', 'O', 'B', 'E'];
+import { langOf } from '@/i18n';
+const ko = langOf(Astro.url.pathname) === 'ko', word = ko ? '쿠브로베' : 'KUBROBE';
+const letters = [...word];
 ---
-<h1 id="kb-wordmark" class="kb-wordmark select-none" data-wordmark>
-  <span class="sr-only">KUBROBE</span>
+<h1 id="kb-wordmark" class:list={['kb-wordmark select-none', ko && 'kb-wordmark--ko']} data-wordmark data-tx>
+  <span class="sr-only">{word}</span>
   <span aria-hidden="true" class="flex">
     {letters.map((l, i) => (
       <span class="kb-wm-mask"><span class="kb-wm-l" style={`--d:${i}`}>{l}</span></span>
@@ -25,6 +27,8 @@ const letters = ['K', 'U', 'B', 'R', 'O', 'B', 'E'];
     white-space: nowrap;
     position: relative;
   }
+  /* Four wide blocks in place of seven letters: as wide as the page allows, never taller than half the screen. */
+  .kb-wordmark--ko { font-size: min(calc((min(100vw, 1680px) - 2 * var(--kb-margin)) / 3.34), 50svh); letter-spacing: -0.05em; line-height: 0.98; margin-left: -0.02em; }
   .kb-wordmark[data-dots] { animation: none !important; cursor: crosshair; }
   .kb-wordmark[data-dots] .kb-wm-mask { visibility: hidden; }
   @media print { .kb-wordmark[data-dots] .kb-wm-mask { visibility: visible; } }

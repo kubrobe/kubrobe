@@ -2,6 +2,9 @@
 import '@/styles/isles.css';
 import Seo from '@/components/Seo.astro';
 import { showPlaceholders } from '@/data/profile';
+import { langOf } from '@/i18n';
+import Tr from '@/i18n/Tr.astro';
+import { site as lines, isles } from '@/i18n/lines';
 import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 
 interface Props {
@@ -16,7 +19,7 @@ interface Props {
 const { title, description, type, noindex = false, home = false } = Astro.props;
 ---
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang={langOf(Astro.url.pathname)} data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -42,6 +45,7 @@ const { title, description, type, noindex = false, home = false } = Astro.props;
         Placeholder preview. Bracketed items are fixtures, not real content, and this build is not indexed.
       </aside>
     )}
+    <Tr lines={[...lines, ...isles]} />
     <main id="main" tabindex="-1" class="outline-none">
       <slot />
     </main>

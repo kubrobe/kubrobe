@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist/wght.css';
 @import '@fontsource-variable/geist-mono/wght.css';
+@import './korean.css';
 @import './isles-motion.css';
 
 /* Theme is driven by [data-theme] on <html>. Dark is the default. */
@@ -74,8 +75,8 @@
   --breakpoint-lg: 60rem;
   --breakpoint-xl: 90rem;
 
-  --font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-sans: 'Geist Variable', 'Geist', var(--kb-kr, system-ui), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono Variable', 'Geist Mono', var(--kb-kr, ui-monospace), ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   /* Fluid scale between 375px and 1440px */
   --text-meta: 0.8125rem;

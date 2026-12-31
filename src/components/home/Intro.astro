@@ -1,15 +1,16 @@
 ---
 import Facts from '@/components/profile/Facts.astro';
 import { profile } from '@/data/profile';
+import { langOf, tx } from '@/i18n';
 /** Who is behind KUBROBE: the approved introduction, lit word by word as it is scrolled through, then the identity tiles. */
-const words = profile.intro.split(' ');
+const words = tx(profile.intro, langOf(Astro.url.pathname)).split(' ');
 ---
 <section id="about" class="kb-wrap kb-section" aria-labelledby="intro-h">
   <div class="kb-grid gap-y-[var(--kb-space-block)]">
     <p class="kb-rail kb-meta text-jade" aria-hidden="true">02 · Introduction</p>
     <div class="kb-main grid justify-items-start gap-[var(--kb-space-block)]">
       <h2 id="intro-h" class="sr-only">Introduction</h2>
-      <p class="kb-scrub text-pretty">
+      <p class="kb-scrub text-pretty" data-tx>
         {words.map((w, i) => <><span style={`--p:${(i / words.length).toFixed(3)}`}>{w}</span>{' '}</>)}
       </p>
       <a href="/about/" class="kb-btn gap-3 px-5 no-underline" data-reveal>More about me <span class="kb-arrow" data-dir="e" aria-hidden="true">→</span></a>

@@ -1,0 +1,12 @@
+/*
+ * Korean pages. Geist has no Hangul, so Pretendard steps in, cut down to the characters these pages use, and
+ * Gowun Batang does the same for the serif words. Only /ko/ pages load them. After changing ko.json, run
+ * scripts/korean-fonts.py so new characters are in the files; until then the phone's own Korean font fills in.
+ */
+@font-face { font-family: 'Kubro KR'; src: url('../assets/fonts/pretendard-kubro.woff2') format('woff2'); font-weight: 45 920; font-display: swap; unicode-range: U+3130-318F, U+AC00-D7A3; }
+@font-face { font-family: 'Kubro KR Serif'; src: url('../assets/fonts/gowun-batang-kubro.woff2') format('woff2'); font-display: swap; unicode-range: U+AC00-D7A3; }
+:root[lang^='ko'] { --kb-kr: 'Kubro KR'; --kb-kr-serif: 'Kubro KR Serif'; word-break: keep-all; overflow-wrap: break-word; }
+/* Hangul is wider and square, and has no italic: undo the tight Latin spacing on headings. */
+:root[lang^='ko'] :is(h1, h2, h3):not([class*='wordmark']) { letter-spacing: -0.03em; line-height: 1.18; }
+:root[lang^='ko'] .kb-em { font-style: normal; letter-spacing: -0.04em; font-size: 1em; }
+:root[lang^='ko'] .kb-label { letter-spacing: 0.02em; }

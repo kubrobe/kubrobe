@@ -17,6 +17,10 @@
   const wm = hero?.querySelector<HTMLElement>('[data-wordmark]');
   const ctx = canvas?.getContext('2d');
   if (canvas && hero && wm && ctx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Dots left by the same letters in another language (src/scripts/morph.ts): they fly into this word instead of scattering.
+    let left: number[] | undefined;
+    try { left = (JSON.parse(sessionStorage.getItem('kb-morph') ?? 'null') as { hero?: number[] } | null)?.hero; } catch { /* a normal visit */ }
+    addEventListener('kb:morph', (e) => { (e as CustomEvent<{ hero?: number[] }>).detail.hero = Array.from({ length: n * 2 }, (_, i) => Math.round((i % 2 ? hy : hx)[i >> 1]!)); });
     let n = 0, size = 3, W = 0, H = 0, raf = 0, visible = true, started = false;
     const none: Float32Array = new Float32Array(0);
     let x = none, y = none, vx = none, vy = none, hx = none, hy = none, k = none, sx = none, sy = none, wait = none;
@@ -65,12 +69,13 @@
         hx[i] = pts[i * 2]!; hy[i] = pts[i * 2 + 1]!;
         x[i] = scatter ? Math.random() * W : hx[i]!;
         y[i] = scatter ? Math.random() * H : hy[i]!;
+        if (scatter && left?.length) { const j = Math.floor(Math.random() * (left.length / 2)); x[i] = left[j * 2]!; y[i] = left[j * 2 + 1]!; }
         k[i] = 0.028 + Math.random() * 0.045;
         // Where this dot drifts to as the page scrolls away.
         const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 320;
         sx[i] = Math.cos(a) * d; sy[i] = Math.sin(a) * d - 120;
         // Letters assemble from left to right.
-        wait[i] = scatter ? (hx[i]! / W) * 34 + Math.random() * 10 : 0;
+        wait[i] = scatter ? (hx[i]! / W) * (left ? 16 : 34) + Math.random() * 10 : 0;
       }
       const dpr = Math.min(devicePixelRatio || 1, 2);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -90,7 +95,7 @@
       ctx.globalAlpha = 1 - p * 0.85;
       for (let i = 0; i < n; i++) {
         const tx = hx[i]! + sx[i]! * p * p, ty = hy[i]! + sy[i]! * p * p;
-        if (frame < wait[i]!) { moving++; continue; }
+        if (frame < wait[i]!) { moving++; if (left) ctx.fillRect(x[i]! - size / 2, y[i]! - size / 2, size, size); continue; }
         let ux = vx[i]! + (tx - x[i]!) * k[i]!, uy = vy[i]! + (ty - y[i]!) * k[i]!;
         const dx = x[i]! - px, dy = y[i]! - py, d2 = dx * dx + dy * dy;
         if (d2 < R * R && d2 > 0.01) {
@@ -123,7 +128,7 @@
       run();
     };
     const boot = async () => {
-      await document.fonts.load('640 100px "Geist Variable"').catch(() => []);
+      await document.fonts.load('640 100px "Geist Variable", "Kubro KR"', wm.textContent ?? '').catch(() => []);
       await document.fonts.ready;
       wm.dataset['dots'] = '';
       colours();

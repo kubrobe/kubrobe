@@ -1,8 +1,9 @@
 ---
 import type { NavItem } from '@/lib/nav';
+import { plain } from '@/i18n';
 interface Props { nav: NavItem[] }
 const { nav } = Astro.props;
-const path = Astro.url.pathname;
+const path = plain(Astro.url.pathname);
 const isActive = (href: string) => path.startsWith(href) || path === href.replace(/\/$/, '');
 ---
 {nav.length > 0 && (

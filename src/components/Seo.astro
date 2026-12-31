@@ -1,6 +1,7 @@
 ---
 import { profile } from '@/data/profile';
 import { site as meta, contact } from '@/data/site';
+import { langInfo, langOf, langs, local, plain, tx } from '@/i18n';
 
 interface Props {
   title?: string | undefined;
@@ -11,9 +12,10 @@ interface Props {
 const SITE = meta.brand;
 // Plain-text version of the approved statement and introduction; never invent a tagline.
 const fallback = [profile.statement.replaceAll('*', ''), profile.intro].join(' ');
-const isHome = Astro.url.pathname === '/';
-const isAbout = /^\/about\/?$/.test(Astro.url.pathname);
-const isContact = /^\/contact\/?$/.test(Astro.url.pathname);
+const lang = langOf(Astro.url.pathname), path = plain(Astro.url.pathname);
+const isHome = path === '/';
+const isAbout = /^\/about\/?$/.test(path);
+const isContact = /^\/contact\/?$/.test(path);
 // Person data: verified, approved facts only (no birth date, so no age field).
 const person = (origin: URL) => ({
   '@type': 'Person',
@@ -38,7 +40,7 @@ const ld = (origin: URL) => isAbout || isContact
     ] };
 const { title, description = (isHome ? meta.homeDescription : fallback) || SITE, noindex = false, type = 'website' } = Astro.props;
 // The home page carries the brand and the owner's name; other pages are "Page · KUBROBE".
-const fullTitle = title ? `${title} · ${SITE}` : meta.homeTitle;
+const fullTitle = title ? `${tx(title, lang)} · ${SITE}` : meta.homeTitle;
 
 // Canonical, og:url and og:image use the configured site origin (https://www.kubrobe.uz by default).
 const site = Astro.site;
@@ -46,15 +48,17 @@ const hasDomain = Boolean(site && !['localhost', '127.0.0.1'].includes(site.host
 const canonical = hasDomain && site ? new URL(Astro.url.pathname, site) : undefined;
 const image = hasDomain && site ? new URL('/og.png', site) : undefined;
 ---
-<title>{fullTitle}</title>
+<title data-tx>{fullTitle}</title>
 <meta name="description" content={description} />
 {canonical && !noindex && <link rel="canonical" href={canonical} />}
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 <meta property="og:site_name" content={SITE} />
 <meta property="og:type" content={type} />
-<meta property="og:title" content={fullTitle} />
+<meta property="og:title" data-done content={fullTitle} />
 <meta property="og:description" content={description} />
-<meta property="og:locale" content="en" />
+<meta property="og:locale" content={langInfo[lang].locale.replace('-', '_')} />
+{canonical && !noindex && site && langs.map((l) => <link rel="alternate" hreflang={l} href={new URL(local(path, l), site)} />)}
+{canonical && !noindex && site && <link rel="alternate" hreflang="x-default" href={new URL(path, site)} />}
 {canonical && <meta property="og:url" content={canonical} />}
 {image && !noindex && <meta property="og:image" content={image} />}
 {image && !noindex && <meta property="og:image:width" content="1200" />}
@@ -64,6 +68,6 @@ const image = hasDomain && site ? new URL('/og.png', site) : undefined;
 {canonical && !noindex && site && (isHome || isAbout || isContact) && (
   <script type="application/ld+json" set:html={JSON.stringify(ld(site))} />
 )}
-<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:title" data-done content={fullTitle} />
 <meta name="twitter:description" content={description} />
 {image && !noindex && <meta name="twitter:image" content={image} />}

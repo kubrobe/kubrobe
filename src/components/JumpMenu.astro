@@ -7,9 +7,11 @@
 import type { NavItem } from '@/lib/nav';
 import { contact, externalAttrs } from '@/data/site';
 import { getWork, code } from '@/lib/entries';
+import { langOf, tx } from '@/i18n';
 interface Props { nav: NavItem[] }
 const { nav } = Astro.props;
 const work = await getWork();
+const lang = langOf(Astro.url.pathname);
 const items = [
   { label: 'Home', kind: 'Page', href: '/', external: false },
   ...nav.map((n) => ({ label: n.label, kind: 'Page', href: n.href, external: false })),
@@ -25,7 +27,7 @@ const items = [
   </div>
   <ul class="kb-jump-list">
     {items.map((it) => (
-      <li data-key={`${it.label} ${it.kind}`.toLowerCase()}>
+      <li data-key={`${it.label} ${tx(it.label, lang)} ${it.kind}`.toLowerCase()}>
         <a href={it.href} {...(it.external ? externalAttrs : {})}>
           <span>{it.label}</span><span class="kb-meta text-ink-3">{it.kind}{it.external && ' ↗'}</span>
           {it.external && <span class="sr-only">(opens in a new tab)</span>}
@@ -67,6 +69,7 @@ const items = [
   }
 </style>
 <script>
+  import { tr } from '@/i18n/client';
   const dlg = document.querySelector<HTMLDialogElement>('[data-jump]');
   if (dlg && typeof dlg.showModal === 'function') {
     const q = dlg.querySelector<HTMLInputElement>('input')!;
@@ -83,7 +86,7 @@ const items = [
     const open = () => {
       if (dlg.open) return;
       q.value = ''; filter();
-      dlg.querySelector('[data-jump-theme-label]')!.textContent = document.documentElement.dataset['theme'] === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+      dlg.querySelector('[data-jump-theme-label]')!.textContent = document.documentElement.dataset['theme'] === 'light' ? tr('Switch to dark theme') : tr('Switch to light theme');
       dlg.showModal();
       dispatchEvent(new CustomEvent('kb:find', { detail: 'jump' }));
       q.focus();

@@ -4,6 +4,7 @@
 @import '@fontsource/instrument-serif/latin-400.css';
 @import '@fontsource/instrument-serif/latin-400-italic.css';
 @import './motion.css';
+@import './korean.css';
 
 /* Theme is driven by [data-theme] on <html>. Dark is the default. */
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
@@ -79,9 +80,9 @@
   --breakpoint-lg: 60rem;
   --breakpoint-xl: 90rem;
 
-  --font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Geist Variable', 'Geist', var(--kb-kr, system-ui), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono Variable', 'Geist Mono', var(--kb-kr, ui-monospace), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-serif: 'Instrument Serif', var(--kb-kr-serif, Georgia), Georgia, 'Times New Roman', serif;
 
   /* Fluid scale between 375px and 1440px */
   --text-meta: 0.8125rem;

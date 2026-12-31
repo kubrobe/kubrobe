@@ -1,0 +1,6 @@
+Korean street, by Najmiddin Kurganov.
+
+Speech checker: sherpa-onnx-zipformer-korean-2024-06-24 by the k2-fsa project, converted from johnBamma/icefall-asr-ksponspeech-zipformer-2024-06-24. Apache License 2.0. Loaded from huggingface.co/k2-fsa when a visitor first uses the microphone. asr/tokens.txt is its word list.
+onnxruntime-web 1.31.1 (ort/), Copyright (c) Microsoft Corporation. MIT License.
+Voices (clips/): synthetic, made with Qwen3-TTS by the Qwen team, Alibaba Cloud. Apache License 2.0.
+Fonts: Pretendard by Kil Hyung-jin (a subset); Geist and Geist Mono by Vercel and Basement Studio. SIL Open Font License 1.1.

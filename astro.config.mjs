@@ -23,7 +23,7 @@ export default defineConfig({
   site,
   output: 'static',
   trailingSlash: 'ignore',
-  integrations: [sitemap({ filter: (page) => !/\/404\/?$/.test(page) && !empty.some((d) => new URL(page).pathname.startsWith(`/${d}`)) })],
+  integrations: [sitemap({ i18n: { defaultLocale: 'en', locales: { en: 'en', ko: 'ko', uz: 'uz' } }, filter: (page) => !/\/404\/?$/.test(page) && !empty.some((d) => new URL(page).pathname.replace(/^\/(ko|uz)(?=\/)/, '').startsWith(`/${d}`)) })],
   vite: { plugins: [tailwindcss()] },
   build: { inlineStylesheets: 'always' },
 });

@@ -16,6 +16,7 @@ const to = /^\/404/.test(path) ? '/' : path;
 <style>
   .kb-lang { display: flex; font-family: var(--font-mono); font-size: var(--text-meta); }
   .kb-lang a { display: inline-grid; place-items: center; min-width: 36px; min-height: 44px; color: var(--kb-ink-3); text-decoration: none; transition: color var(--kb-dur-micro); }
+  @media (max-width: 26rem) { .kb-lang a { min-width: 32px; } }
   .kb-lang a:hover { color: var(--kb-ink); }
   .kb-lang span { padding-block: 3px; border-bottom: 1px solid transparent; }
   .kb-lang a[aria-current] { color: var(--kb-ink); }

@@ -18,6 +18,18 @@ stack:
 links:
   - label: Open the street
     href: /korean-street/
+gallery:
+  - src: ../../assets/work/korean-street/street.png
+    alt: "Korean street home screen: a night alley with four shops lit and a panel for the next task."
+    caption: The street
+  - src: ../../assets/work/korean-street/speak.png
+    alt: "Korean street speaking step after a recording: every syllable came through."
+    caption: Speaking
+  - src: ../../assets/work/korean-street/card.png
+    alt: Korean street review card turned over, asking whether you knew it.
+    caption: Review card
+presentation: devices
+gallerySource: Screenshots of the visitor version at phone size.
 facts:
   - value: "7"
     label: Shops
@@ -44,7 +56,7 @@ A website for studying Korean, about three hours a day if you do all of it. The 
 - **창가 카페, the window café.** A short drama scene to hear before you see any text.
 - **편의점, the store.** Five new phrases for daily life in Korea.
 - **수선집, the mending shop.** Sentences you said wrong come back until you say them right on two different days.
-- **포장마차, the tent bar.** Role-play with an AI owner. It runs on my own plan, so here you can only look inside.
+- **포장마차, the tent bar.** Role-play with an AI owner. The owner only talks in my own version, so here you can look inside and listen.
 - **옥탑방, the rooftop.** One sentence about your day, your score, and the plan for tomorrow.
 
 ## How it checks your voice

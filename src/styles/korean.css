@@ -10,3 +10,5 @@
 :root[lang^='ko'] :is(h1, h2, h3):not([class*='wordmark']) { letter-spacing: -0.03em; line-height: 1.18; }
 :root[lang^='ko'] .kb-em { font-style: normal; letter-spacing: -0.04em; font-size: 1em; }
 :root[lang^='ko'] .kb-label { letter-spacing: 0.02em; }
+/* Hangul strokes overlap, so an outline would show the seams inside each letter: draw it behind a filled one. */
+:root[lang^='ko'] .kb-band-line { color: var(--kb-surface); -webkit-text-stroke-width: 2px; paint-order: stroke fill; }

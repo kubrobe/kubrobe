@@ -90,7 +90,7 @@
       const R = Math.max(64, Math.min(130, W * 0.09));
       const hot: number[] = [];
       let moving = 0;
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, 0, W + 2, H + 2);
       ctx.fillStyle = ink;
       ctx.globalAlpha = 1 - p * 0.85;
       for (let i = 0; i < n; i++) {

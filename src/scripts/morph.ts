@@ -64,7 +64,7 @@ async function settle(el: HTMLElement, from: number[]) {
   const lean = Array.from({ length: n }, () => (Math.random() - 0.5) * 70), t0 = performance.now(), size = step * 0.86;
   const draw = (t: number) => {
     const k = (t - t0) / 1000;
-    o.clearRect(0, 0, W, H);
+    o.clearRect(0, 0, W + 2, H + 2);
     let going = false;
     for (let i = 0; i < n; i++) {
       const j = Math.floor((i * m) / n), p = Math.min(1, Math.max(0, (k - 0.28 * (pts[i * 2]! / W)) / 0.72)), q = p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;

@@ -7,15 +7,17 @@
 import { profile, yearLabel } from '@/data/profile';
 import { contact } from '@/data/site';
 import { getWork, code } from '@/lib/entries';
+import { langOf, local, tx } from '@/i18n';
 const work = await getWork();
 const { education: edu, location: loc } = profile;
+const lang = langOf(Astro.url.pathname), t = (s: string) => tx(s, lang);
 const data = {
-  whoami: [`${profile.name}, ${edu.major} student at ${edu.institution}.`, loc.display + '.'],
-  about: profile.about,
-  projects: work.map((w) => ({ name: w.data.title, code: code(w.data.number), summary: w.data.summary, href: `/work/${w.id}/` })),
-  contact: contact.channels.map((c) => ({ label: c.label, text: c.handle, href: c.href, external: c.external })),
-  tools: profile.tools.map((t) => `${t.tools.join(', ')}: ${t.where.map((x) => x.label).join(', ')}`),
-  journey: [loc.hometown, loc.studyCity, edu.institution, [edu.major, yearLabel(edu.year)?.toLowerCase()].filter(Boolean).join(', '), edu.expectedGraduation ? `${edu.expectedGraduation} (expected graduation)` : ''].filter(Boolean),
+  whoami: [`${profile.name}${t(`, ${edu.major} student at ${edu.institution}.`)}`, t(loc.display + '.')],
+  about: profile.about.map(t),
+  projects: work.map((w) => ({ name: w.data.title, code: code(w.data.number), summary: t(w.data.summary), href: local(`/work/${w.id}/`, lang) })),
+  contact: contact.channels.map((c) => ({ label: t(c.label), text: c.handle, href: c.href, external: c.external })),
+  tools: profile.tools.map((u) => `${u.tools.join(', ')}: ${u.where.map((x) => t(x.label)).join(', ')}`),
+  journey: [loc.hometown, loc.studyCity, edu.institution, [edu.major, yearLabel(edu.year)?.toLowerCase()].filter(Boolean).join(', '), edu.expectedGraduation ? `${edu.expectedGraduation} (expected graduation)` : ''].filter(Boolean).map(t),
 };
 const chips = ['help', 'projects', 'about', 'contact', 'game', 'clear'];
 ---
@@ -59,6 +61,7 @@ const chips = ['help', 'projects', 'about', 'contact', 'game', 'clear'];
   }
 </style>
 <script>
+  import { base, tr } from '@/i18n/client';
   const dlg = document.querySelector<HTMLDialogElement>('[data-term]');
   if (dlg && typeof dlg.showModal === 'function') {
     const info = JSON.parse(dlg.dataset['info']!) as {
@@ -79,26 +82,26 @@ const chips = ['help', 'projects', 'about', 'contact', 'game', 'clear'];
       p.append(a);
     };
     const help: [string, string][] = [
-      ['whoami', 'who this is'], ['about', 'the longer story'], ['projects', 'what I have built'], ['open <name>', 'go to a project or page'],
-      ['journey', 'the route so far'], ['tools', 'what I build with'], ['contact', 'how to reach me'], ['theme', 'light or dark'],
-      ['game', 'break the letters'], ['badges', 'secrets you have found'], ['clear', 'empty the screen'], ['exit', 'close the terminal'],
+      ['whoami', tr('who this is')], ['about', tr('the longer story')], ['projects', tr('what I have built')], ['open <name>', tr('go to a project or page')],
+      ['journey', tr('the route so far')], ['tools', tr('what I build with')], ['contact', tr('how to reach me')], ['theme', tr('light or dark')],
+      ['game', tr('break the letters')], ['badges', tr('secrets you have found')], ['clear', tr('empty the screen')], ['exit', tr('close the terminal')],
     ];
-    const pages: Record<string, string> = { home: '/', work: '/work/', about: '/about/', contact: '/contact/' };
+    const pages: Record<string, string> = { home: `${base()}/`, work: `${base()}/work/`, about: `${base()}/about/`, contact: `${base()}/contact/` };
     const close = () => dlg.close();
     const commands: Record<string, (arg: string) => void> = {
       help: () => { help.forEach(([c, d]) => { say(`${c.padEnd(13, ' ')} ${d}`); }); },
       whoami: () => info.whoami.forEach((t) => say(t)),
       about: () => info.about.forEach((t) => say(t)),
-      projects: () => { info.projects.forEach((p) => { link(p.href, p.name, false, `${p.code}  `); say(p.summary, 'dim'); }); say('Type open and a name.', 'dim'); },
+      projects: () => { info.projects.forEach((p) => { link(p.href, p.name, false, `${p.code}  `); say(p.summary, 'dim'); }); say(tr('Type open and a name.'), 'dim'); },
       open: (arg) => {
         const hit = info.projects.find((p) => p.name.toLowerCase() === arg)?.href ?? pages[arg];
-        if (hit) { say(`Opening ${arg}…`, 'dim'); location.href = hit; }
-        else say(arg ? `Nothing called “${arg}”. Try projects.` : 'Open what? For example: open skillswap', 'dim');
+        if (hit) { say(tr('Opening {0}…', arg), 'dim'); location.href = hit; }
+        else say(arg ? tr('Nothing called “{0}”. Try projects.', arg) : tr('Open what? For example: open skillswap'), 'dim');
       },
       journey: () => say(info.journey.join('  →  ')),
       tools: () => info.tools.forEach((t) => say(t)),
       contact: () => info.contact.forEach((c) => link(c.href, c.text, c.external, `${c.label.padEnd(10, ' ')} `)),
-      theme: () => { document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click(); say('Switched.', 'dim'); },
+      theme: () => { document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click(); say(tr('Switched.'), 'dim'); },
       game: () => { close(); dispatchEvent(new CustomEvent('kb:game')); },
       badges: () => { close(); dispatchEvent(new CustomEvent('kb:badges')); },
       clear: () => out.replaceChildren(),
@@ -112,7 +115,7 @@ const chips = ['help', 'projects', 'about', 'contact', 'game', 'clear'];
       say(`› ${text}`, 'cmd');
       const [name = '', ...rest] = text.toLowerCase().split(/\s+/);
       if (Object.hasOwn(commands, name)) commands[name]!(rest.join(' '));
-      else say(`Unknown command “${name}”. Type help.`, 'dim');
+      else say(tr('Unknown command “{0}”. Type help.', name), 'dim');
       out.scrollTop = out.scrollHeight;
     };
     const open = () => {
@@ -120,7 +123,7 @@ const chips = ['help', 'projects', 'about', 'contact', 'game', 'clear'];
       document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
       dlg.showModal();
       dispatchEvent(new CustomEvent('kb:find', { detail: 'terminal' }));
-      if (!out.childElementCount) { say('Welcome. Type help, or tap a word below.', 'dim'); }
+      if (!out.childElementCount) { say(tr('Welcome. Type help, or tap a word below.'), 'dim'); }
       // On touch screens, wait for a tap before raising the keyboard.
       if (matchMedia('(pointer: fine)').matches) q.focus();
     };

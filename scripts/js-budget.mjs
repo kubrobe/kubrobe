@@ -1,6 +1,6 @@
 // Reports gzipped JS shipped by each built HTML page and fails if the homepage exceeds 50 KB.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dist = process.argv[2] ?? 'dist';
@@ -11,7 +11,7 @@ let fail = false;
 for (const page of pages) {
   const html = readFileSync(page, 'utf8');
   const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
-  const external = [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map((m) => readFileSync(join(dist, m[1]), 'utf8')).join('\n');
+  const external = [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map((m) => readFileSync(m[1].startsWith('/') ? join(dist, m[1]) : join(dirname(page), m[1]), 'utf8')).join('\n');
   const total = gzipSync(inline + external).length;
   const isHome = page === join(dist, 'index.html');
   if (isHome && total > BUDGET) fail = true;

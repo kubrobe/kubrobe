@@ -53,6 +53,7 @@ import PixelArt from './PixelArt.astro';
   @media print { .kb-toast { display: none !important; } }
 </style>
 <script>
+  import { tr } from '@/i18n/client';
   import { badges } from '@/data/badges';
   const dlg = document.querySelector<HTMLDialogElement>('[data-badges]');
   if (dlg && typeof dlg.showModal === 'function') {
@@ -74,7 +75,7 @@ import PixelArt from './PixelArt.astro';
       dlg.querySelectorAll<HTMLElement>('[data-badge]').forEach((li) => {
         const on = got.includes(li.dataset['badge']!);
         li.toggleAttribute('data-got', on);
-        li.querySelector('[data-badge-state]')!.textContent = on ? ', found' : ', not found yet';
+        li.querySelector('[data-badge-state]')!.textContent = on ? tr(', found') : tr(', not found yet');
       });
     };
     let timer = 0;
@@ -82,7 +83,7 @@ import PixelArt from './PixelArt.astro';
       const badge = badges.find((b) => b.id === id)!;
       const art = dlg.querySelector(`[data-badge="${id}"] svg`)!.cloneNode(true);
       toast.querySelector('[data-toast-art]')!.replaceChildren(art);
-      toast.querySelector('[data-toast-name]')!.textContent = badge.name;
+      toast.querySelector('[data-toast-name]')!.textContent = tr(badge.name);
       toast.querySelector('[data-toast-count]')!.textContent = `${total}/${badges.length}`;
       clearTimeout(timer);
       // A popover sits above open dialogs (terminal, game); older browsers get a plain fixed box.

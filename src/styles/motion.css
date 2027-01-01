@@ -100,6 +100,15 @@
   @keyframes kb-vt-out { to { opacity: 0; transform: scale(0.9) translateY(-24px); } }
   @keyframes kb-vt-in { from { clip-path: inset(100% 0 0 0); transform: translateY(80px); } to { clip-path: inset(0 0 0 0); transform: none; } }
 
+  /* A change of language: a quick dissolve, while the title's letters are carried over as dots (src/scripts/morph.ts). */
+  html[data-morph]::view-transition-old(root), html[data-morph]::view-transition-new(root) { animation-duration: 260ms; animation-delay: 0ms; animation-timing-function: linear; }
+  html[data-morph]::view-transition-old(root) { animation-name: kb-lang-out; }
+  html[data-morph]::view-transition-new(root) { animation-name: kb-lang-in; }
+  html[data-morph] :is([data-morph], [data-morph] *, .kb-head-in, .kb-head-foot, .kb-ghost, .kb-in, .kb-hero-row) { animation: none !important; view-transition-name: none !important; }
+  html[data-morph] [data-morph] { visibility: hidden; }
+  @keyframes kb-lang-out { to { opacity: 0; } }
+  @keyframes kb-lang-in { from { opacity: 0; } }
+
   /* Theme switch: the new theme opens as a circle from the toggle (the O of the status glyph).
      ThemeToggle sets --kb-vt-x/--kb-vt-y and the kb-vt-theme class for the length of the switch. */
   html.kb-vt-theme * { view-transition-name: none !important; }

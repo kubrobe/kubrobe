@@ -1,0 +1,27 @@
+---
+/**
+ * English, Korean, Uzbek: plain links to the same page in another language, so they work without JavaScript.
+ * With it, the big letters on the page break into dots and fly into their new shapes (src/scripts/morph.ts).
+ */
+import { langInfo, langOf, langs, local, plain } from '@/i18n';
+const here = langOf(Astro.url.pathname), path = plain(Astro.url.pathname);
+// The not-found page exists once, in English.
+const to = /^\/404/.test(path) ? '/' : path;
+---
+<nav class="kb-lang" aria-label="Language">
+  {langs.map((l) => (
+    <a href={local(to, l)} hreflang={l} lang={l} data-lang-link aria-label={langInfo[l].name} aria-current={l === here ? 'true' : undefined}><span>{langInfo[l].short}</span></a>
+  ))}
+</nav>
+<style>
+  .kb-lang { display: flex; font-family: var(--font-mono); font-size: var(--text-meta); }
+  .kb-lang a { display: inline-grid; place-items: center; min-width: 36px; min-height: 44px; color: var(--kb-ink-3); text-decoration: none; transition: color var(--kb-dur-micro); }
+  @media (max-width: 26rem) { .kb-lang a { min-width: 32px; } }
+  .kb-lang a:hover { color: var(--kb-ink); }
+  .kb-lang span { padding-block: 3px; border-bottom: 1px solid transparent; }
+  .kb-lang a[aria-current] { color: var(--kb-ink); }
+  .kb-lang a[aria-current] span { border-color: var(--kb-jade); }
+</style>
+<script>
+  import '@/scripts/morph';
+</script>

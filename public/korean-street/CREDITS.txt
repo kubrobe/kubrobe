@@ -1,0 +1,23 @@
+Korean street, by Najmiddin Kurganov.
+
+Speech checker: sherpa-onnx-zipformer-korean-2024-06-24 by the k2-fsa project, converted from johnBamma/icefall-asr-ksponspeech-zipformer-2024-06-24. Apache License 2.0. Loaded from huggingface.co/k2-fsa when a visitor first uses the microphone. asr/tokens.txt is its word list.
+onnxruntime-web 1.31.1 (ort/), Copyright (c) Microsoft Corporation. MIT License.
+
+Voices (clips/): synthetic, and they belong to no real person. Made with Qwen3-TTS by the Qwen team, Alibaba Cloud, and VoxCPM2 by OpenBMB. Both Apache License 2.0.
+
+Pictures (art/) and the people: drawn in code for this street.
+
+Background noise (noise/) and small sounds (sfx.mp3): recordings that their makers gave to the public domain (CC0) on freesound.org, collected in FSD50K, cut and mixed for this street; the rest was made with earshot, which is free to use. Titles are listed below as on freesound.org.
+Noisy places: 341275, 379379, 346960, 325246
+Canteen: Asian Restaurant. wav by gusgus26, 414297
+Birds: birds 01.wav by Anthousai, 398736
+Wind: Howling Wind by Kodack, 256862; Winter Winds by UrsaDaBear, 400992
+Door: Open sliding door by sangtao, 189664; tiny bell2.wav by Reitanna, 323729
+Lamp: pressing a light toggle switch by hintringer, 249931; big thud.wav by Reitanna, 332661
+Coins: Clad Quarter 1 by greenvwbeetle, 423334; Japan_Kashiwa_Shrine_Dropping_Coins_in_Donation_Box.wav by RutgerMuller, 364848
+Glass: clinking glass.aiff by TheWah, 104815
+Cat: cat meow II by tuberatanka, 110010; CatPurr.wav by jochen1988, 401825
+Cheer: Crowd Cheer by FoolBoyMedia, 397434; Clapping.wav by 1475061, 411059; Women Applauding Mix.mp3 by genel, 241742
+Taps: typing on a smartphone.mp3 by HochfeldOnline, 428634
+
+Fonts: Pretendard by Kil Hyung-jin (a subset); Geist and Geist Mono by Vercel and Basement Studio. SIL Open Font License 1.1.

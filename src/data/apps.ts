@@ -15,6 +15,11 @@ import andProfile from '@/assets/work/skillswap/android-profile.jpg';
 import doranPath from '@/assets/work/doran/learn-path.png';
 import doranMatch from '@/assets/work/doran/match-pairs.png';
 import doranSound from '@/assets/work/doran/build-korean.png';
+import ksStreet from '@/assets/work/korean-street/street.png';
+import ksWords from '@/assets/work/korean-street/two-words.png';
+import ksScene from '@/assets/work/korean-street/scene.png';
+import ksCard from '@/assets/work/korean-street/card.png';
+import ksSpeak from '@/assets/work/korean-street/speak.png';
 
 export interface Spot { x: number; y: number; w: number; h: number; to: string; label: string }
 export interface Screen { id: string; label: string; src: ImageMetadata; alt: string; spots: Spot[] }
@@ -75,6 +80,23 @@ export const apps: Record<string, PlayApp> = {
           { id: 'learn', label: 'Lesson path', src: doranPath, alt: 'Doran lesson path with Hangul unit 1, a start button and locked lessons.', spots: [{ to: 'match', label: 'Start the lesson', x: 38, y: 40.5, w: 24, h: 11.5 }] },
           { id: 'match', label: 'Match pairs', src: doranMatch, alt: 'Doran exercise: tap the matching pairs of Korean vowels and their romanisation.', spots: [{ to: 'sound', label: 'Answer the pairs', x: 5, y: 23, w: 90, h: 28 }, { to: 'learn', label: 'Close the lesson', x: 2, y: 5.5, w: 12, h: 6 }] },
           { id: 'sound', label: 'Name the sound', src: doranSound, alt: 'Doran exercise asking what sound a Hangul syllable makes, with four answers and the correct one marked.', spots: [{ to: 'learn', label: 'Continue', x: 5, y: 89.5, w: 90, h: 6 }, { to: 'learn', label: 'Close the lesson', x: 2, y: 5.5, w: 12, h: 6 }] },
+        ],
+      },
+    ],
+  },
+  'korean-street': {
+    name: 'Korean street',
+    ratio: '401 / 870',
+    tour: ['street', 'words', 'scene', 'speak'],
+    modes: [
+      {
+        id: 'app', label: 'Website',
+        screens: [
+          { id: 'street', label: 'The street', src: ksStreet, alt: 'Korean street by day: small shops on a green hillside under a blue sky, with a panel for the next task.', spots: [{ to: 'card', label: 'Open the bookshop', x: 4, y: 60.5, w: 42, h: 15 }, { to: 'words', label: 'Open the singing room', x: 55, y: 60.5, w: 42, h: 15 }, { to: 'scene', label: 'Open the window café', x: 4, y: 44.8, w: 42, h: 15 }] },
+          { id: 'words', label: 'Two words', src: ksWords, alt: 'Korean street listening drill: a play button and two close Korean words to choose from.', spots: [{ to: 'speak', label: 'Speaking', x: 4, y: 43, w: 92, h: 12 }, { to: 'street', label: 'Back to the street', x: 4, y: 1, w: 13, h: 7 }] },
+          { id: 'scene', label: 'Drama scene', src: ksScene, alt: 'Korean street drama scene before the text is shown, with buttons to play it slower or at TV speed.', spots: [{ to: 'street', label: 'Back to the street', x: 4, y: 1, w: 13, h: 7 }] },
+          { id: 'speak', label: 'Speaking', src: ksSpeak, alt: 'Korean street speaking step after a recording: every syllable came through.', spots: [{ to: 'street', label: 'Back to the street', x: 4, y: 1, w: 13, h: 7 }] },
+          { id: 'card', label: 'Review card', src: ksCard, alt: 'Korean street review card turned over, asking whether you knew it.', spots: [{ to: 'street', label: 'Back to the street', x: 4, y: 1, w: 13, h: 7 }] },
         ],
       },
     ],

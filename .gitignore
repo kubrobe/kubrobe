@@ -9,3 +9,7 @@ dist/
 dist-ph/
 dist-site/
 dist-nosupp/
+scripts/world/**/node_modules/
+scripts/world/**/package-lock.json
+scripts/world/**/.[a-z]-*.mjs
+scripts/world/render/out/

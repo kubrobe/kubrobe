@@ -30,6 +30,7 @@ const { email, compact = false } = Astro.props;
   @media (prefers-reduced-motion: reduce) { .kb-copy-swap > * { transition: none; } }
 </style>
 <script>
+  import { tr } from '@/i18n/client';
   document.querySelectorAll<HTMLElement>('[data-copy-wrap]').forEach((wrap) => {
     const btn = wrap.querySelector<HTMLButtonElement>('[data-copy]');
     const label = wrap.querySelector('[data-copy-label]');
@@ -43,14 +44,14 @@ const { email, compact = false } = Astro.props;
       try {
         await navigator.clipboard.writeText(btn.dataset['copy'] ?? '');
         btn.dataset['done'] = '';
-        if (status) status.textContent = 'Email address copied';
+        if (status) status.textContent = tr('Email address copied');
       } catch {
         // No clipboard access: select the address so it can be copied by hand.
         if (text) { const r = document.createRange(); r.selectNodeContents(text); const s = getSelection(); s?.removeAllRanges(); s?.addRange(r); }
-        label.textContent = 'Selected';
-        if (status) status.textContent = 'Email address selected. Copy it with your keyboard.';
+        label.textContent = tr('Selected');
+        if (status) status.textContent = tr('Email address selected. Copy it with your keyboard.');
       }
-      t = setTimeout(() => { delete btn.dataset['done']; label.textContent = 'Copy'; if (status) status.textContent = ''; }, 2200);
+      t = setTimeout(() => { delete btn.dataset['done']; label.textContent = tr('Copy'); if (status) status.textContent = ''; }, 2200);
     });
   });
 </script>

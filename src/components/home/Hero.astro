@@ -4,13 +4,14 @@ import Particles from '@/components/home/Particles.astro';
 import { profile, yearLabel } from '@/data/profile';
 import { pad } from '@/lib/entries';
 import { revealWords } from '@/lib/text';
+import { langOf, tx } from '@/i18n';
 import type { NavItem } from '@/lib/nav';
 
 interface Props { entries: number; nav: NavItem[] }
 const { entries, nav } = Astro.props;
+const lang = langOf(Astro.url.pathname);
 const clock = profile.showLocalTime && profile.timeZone ? profile.timeZone : undefined;
 const building = profile.now.filter((n) => n.href?.startsWith('/work/') && n.status === 'in-progress').map((n) => n.label);
-const study = [profile.education.major, yearLabel(profile.education.year)].filter(Boolean).join(' · ');
 // Hero navigation: only destinations that exist, with real counts.
 const links = nav.map((n) => ({ href: n.href, label: n.label, count: n.count }));
 ---
@@ -20,15 +21,15 @@ const links = nav.map((n) => ({ href: n.href, label: n.label, count: n.count }))
 
   <div class="kb-hero-row grid gap-x-12 gap-y-8 pt-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-9">
     <div class="grid justify-items-start gap-5">
-      <p class="kb-statement max-w-[18ch] text-balance">
-        <Fragment set:html={revealWords(profile.statement)} />
+      <p class="kb-statement max-w-[18ch] text-balance" data-tx data-morph>
+        <Fragment set:html={revealWords(tx(profile.statement, lang))} />
       </p>
       <p class="kb-in kb-hero-id max-w-[46ch] text-pretty text-ink-2" style="--i:9">
-        <span class="text-ink">{profile.name}</span>, {profile.education.major} student at {profile.education.institution}.
+        <span class="text-ink">{profile.name}</span>, {`${profile.education.major} student at ${profile.education.institution}.`}
       </p>
     </div>
     <p class="kb-meta kb-in grid content-start gap-1 text-ink-2 lg:justify-items-end lg:text-right" style="--i:6">
-      {study && <span>{study}</span>}
+      {profile.education.major && <span><span>{profile.education.major}</span> · <span>{yearLabel(profile.education.year)}</span></span>}
       <span>{profile.location.display}</span>
       {clock && <span class="kb-clock" hidden>Tashkent time <time class="text-ink" data-clock={clock}></time></span>}
       {building.length > 0 && <span>Now building <span class="text-ink">{building.join(' and ')}</span></span>}

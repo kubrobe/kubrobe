@@ -21,7 +21,8 @@ const base = {
   placeholder: z.boolean().default(false),
 };
 
-const link = z.object({ label: z.string().min(1), href: z.url() });
+// A link is a full address, or a path on this site.
+const link = z.object({ label: z.string().min(1), href: z.union([z.url(), z.string().regex(/^\/(?!\/)/)]) });
 
 const work = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/work' }),

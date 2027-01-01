@@ -1,0 +1,53 @@
+---
+import '@/styles/isles.css';
+import Seo from '@/components/Seo.astro';
+import { showPlaceholders } from '@/data/profile';
+import { langOf } from '@/i18n';
+import Tr from '@/i18n/Tr.astro';
+import { site as lines, isles } from '@/i18n/lines';
+import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+
+interface Props {
+  title?: string | undefined;
+  description?: string | undefined;
+  type?: 'website' | 'article' | undefined;
+  /** Hide this page from search engines. The placeholder build is always hidden. */
+  noindex?: boolean | undefined;
+  /** The home page: the header floats over the islands. */
+  home?: boolean | undefined;
+}
+const { title, description, type, noindex = false, home = false } = Astro.props;
+---
+<!doctype html>
+<html lang={langOf(Astro.url.pathname)} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080808" />
+    <meta name="color-scheme" content="dark light" />
+    <script is:inline define:vars={{ home }}>
+      document.documentElement.dataset.js = '';
+      try { var t = localStorage.getItem('kb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f1ec'); } catch (e) {}
+      /* The maps on the home page need WebGL 2. Without it an island opens as a picture (Isles.astro). */
+      if (home) { var ok = false; try { ok = 'DecompressionStream' in window && !!document.createElement('canvas').getContext('webgl2'); } catch (e) {} if (!ok) document.documentElement.dataset.still = ''; }
+    </script>
+    <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <Seo title={title} description={description} type={type} noindex={showPlaceholders || noindex} />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body>
+    <a href="#main" class="sr-only z-[60] bg-ink px-3 py-2 text-surface focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
+    {showPlaceholders && (
+      <aside aria-label="Preview notice" class="kb-wrap kb-meta border-b border-dashed border-ink-3 py-2 text-ink-2">
+        Placeholder preview. Bracketed items are fixtures, not real content, and this build is not indexed.
+      </aside>
+    )}
+    <Tr lines={[...lines, ...isles]} />
+    <main id="main" tabindex="-1" class="outline-none">
+      <slot />
+    </main>
+  </body>
+</html>

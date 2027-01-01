@@ -1,0 +1,148 @@
+---
+/**
+ * A scored certificate as a boarding pass. The front shows the result; tapping turns it over, and the
+ * back opens the scan. Without JavaScript the pass stays on its front with a link to the scan.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { getImage } from 'astro:assets';
+interface Props { cert: CollectionEntry<'certifications'> }
+const { cert } = Astro.props;
+const { title, date, result, scan } = cert.data;
+const full = scan ? await getImage({ src: scan, width: 1200, format: 'webp', quality: 82 }) : undefined;
+const day = date?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const id = `kb-card-${cert.id}`;
+---
+{result && (
+  <div class="kb-gc" data-card>
+    <div class="kb-gc-tilt" data-card-tilt>
+      <div class="kb-gc-flip">
+        <div class="kb-gc-face kb-gc-front" data-card-front>
+          <div class="kb-gc-head"><span class="kb-gc-name">{title}</span>{day && <span class="kb-gc-day">{day}</span>}</div>
+          <p class="kb-gc-overall"><span class="sr-only">Overall band </span>{result.overall}</p>
+          <div class="kb-gc-cut" aria-hidden="true"></div>
+          <dl class="kb-gc-stats">
+            {result.scores.map((s, i) => (
+              <div>
+                <dt>{s.label}</dt>
+                <dd class="kb-gc-val">{s.value.toFixed(1)}</dd>
+                <dd class="kb-gc-bar" aria-hidden="true"><i style={`--v:${s.value / 9};--i:${i}`} /></dd>
+              </div>
+            ))}
+          </dl>
+          {result.level && <p class="kb-gc-foot">CEFR level {result.level}</p>}
+          <button type="button" class="kb-gc-hit" data-card-flip hidden><span class="sr-only">Turn the card over</span></button>
+        </div>
+        <div class="kb-gc-face kb-gc-back" data-card-back inert>
+          <p class="kb-gc-backname">{title}</p>
+          <p class="kb-gc-backnote">The private numbers and date of birth are covered.</p>
+          {full && <button type="button" class="kb-btn" data-card-open aria-haspopup="dialog">Open the original</button>}
+          <button type="button" class="kb-btn" data-card-unflip>Turn back</button>
+        </div>
+      </div>
+    </div>
+    {full && (
+      <>
+        <p class="kb-gc-hint" data-card-hint><a href={full.src} data-card-link>See the original report</a></p>
+        <dialog class="kb-scan" aria-labelledby={`${id}-h`} data-card-dialog>
+          <div class="kb-scan-top">
+            <h2 id={`${id}-h`} class="font-medium">Test report</h2>
+            <a class="kb-btn" href={full.src} target="_blank" rel="noopener">Full size<span class="sr-only"> (opens in a new tab)</span></a>
+            <button type="button" class="kb-btn" data-card-close>Close</button>
+          </div>
+          <img src={full.src} width={full.attributes['width']} height={full.attributes['height']} loading="lazy" decoding="async"
+            alt={`${title} Test Report Form. Overall band ${result.overall}${result.level ? `, CEFR ${result.level}` : ''}. ${result.scores.map((s) => `${s.label} ${s.value.toFixed(1)}`).join(', ')}. Private numbers and date of birth are covered.`} />
+        </dialog>
+      </>
+    )}
+  </div>
+)}
+<style>
+  .kb-gc { --paper: #f5f3ec; --ink: #0c0d0f; display: grid; justify-items: center; gap: 10px; }
+  /* Perspective only: preserve-3d here would let this box swallow clicks on the half that leans away. */
+  .kb-gc-tilt { width: min(82vw, 21rem); perspective: 1300px; }
+  .kb-gc-flip { display: grid; transform-style: preserve-3d; transform: rotateY(var(--flip, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .kb-gc[data-flipped] .kb-gc-flip { --flip: 180deg; }
+  /* A pass with a notch on each side, level with the tear line. */
+  .kb-gc-face {
+    --cut: 11.6rem;
+    grid-area: 1 / 1; position: relative; min-width: 0; padding: 22px 24px; color: var(--ink); background: var(--paper); border-radius: 22px;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    -webkit-mask: radial-gradient(circle 12px at 0 var(--cut), transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 12px at 100% var(--cut), transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+    mask: radial-gradient(circle 12px at 0 var(--cut), transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 12px at 100% var(--cut), transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+  }
+  .kb-gc-back { transform: rotateY(180deg); display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; }
+  .kb-gc .kb-gc-back .kb-btn { min-width: 12rem; color: var(--ink); border-color: rgb(12 13 15 / 0.35); border-radius: 999px; font-family: var(--font-sans); font-size: 1rem; }
+  .kb-gc .kb-gc-back .kb-btn[data-card-open] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .kb-gc-backname { font-size: 1.75rem; font-weight: 580; letter-spacing: -0.035em; line-height: 1.05; }
+  .kb-gc-backnote { font-size: 1rem; line-height: 1.4; color: rgb(12 13 15 / 0.72); max-width: 24ch; }
+  .kb-gc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .kb-gc-name { font-size: 1.125rem; font-weight: 580; letter-spacing: -0.015em; }
+  .kb-gc-day { font-size: 0.9375rem; color: rgb(12 13 15 / 0.7); }
+  .kb-gc-overall { height: 7.6rem; margin-top: 0.4rem; font-size: 8.25rem; font-weight: 560; line-height: 0.92; letter-spacing: -0.07em; margin-left: -0.04em; font-variant-numeric: tabular-nums; }
+  .kb-gc-cut { position: absolute; left: 22px; right: 22px; top: var(--cut); border-top: 2px dashed rgb(12 13 15 / 0.28); }
+  .kb-gc-stats { display: grid; gap: 12px; margin: 34px 0 0; }
+  .kb-gc-stats > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 8px; }
+  .kb-gc-stats dt { font-size: 1rem; line-height: 1.2; }
+  .kb-gc-stats dd { margin: 0; }
+  .kb-gc-val { font-size: 1.0625rem; line-height: 1.2; font-weight: 580; font-variant-numeric: tabular-nums; }
+  .kb-gc-bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: rgb(12 13 15 / 0.14); overflow: clip; }
+  .kb-gc-bar i { display: block; height: 100%; width: 100%; border-radius: 2px; background: #1f7a5c; transform: scaleX(var(--v)); transform-origin: left; }
+  .kb-gc-foot { margin-top: 18px; font-size: 0.9375rem; color: rgb(12 13 15 / 0.7); }
+  /* The whole front is one button. */
+  .kb-gc-hit { position: absolute; inset: 0; cursor: pointer; }
+  .kb-gc .kb-gc-hit:focus-visible { outline: 2px solid var(--ink); outline-offset: -8px; border-radius: 22px; }
+  .kb-gc-hint a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+  .kb-scan { margin: auto; width: min(94vw, 44rem); max-height: 92svh; padding: 0; overflow: auto; overscroll-behavior: contain; background: var(--kb-surface); color: var(--kb-ink); border: 1px solid var(--kb-rule-2); border-radius: 16px; }
+  .kb-scan::backdrop { background: rgb(0 0 0 / 0.82); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .kb-scan-top { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; background: var(--kb-surface); border-bottom: 1px solid var(--kb-rule-2); }
+  .kb-scan-top h2 { margin-right: auto; }
+  .kb-scan img { display: block; width: 100%; height: auto; }
+  @media (prefers-reduced-motion: no-preference) {
+    .kb-gc-flip { transition: transform 700ms var(--kb-ease-out); }
+    .kb-gc[data-tilting] .kb-gc-flip { transition: transform 90ms linear; }
+    .kb-scan[open] { animation: kb-scan-in 380ms var(--kb-ease-out); }
+    .kb-gc[data-in] .kb-gc-bar i { animation: kb-gc-fill 900ms calc(var(--i) * 110ms + 350ms) var(--kb-ease-out) both; }
+    @keyframes kb-scan-in { from { opacity: 0; transform: translateY(24px); } }
+    @keyframes kb-gc-fill { from { transform: scaleX(0); } }
+  }
+  @media print { .kb-gc-hit { display: none; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-card]').forEach((card) => {
+    const flipper = card.querySelector<HTMLButtonElement>('[data-card-flip]')!;
+    const front = card.querySelector<HTMLElement>('[data-card-front]')!;
+    const back = card.querySelector<HTMLElement>('[data-card-back]')!;
+    const tilt = card.querySelector<HTMLElement>('[data-card-tilt]')!;
+    const dlg = card.querySelector<HTMLDialogElement>('[data-card-dialog]');
+    flipper.hidden = false;
+    const hint = card.querySelector<HTMLElement>('[data-card-hint]');
+    const set = (flipped: boolean) => {
+      card.toggleAttribute('data-flipped', flipped);
+      front.toggleAttribute('inert', flipped);
+      back.toggleAttribute('inert', !flipped);
+      (flipped ? back.querySelector<HTMLElement>('button') : flipper)?.focus({ preventScroll: true });
+    };
+    flipper.addEventListener('click', () => set(true));
+    card.querySelector('[data-card-unflip]')!.addEventListener('click', () => set(false));
+    const open = (e: Event) => {
+      if (!dlg || typeof dlg.showModal !== 'function') return;
+      e.preventDefault();
+      dlg.showModal();
+    };
+    card.querySelector('[data-card-open]')?.addEventListener('click', open);
+    hint?.querySelector('a')?.addEventListener('click', open);
+    dlg?.addEventListener('click', (e) => { if (e.target === dlg || (e.target as Element).closest('[data-card-close]')) dlg.close(); });
+    // The card leans toward the mouse.
+    if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+      tilt.addEventListener('pointermove', (e) => {
+        const r = tilt.getBoundingClientRect();
+        card.dataset['tilting'] = '';
+        card.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 14}deg`);
+        card.style.setProperty('--rx', `${(0.5 - (e.clientY - r.top) / r.height) * 10}deg`);
+      });
+      tilt.addEventListener('pointerleave', () => { delete card.dataset['tilting']; card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); });
+    }
+    // The skill bars fill the first time the card is seen.
+    new IntersectionObserver(([e], io) => { if (e?.isIntersecting) { card.dataset['in'] = ''; io.disconnect(); } }, { threshold: 0.35 }).observe(card);
+  });
+</script>

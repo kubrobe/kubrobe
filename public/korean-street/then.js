@@ -34,7 +34,7 @@ const Then = (() => {
         const s = await Store.sound(id); if (playing !== my || gone) return;
         root.querySelectorAll('[data-p]').forEach(e => e.classList.toggle('playing', e.dataset.p === id));
         if (!s) { $('#msg').textContent = `The recording from ${date(id)} isn’t on this device any more.`; break; }
-        const u = URL.createObjectURL(unpack(s)), ok = await Voice.play(u); URL.revokeObjectURL(u); if (playing !== my || gone) return;
+        const ok = await Voice.play(unpack(s)); if (playing !== my || gone) return;
         if (!ok) { $('#msg').textContent = 'This device can’t play that recording.'; break; }
       }
       if (playing === my) stop();
@@ -61,9 +61,10 @@ const Then = (() => {
       let going = false, tick;
       root.innerHTML = `<section class="then">${Look.strip("post", null)}${bar}<p class="sec">Tap a line to hear it. Then read all five in one go.</p><div class="passage">${LINES.map(([k], i) => `<button data-i="${i}">${esc(k)}</button>`).join('')}</div><div class="dock" style="margin:auto -20px -28px"><p class="under" id="msg" aria-live="polite">Tap the mic and read</p><button class="mic" id="mic" aria-label="Start recording">${ICON.mic}</button></div></section>`;
       $('#x').onclick = () => { going = false; clearInterval(tick); Voice.stopRecording(); Voice.quiet(); home(); };
-      if (!Voice.earReady()) Voice.earKept().then(k => k && Voice.loadEar().catch(() => {}));
+      Voice.warm(LINES); if (Voice.Mic.app || Voice.Mic.off()) noMic(); else if (!Voice.earReady()) Voice.earKept().then(k => k && Voice.warmEar());
+      function noMic() { const d = root.querySelector('.dock'); d.innerHTML = '<div class="micnote" id="mn"></div>'; Room.micNote($('#mn'), Voice.Mic.app ? 'You opened this inside another app, which may not give the page a microphone. You can hear and practise the five lines without it.' : 'This needs your microphone, because it records you. You can hear and practise the five lines without it.', async () => { Voice.Mic.reset(); if (await Voice.Mic.ready()) recorder(); else noMic(); }); }
       root.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { if (going) return; root.querySelectorAll('.on').forEach(e => e.classList.remove('on')); b.classList.add('on'); await Voice.say(LINES[b.dataset.i][0]); b.classList.remove('on'); });
-      const mic = $('#mic'); mic.onclick = async () => {
+      const mic = $('#mic'); if (mic) mic.onclick = async () => {
         if (going) return Voice.stopRecording();
         going = true; root.querySelectorAll('.on').forEach(e => e.classList.remove('on')); mic.classList.add('on'); mic.setAttribute('aria-label', 'Stop recording'); $('#msg').textContent = 'Starting…';
         const t0 = Date.now(); tick = setInterval(() => { if ($('#msg') && going) $('#msg').textContent = `Recording, ${Math.floor((Date.now() - t0) / 1000)} s. Tap to stop.`; }, 250);
@@ -73,7 +74,7 @@ const Then = (() => {
           const m = take.quiet ? null : measure(take.samples);
           if (!m || m.secs < 6) { going = false; mic.setAttribute('aria-label', 'Start recording'); $('#msg').textContent = 'That was too short. Read all five lines, then tap to stop.'; return; }
           keep(take, m);
-        } catch (e) { clearInterval(tick); going = false; if (!mic.isConnected) return; mic.classList.remove('on'); $('#msg').textContent = ['NotAllowedError', 'SecurityError'].includes(e.name) ? 'The mic is blocked here. Allow it for this site in your browser, then tap again.' : e.name === 'NotFoundError' ? 'No microphone found on this device.' : 'The recording didn’t work. Tap to try again.'; }
+        } catch (e) { clearInterval(tick); going = false; if (!mic.isConnected) return; mic.classList.remove('on'); if (Voice.Mic.off()) return noMic(); $('#msg').textContent = ['NotAllowedError', 'SecurityError'].includes(e.name) ? 'The mic is blocked here. Allow it for this site in your browser, then tap again.' : e.name === 'NotFoundError' ? 'No microphone found on this device.' : 'The recording didn’t work. Tap to try again.'; }
       };
       scrollTo(0, 0);
     }

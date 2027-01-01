@@ -38,6 +38,19 @@ const Room = (() => {
   const mix = (a, s) => a.map((x, i) => [((s + 3) * (i + 7) * 7919) % 104729, x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   const TELL = 'korean-street:room:', more = {}; // more: step kinds the newer rooms bring along
 
+  const { Mic } = Voice, words = async take => take.text ?? await Voice.hear(take.samples);
+  // asks for the microphone on the way in. If the question is not answered, the same button goes on without it.
+  function askMic(b, go) {
+    let over = false; const end = () => { if (over || !b.isConnected) return; over = true; clearTimeout(t); go(); }; b.disabled = true; b.textContent = 'Asking for the microphone…';
+    const t = setTimeout(() => { if (over || !b.isConnected) return; b.disabled = false; b.textContent = 'Go on without the microphone'; b.onclick = () => { Mic.self(); end(); }; }, 2500); Mic.ready().then(end);
+  }
+  // says why the microphone is missing and inside another app, gives the address to open in the normal browser
+  function micNote(box, text, retry) {
+    if (!box) return; const link = Mic.app ? location.origin + location.pathname : ''; box.innerHTML = `<span>${esc(text)}</span><div class="row">${link ? '<button class="more" data-copy>Copy the link for my browser</button>' : ''}${retry ? '<button class="more" data-re>Try the microphone</button>' : ''}</div>`;
+    const c = box.querySelector('[data-copy]'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(link); c.textContent = 'Copied. Paste it in your browser.'; } catch { const i = document.createElement('input'); i.value = link; i.readOnly = true; i.className = 'copy'; i.setAttribute('aria-label', 'The address of this page'); c.replaceWith(i); i.focus(); i.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} i.insertAdjacentHTML('afterend', `<small>${ok ? 'Copied. Paste it in your browser.' : 'Copy this address and open it in your browser.'}</small>`); } };
+    if (retry) box.querySelector('[data-re]').onclick = retry;
+  }
+
   // One room = a list of steps. conf: id, make(plan) -> {plan, steps}, end(tools) -> result, onDone(note), onClose, again, nextPlan(plan)
   function run(root, conf) {
     const KEY = TELL + conf.id;
@@ -69,9 +82,10 @@ const Room = (() => {
 
     const SHOW = {
       async intro(s) {
-        shell(`${s.art || ''}<div class="${[...s.title].length > 6 ? 'line' : 'big'}">${esc(s.title)}</div>${s.sub ? `<div class="sec">${esc(s.sub)}</div>` : ''}`, `${s.text ? `<p class="say">${esc(s.text)}</p>` : ''}${s.say ? `<p class="say ko">${esc(s.say)}</p>` : ''}${s.rows ? sum(s.rows) : ''}${s.facts ? `<ul class="facts-list">${s.facts.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${s.src ? `<p class="sec" style="font-size:13px">${esc(s.src)}</p>` : ''}` : ''}${s.steps ? `<ol class="steps">${s.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}<p class="sec" id="dl" style="font-size:14px">&nbsp;</p><button class="btn wide push" id="go">${esc(s.cta || 'Start')}</button>`);
-        on('#go', () => { next(); });
-        if (s.mic && !Voice.earReady() && !await Voice.earKept() && $('#dl')) $('#dl').textContent = `When you first use the microphone, a speech checker downloads, about 80 MB. Your voice stays on this device.`;
+        shell(`${s.art || ''}<div class="${[...s.title].length > 6 ? 'line' : 'big'}">${esc(s.title)}</div>${s.sub ? `<div class="sec">${esc(s.sub)}</div>` : ''}`, `${s.text ? `<p class="say">${esc(s.text)}</p>` : ''}${s.say ? `<p class="say ko">${esc(s.say)}</p>` : ''}${s.rows ? sum(s.rows) : ''}${s.facts ? `<ul class="facts-list">${s.facts.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${s.src ? `<p class="sec" style="font-size:13px">${esc(s.src)}</p>` : ''}` : ''}${s.steps ? `<ol class="steps">${s.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}<div class="sec" id="dl" style="font-size:14px">&nbsp;</div><button class="btn wide push" id="go">${esc(s.cta || 'Start')}</button>`);
+        on('#go', next);
+        if (!s.mic) return; Voice.warmEar(); if (Mic.app || Mic.off()) { st.told = true; return void micNote($('#dl'), Mic.app && !Mic.off() ? 'You opened this inside another app, which may not give the page a microphone. If it doesn’t, listen, speak and check yourself.' : Mic.words()); }
+        if (!Voice.earReady() && !await Voice.earKept() && $('#dl')) { $('#dl').innerHTML = 'To hear you, a speech checker downloads once, about 80 MB. The page asks before it does.<button class="more" id="lite">Go without it and check myself</button>'; on('#lite', () => { Mic.self(); next(); }); }
       },
       // a review card: say it, turn it, be honest
       card(s) {
@@ -108,7 +122,7 @@ const Room = (() => {
           for (const l of s.lines) {
             if (!live()) return;
             root.querySelectorAll('.cast span').forEach(e => e.classList.toggle('on', e.dataset.n === l[1]));
-            if (!await Voice.say(l[2], { rate })) { if (live()) $('#msg').textContent = 'Tap Play to hear the scene.'; break; }
+            if (!await Voice.say(l[2], { rate })) { if (live()) { $('#msg').textContent = 'Tap Play to hear the scene, or go on without it.'; $('#go').disabled = false; } return; }
             await new Promise(r => setTimeout(r, 260 / rate));
           }
           if (live()) { root.querySelectorAll('.cast span').forEach(e => e.classList.remove('on')); $('#go').disabled = false; $('#msg').textContent = 'Play it again, or go on to the questions.'; }
@@ -125,24 +139,24 @@ const Room = (() => {
       act({ a }) {
         const [v, who, line, en, goal, need, model, modelEn, level] = a; let tries = 0, open = false;
         speak(`<div class="who ko">${esc(who)}</div><div class="line" id="theirs" hidden>${esc(line)}</div><div class="sec" id="theirs-en" hidden>${esc(en)}</div><div class="goal">${esc(goal)}</div>`, line, async take => {
-          const heard = await Voice.hear(take.samples), fit = fits(heard, need); tries++;
-          const said = `<p class="under">I heard ${heard ? `“<span class="ko">${esc(heard)}</span>”` : 'nothing clear'}</p>`;
+          const heard = await words(take), fit = fits(heard, need); tries++;
+          const said = `<p class="under">${take.text ? 'You wrote' : 'I heard'} ${heard ? `“<span class="ko">${esc(heard)}</span>”` : 'nothing clear'}</p>`;
           if (!fit) {
             if (tries < 2) { setTimeout(() => $('#mic') && Voice.say(TOWN.again[v][0]), 150); return { skip: true, html: `${said}<p class="under">${esc(who)}: “<span class="ko">${esc(TOWN.again[v][0])}</span>” Try it once more.</p>` }; }
             return { score: 40, html: `${said}<p class="say">That didn’t get across. Listen to this one and say it.</p>${modelCard(model, modelEn)}`, wire: wireModel };
           }
           const lv = levelNote(heard, level);
           return { score: (tries > 1 ? 75 : 100) - (lv ? 15 : 0), html: `${said}<p class="say">${lv ? esc(lv) : 'They understood you.'}</p>${modelCard(model, modelEn)}`, wire: wireModel };
-        }, false, { act: true, peek: () => { open = !open; ['#theirs', '#theirs-en'].forEach(q => { $(q).hidden = !open; }); $('#words').textContent = open ? 'Hide the words' : 'Show the words'; } });
+        }, false, { act: true, model, modelEn, type: true, peek: () => { open = !open; ['#theirs', '#theirs-en'].forEach(q => { $(q).hidden = !open; }); $('#words').textContent = open ? 'Hide the words' : 'Show the words'; } });
         const wireModel = () => on('#model', () => Voice.say(model));
       },
       // one free sentence, no right answer
       free(s) {
         speak(`<div class="line">${esc(s.q)}</div><div class="sec">${esc(s.en)}</div>`, s.q, async take => {
-          const heard = await Voice.hear(take.samples);
+          const heard = await words(take);
           if ([...heard].filter(isKo).length < 4) return { html: `<p class="under">I heard ${heard ? `“<span class="ko">${esc(heard)}</span>”` : 'nothing clear'}. Try one full sentence.</p>`, skip: true };
           return { score: 100, html: `<p class="say ko" style="text-align:center">“${esc(heard)}”</p>` };
-        });
+        }, false, { free: true, type: true });
       },
       ear({ p }) {
         const pair = [...p].sort();
@@ -174,13 +188,13 @@ const Room = (() => {
       say(x) {
         const s = x.s, top = x.before ? `<div class="sec">Before: <span class="ko was">${esc(x.before)}</span></div>` : '';
         speak(`${top}<div class="line" ${x.hide ? 'hidden' : ''}>${lyric(s[0])}</div><div class="${x.hide ? 'line en' : 'sec'}">${esc(s[1] || '')}</div>${x.why ? `<div class="sec">${esc(x.why)}</div>` : ''}`, s[0], async take => {
-          const heard = await Voice.hear(take.samples), r = missed(s[0], heard);
+          const heard = await words(take), r = missed(s[0], heard);
           (DATA.deaf[s[0]] || TOWN.deaf[s[0]] || []).forEach(i => r.bad.delete(i));
           if (!r.bad.size) r.score = 100;
           if (r.score < 30) return { html: `<p class="under">I heard ${heard ? `“<span class="ko">${esc(heard)}</span>”` : 'nothing clear'}. Say the whole line once more.</p>`, skip: true };
           $('.line').innerHTML = lyric(s[0], r.bad); reveal();
           const text = r.bad.size ? `<span class="mono">${r.score}%</span> came through. The underlined parts didn’t.` : 'Every syllable came through.';
-          return { score: r.score, wire: () => tuneUp(s[0], take.samples), html: `<p class="under">${text}</p><div id="tune"></div>${r.bad.size ? `<p class="under">I heard “<span class="ko">${esc(heard || '…')}</span>”</p>` : ''}` };
+          return { score: r.score, wire: () => take.samples && tuneUp(s[0], take.samples), html: `<p class="under">${text}</p><div id="tune"></div>${r.bad.size ? `<p class="under">I heard “<span class="ko">${esc(heard || '…')}</span>”</p>` : ''}` };
         }, x.hide);
       },
       end() {
@@ -188,7 +202,7 @@ const Room = (() => {
         const count = (...k) => steps.filter((x, i) => k.includes(x.k) && st.res[i] != null).length;
         const tips = steps.map((x, i) => [x, st.res[i]]).filter(([x, r]) => r != null && r < 70 && ['ear', 'word', 'say', 'act'].includes(x.k)).map(([x]) => x.p ? x.p[0] : x.a ? x.a[6] : x.s[0]).filter((t, i, a) => a.indexOf(t) === i).slice(0, 3);
         const r = conf.end({ avg, count, steps, res: st.res, plan: st.plan, pc: v => v == null ? 'Skipped' : v + '%' });
-        const more = conf.nextPlan?.(st.plan), rows = [...r.rows, ...(tips.length ? [['Practise again', tips.join('\n'), 1]] : [])];
+        const more = conf.nextPlan?.(st.plan), rows = [...r.rows, ...(st.self ? [['Checked by', 'Your own ear']] : []), ...(tips.length ? [['Practise again', tips.join('\n'), 1]] : [])];
         shell(`${r.lit ? ICON.check : ''}<div class="line">${esc(r.ko)}</div><div class="sec">${esc(r.en)}</div>`, `${sum(rows)}<button class="btn wide push" id="go">${esc(conf.back || 'Back to the street')}</button>${conf.again === false ? '' : `<button class="btn plain wide" id="again">${esc(conf.again || 'Do it again')}</button>`}`);
         Look.mood(r.lit ? 'happy' : 'sad', false, 4000); if (r.lit) { conf.onDone(r.note); Sfx.play('win', .8); const sc = $('.screen'); Look.burst($('.room'), sc.offsetWidth / 2 + 16, sc.offsetTop + 60, 16, 130); if (r.rows.some(x => x[0] === 'Coins')) setTimeout(() => Sfx.play('coins', .7), 900); }
         try { localStorage.removeItem(KEY); } catch {}
@@ -205,15 +219,17 @@ const Room = (() => {
     const reveal = () => { const l = $('.line[hidden]'); if (l) l.hidden = false; root.querySelectorAll('.row .chip[data-late]').forEach(e => { e.hidden = false; }); $('#peek')?.remove(); };
     // shared by single words and sentences: listen, record, check, compare
     function speak(screen, text, judge, hide, act) {
-      shell(screen, `<div class="row">${act ? '<button class="chip" id="words">Show the words</button>' : ''}${hide ? '<button class="chip" id="peek">Show the Korean</button>' : ''}<button class="chip" id="her" ${hide ? 'data-late hidden' : ''}>${ICON.play}Listen</button><button class="chip" id="slow" ${hide ? 'data-late hidden' : ''}>${ICON.slow}Slow</button><button class="chip" id="me" hidden>${ICON.play}You</button></div><div id="out" aria-live="polite" style="display:grid;gap:8px"></div><div class="push" style="display:grid;gap:10px"><button class="mic" id="mic" aria-label="Record yourself">${ICON.mic}</button><p class="under" id="msg" aria-live="polite">${hide ? 'Say it in Korean from memory' : act ? 'Answer in Korean' : 'Tap and say it'}</p><button class="btn plain wide" id="go">Skip</button></div>`);
+      shell(screen, `<div class="row">${act?.act ? '<button class="chip" id="words">Show the words</button>' : ''}${hide ? '<button class="chip" id="peek">Show the Korean</button>' : ''}<button class="chip" id="her" ${hide ? 'data-late hidden' : ''}>${ICON.play}Listen</button><button class="chip" id="slow" ${hide ? 'data-late hidden' : ''}>${ICON.slow}Slow</button><button class="chip" id="me" hidden>${ICON.play}You</button></div><div id="out" aria-live="polite" style="display:grid;gap:8px"></div><div class="push" style="display:grid;gap:10px"><div id="self" class="self" hidden></div><button class="mic" id="mic" aria-label="Record yourself">${ICON.mic}</button><p class="under" id="msg" aria-live="polite">${hide ? 'Say it in Korean from memory' : act?.act ? 'Answer in Korean' : 'Tap and say it'}</p><button class="btn plain wide" id="go">Skip</button></div>`);
       const mine = st.at, here = () => st.at === mine && $('#mic'), msg = t => { if (here()) $('#msg').textContent = t; };
       on('#her', () => sing(text)); on('#slow', () => sing(text, .7)); on('#go', () => { Voice.stopRecording(); next(); });
-      on('#peek', () => { reveal(); sing(text); }); on('#words', act?.peek);
-      if (!hide) sing(text).then(ok => { if (ok === false && act) msg('Tap Listen to hear them, or show the words.'); });
+      on('#peek', () => { reveal(); sing(text); }); if (act?.act) on('#words', act.peek);
+      if (!hide) sing(text).then(ok => { if (ok === false && act?.act) msg('Tap Listen to hear them, or show the words.'); });
+      const alone = () => selfPanel({ here, msg, text, hide, act, judge });
+      if (Mic.off()) alone();
       on('#mic', async () => {
         const mic = $('#mic');
         if (busy) return void Voice.stopRecording();
-        if (!await Voice.agree() || !here()) return;
+        if (!await Voice.agree()) { if (here()) { Mic.self(); alone(); } return; } if (!here()) return;
         busy = true;
         try {
           mic.classList.add('on'); mic.setAttribute('aria-label', 'Stop recording'); msg('Listening…'); navigator.vibrate?.(10);
@@ -223,7 +239,7 @@ const Room = (() => {
           if (take.quiet) return void msg('I couldn’t hear you. Come closer and try again.');
           if (url) URL.revokeObjectURL(url); url = take.url;
           $('#me').hidden = false; on('#me', () => Voice.play(url));
-          mic.disabled = true;
+          Mic.state() === 'on' && Voice.warmEar(); mic.disabled = true;
           off = Voice.earReady() ? null : Voice.watchEar(p => msg(p >= 0 && p < 1 ? `Getting the speech checker, ${Math.round(p * 100)}%` : 'Checking…'));
           if (!off) msg('Checking…');
           const r = await judge(take); off?.(); off = null;
@@ -233,14 +249,34 @@ const Room = (() => {
           msg('Tap to try again');
         } catch (e) {
           off?.(); off = null; if (!here()) return; mic.classList.remove('on');
-          if (e.name === 'NotAllowedError' || e.name === 'SecurityError') { $('#out').innerHTML = '<p class="under">The microphone is blocked here. Allow it for this site in your browser, then tap again.</p>'; msg(''); }
-          else if (e.name === 'NotFoundError') msg('No microphone found on this device.');
-          else msg('The speech checker didn’t load. Check your connection and tap again.');
+          if (Mic.off()) return alone();
+          msg('The speech checker didn’t load. Tap to try again, or check yourself.'); if (!$('#solo')) { $('#msg').insertAdjacentHTML('afterend', '<button class="more" id="solo">Check myself</button>'); on('#solo', () => { $('#solo').remove(); Mic.self(); alone(); }); }
         } finally { busy = false; if ($('#mic')) $('#mic').disabled = false; }
       });
     }
+    // the way on without a microphone: say it, hear how it should sound, and be honest about it
+    function selfPanel({ here, msg, text, hide, act, judge }) {
+      const box = $('#self'), mic = $('#mic'); if (!box) return; mic.hidden = true; box.hidden = false; const first = !st.told; st.told = true; st.self = true; save(); $('#solo')?.remove();
+      const target = act?.model || text, start = () => {
+        box.innerHTML = `${first ? '<div class="micnote" id="mn"></div>' : ''}<button class="btn wide" id="did">I said it out loud</button>${act?.type ? '<button class="btn plain wide" id="typ">Type it instead</button>' : ''}${first || Mic.app ? '' : '<button class="more" id="re">Use the microphone</button>'}`;
+        if (first) micNote($('#mn'), Mic.words(), () => { Mic.reset(); again(); }); on('#re', () => { Mic.reset(); again(); });
+        msg(hide ? 'Say it in Korean from memory' : act?.act ? 'Answer out loud in Korean' : act?.free ? 'Answer out loud in one full sentence' : 'Say it out loud'); on('#did', check); on('#typ', type);
+      };
+      const again = () => { box.hidden = true; mic.hidden = false; msg('Tap and say it'); mic.click(); };
+      const close = (v, ok) => { score(v); $('#go').textContent = 'Next'; $('#go').classList.remove('plain'); box.innerHTML = '<button class="more" id="rep">Say it again</button>'; on('#rep', start); msg(ok ? 'Good. Go on when you’re ready.' : 'Listen once more, then say it again or go on.'); };
+      function check() {
+        if (act?.free) return close(100, true); reveal(); if (act?.model) { $('#out').innerHTML = modelCard(act.model, act.modelEn); on('#model', () => Voice.say(act.model)); Voice.say(act.model); } else sing(text);
+        msg(act?.act ? 'Would they have understood you?' : 'Did yours sound the same?'); box.innerHTML = '<div class="two"><button class="btn plain" id="sno">Not yet</button><button class="btn" id="syes">Yes</button></div>'; on('#sno', () => close(50, false)); on('#syes', () => close(100, true));
+      }
+      function type() {
+        box.innerHTML = '<div class="write"><input id="line" class="ko" lang="ko" aria-label="Your answer in Korean" placeholder="…" autocomplete="off"><button class="btn" id="chk">Check</button></div>'; const i = $('#line'); i.focus(); msg('Write your answer in Korean');
+        const send = async () => { const v = i.value.trim().slice(0, 200); if (!v) return; const r = await judge({ text: v }); if (!here()) return; $('#out').innerHTML = r.html.replace('I heard', 'You wrote'); r.wire?.(); if (r.skip) return void i.select(); close(r.score, r.score >= 70); };
+        on('#chk', send); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) send(); };
+      }
+      start();
+    }
     const tools = { shell, $, on, next, score, sum, msg: msgIn, root, conf, st: () => st, steps: () => steps, lyric, speak, drop: () => st.at };
-    const show = () => { const s = steps[st.at]; (SHOW[s.k] || more[s.k])(s, tools); };
+    const show = () => { const s = steps[st.at]; Voice.warm(steps.slice(st.at, st.at + 4)); (SHOW[s.k] || more[s.k])(s, tools); };
     show();
   }
   // did the answer carry the meaning? One word of each group has to be there, give or take what the checker mishears.
@@ -279,5 +315,5 @@ const Room = (() => {
     const tip = t.tips[0] ? SAY[t.tips[0].k](t.tips[0]) : t.same > .65 ? 'Your voice rises and falls where the teacher’s does.' : `The two lines part in places. Listen for where the teacher climbs, on ${q(t.high)}.`;
     return `<figure class="tune"><figcaption><span class="t">Teacher</span><span class="y">You</span></figcaption><div class="plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Your pitch drawn over the teacher’s">${t.words.slice(1).map(([, u]) => `<path class="word" d="M${x(u)} 0V${H}"/>`).join('')}${path(t.hers, 't')}${path(t.mine, 'y')}</svg>${t.stops.map(u => `<i class="stop" style="left:${100 * u}%"></i>`).join('')}<i class="head"></i></div><div class="words ko">${t.words.map(([w, u], i) => `<span style="flex:${Math.max(.04, (t.words[i + 1]?.[1] ?? 1) - u).toFixed(3)}">${esc(w)}</span>`).join('')}</div><p class="say">${tip}</p></figure>`;
   }
-  return { run, more, missed, near, fits, has, levelNote, tuneCard, esc, ICON, seedOf, turn, mix };
+  return { run, more, askMic, micNote, missed, near, fits, has, levelNote, tuneCard, esc, ICON, seedOf, turn, mix };
 })();

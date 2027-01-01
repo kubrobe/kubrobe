@@ -12,10 +12,10 @@ const Coins = (() => { // earned by studying only, counted from what is already 
 })();
 
 const Play = (() => {
-  const { esc, ICON, turn, mix, seedOf } = Room, day = () => Rooms.dayNo(Store.today()), wd = () => (new Date().getDay() + 6) % 7;
+  const { Mic } = Voice, { esc, ICON, turn, mix, seedOf } = Room, day = () => Rooms.dayNo(Store.today()), wd = () => (new Date().getDay() + 6) % 7;
   const wait = ms => new Promise(r => setTimeout(r, ms)), buzz = v => navigator.vibrate?.(v);
   // one answer out loud, shared by the three games. Says what went wrong in words.
-  const trouble = e => ['NotAllowedError', 'SecurityError'].includes(e.name) ? 'The mic is blocked here. Allow it for this site in your browser, then tap again.' : e.name === 'NotFoundError' ? 'No microphone found on this device.' : 'The speech checker didn’t load. Check your connection and tap again.';
+  const trouble = () => Mic.off() ? Mic.words() : 'The speech checker didn’t load. Check your connection and tap again.';
   const pay = (box, id, extra = {}) => { const o = Store.box(box).all()[id]; Store.box(box).set(id, { ...o, ...extra, won: true }); return o?.won ? 0 : Coins.PAY[box]; };
 
   // ---------- dubbing
@@ -26,8 +26,8 @@ const Play = (() => {
   const light = (root, n) => root.querySelectorAll('.cast span').forEach(e => e.classList.toggle('on', e.dataset.n === n));
   async function roll(root, s, live, own) { // plays the whole scene, with his lines where there are any
     for (const [i, t] of s.turns.entries()) {
-      if (!live()) return false; const n = t[0] === 'you' ? '나' : s.cast[t[0]]; light(root, n); const sub = root.querySelector('#sub'); if (sub) sub.innerHTML = `<b class="ko">${esc(t[1])}</b><span>${esc(t[2])}</span>`;
-      const ok = own && takes[i] ? await Voice.play(takes[i].url) : await Voice.say(t[1]); if (!ok) { light(root); return false; } await wait(220);
+      if (!live()) return false; const n = t[0] === 'you' ? '나' : s.cast[t[0]]; light(root, n); Look.face(t[0] === 'you' ? 'me' : Look.named(n)); const sub = root.querySelector('#sub'); if (sub) sub.innerHTML = `<b class="ko">${esc(t[1])}</b><span>${esc(t[2])}</span>`;
+      const ok = own && takes[i] ? await Voice.play(takes[i].url) : own && Mic.off() && t[0] === 'you' ? (root.querySelector('#sub')?.classList.add('yours'), await wait(1000 * await Voice.secs(t[1]).catch(() => 2.5) + 500), root.querySelector('#sub')?.classList.remove('yours'), true) : await Voice.say(t[1]); if (!ok) { light(root); return false; } await wait(220);
     }
     light(root); return true;
   }
@@ -38,14 +38,25 @@ const Play = (() => {
   };
   Room.more.dubline = ({ s, i }, { shell, $, on, next, score, lyric, st, root }) => {
     const t = s.turns[i], before = s.turns[i - 1]; let busy = false; const at = st().at, here = () => st().at === at && $('#mic');
-    shell(`${before ? `<div class="sec ko">${esc(s.cast[before[0]])}: ${esc(before[1])}</div>` : ''}<div class="line" id="l">${lyric(t[1])}</div><div class="sec">${esc(t[2])}</div><div class="how">${esc(t[3])}</div><div class="beat" aria-hidden="true"><i></i></div>`, `<div class="row"><button class="chip" id="her">${ICON.play}The actor</button><button class="chip" id="me" ${takes[i] ? '' : 'hidden'}>${ICON.play}You</button></div><div id="out" aria-live="polite"></div><div class="push" style="display:grid;gap:10px"><button class="mic" id="mic" aria-label="Record your line">${ICON.mic}</button><p class="under" id="msg" aria-live="polite">Tap, hear the line before yours, then act</p><button class="btn ${takes[i] ? '' : 'plain '}wide" id="go">${takes[i] ? 'Next' : 'Skip'}</button></div>`);
+    shell(`${before ? `<div class="sec ko">${esc(s.cast[before[0]])}: ${esc(before[1])}</div>` : ''}<div class="line" id="l">${lyric(t[1])}</div><div class="sec">${esc(t[2])}</div><div class="how">${esc(t[3])}</div><div class="beat" aria-hidden="true"><i></i></div>`, `<div class="row"><button class="chip" id="her">${ICON.play}The actor</button><button class="chip" id="me" ${takes[i] ? '' : 'hidden'}>${ICON.play}You</button></div><div id="out" aria-live="polite"></div><div class="push" style="display:grid;gap:10px"><div id="self" class="self" hidden></div><button class="mic" id="mic" aria-label="Record your line">${ICON.mic}</button><p class="under" id="msg" aria-live="polite">Tap, hear the line before yours, then act</p><button class="btn ${takes[i] ? '' : 'plain '}wide" id="go">${takes[i] ? 'Next' : 'Skip'}</button></div>`);
     const msg = x => { if (here()) $('#msg').textContent = x; };
     on('#her', () => Voice.say(t[1])); on('#me', () => takes[i] && Voice.play(takes[i].url)); on('#go', () => { Voice.stopRecording(); next(); });
+    // without a microphone: act on cue with the bar, hear the actor, and say honestly how it went
+    const alone = () => {
+      const box = $('#self'), mic = $('#mic'); if (!box) return; mic.hidden = true; box.hidden = false; const first = !st().told; st().told = st().self = true;
+      box.innerHTML = `${first ? '<div class="micnote" id="mn"></div>' : ''}<button class="btn wide" id="cue">Act it out loud</button>${first || Mic.app ? '' : '<button class="more" id="re">Use the microphone</button>'}`; const again = () => { Mic.reset(); box.hidden = true; mic.hidden = false; mic.click(); };
+      if (first) Room.micNote($('#mn'), Mic.words(), again); on('#re', again); msg(before ? 'You hear the line before yours, then it’s your turn' : 'Tap, then act while the bar runs');
+      on('#cue', async () => { const b = $('#cue'); b.disabled = true; if (before) { msg(`${s.cast[before[0]]} is talking…`); Look.face(Look.named(s.cast[before[0]])); await Voice.say(before[1]); if (!here()) return; }
+        const secs = await Voice.secs(t[1]).catch(() => 2.5); if (!here()) return; msg('Your line, now'); buzz(10); beat(secs + .5); await wait(1000 * (secs + .7)); if (!here()) return; msg('This is the actor'); await Voice.say(t[1]); if (!here()) return; msg('Did yours sound the same?');
+        box.innerHTML = '<div class="two"><button class="btn plain" id="sno">Not yet</button><button class="btn" id="syes">Yes</button></div>'; const close = v => { score(v); if (v < 70) Rooms.Mist.add(t[1], { en: t[2], why: 'You said it wasn’t there yet.' }); $('#go').textContent = 'Next'; $('#go').classList.remove('plain'); box.innerHTML = '<button class="more" id="rep">Act it again</button>'; on('#rep', alone); msg(v > 70 ? 'That’s a take. Go on when you’re ready.' : 'Act it again, or go on.'); }; on('#sno', () => close(50)); on('#syes', () => close(100)); });
+    };
+    const beat = secs => { const bar = $('.beat i'); bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; bar.offsetWidth; bar.style.transition = `transform ${secs}s linear`; bar.style.transform = 'scaleX(1)'; };
+    if (Mic.off()) alone();
     on('#mic', async () => {
-      if (busy) return void Voice.stopRecording(); if (!await Voice.agree() || !here()) return; busy = true; const mic = $('#mic');
+      if (busy) return void Voice.stopRecording(); if (!await Voice.agree()) { if (here()) { Mic.self(); alone(); } return; } if (!here()) return; busy = true; const mic = $('#mic'); if (!await Mic.ready()) { busy = false; if (here()) alone(); return; }
       try {
-        if (before) { msg(`${s.cast[before[0]]} is talking…`); await Voice.say(before[1]); if (!here()) return; }
-        const secs = await Voice.secs(t[1]).catch(() => 2.5), bar = $('.beat i'); mic.classList.add('on'); msg('Your line'); buzz(10); bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; bar.offsetWidth; bar.style.transition = `transform ${secs + .5}s linear`; bar.style.transform = 'scaleX(1)';
+        if (before) { msg(`${s.cast[before[0]]} is talking…`); Look.face(Look.named(s.cast[before[0]])); await Voice.say(before[1]); if (!here()) return; }
+        const secs = await Voice.secs(t[1]).catch(() => 2.5); mic.classList.add('on'); msg('Your line'); buzz(10); beat(secs + .5);
         const take = await Voice.record(v => mic.style.setProperty('--lv', v)); mic.classList.remove('on'); if (!here()) return;
         if (take.quiet) return void msg('I couldn’t hear you. Come closer and try again.');
         if (takes[i]) URL.revokeObjectURL(takes[i].url); takes[i] = take; $('#me').hidden = false; msg('Checking…'); mic.disabled = true;
@@ -54,18 +65,18 @@ const Play = (() => {
         $('#out').innerHTML = `<p class="under">${r.score < 30 ? 'The words didn’t come through. Say the whole line once more.' : r.bad.size ? `<span class="mono">${r.score}%</span> came through.` : 'Every syllable came through.'} ${r.score >= 30 ? off > 1.5 ? 'You were slower than the actor.' : off < .6 ? 'You were faster than the actor.' : 'The timing fits.' : ''}</p>`;
         if (r.score >= 30) { score(r.score); if (r.score < 70) Rooms.Mist.add(t[1], { en: t[2], why: 'Some syllables didn’t come through.' }); $('#go').textContent = 'Next'; $('#go').classList.remove('plain'); } else { URL.revokeObjectURL(take.url); delete takes[i]; $('#me').hidden = true; }
         msg('Tap to act it again');
-      } catch (e) { if (here()) { mic.classList.remove('on'); msg(trouble(e)); } } finally { busy = false; if ($('#mic')) $('#mic').disabled = false; }
+      } catch (e) { if (here()) { mic.classList.remove('on'); if (Mic.off()) alone(); else { msg(trouble(e)); if (!$('#solo')) { $('#msg').insertAdjacentHTML('afterend', '<button class="more" id="solo">Check myself</button>'); on('#solo', () => { $('#solo').remove(); Mic.self(); alone(); }); } } } } finally { busy = false; if ($('#mic')) $('#mic').disabled = false; }
     });
   };
   Room.more.dubshow = ({ s }, { shell, $, on, next, root }) => {
-    let my = 0; const n = Object.keys(takes).length;
-    shell(`<div class="line">${esc(s.title)}</div><div class="sec">${n ? 'With your voice' : 'No lines recorded yet'}</div>${castRow(s)}<div class="sub" id="sub"></div>`, `<div class="row"><button class="chip" id="play">${ICON.play}Play it again</button></div><p class="under" id="msg">${n ? '' : 'Go back in and record at least one line.'}</p><button class="btn wide push" id="go">Finish</button>`);
-    const go = async () => { const t = ++my; await roll(root, s, () => t === my && $('#sub'), true); }; on('#play', go); on('#go', () => { my++; next(); }); if (n) go();
+    let my = 0; const n = Object.keys(takes).length, own = Mic.off();
+    shell(`<div class="line">${esc(s.title)}</div><div class="sec">${own ? 'Act your lines live' : n ? 'With your voice' : 'No lines recorded yet'}</div>${castRow(s)}<div class="sub" id="sub"></div>`, `<div class="row"><button class="chip" id="play">${ICON.play}${own ? 'Start the scene' : 'Play it again'}</button></div><p class="under" id="msg">${own ? 'The actors leave your lines empty. Fill them in out loud.' : n ? '' : 'Go back in and record at least one line.'}</p><button class="btn wide push" id="go">Finish</button>`);
+    const go = async () => { const t = ++my; await roll(root, s, () => t === my && $('#sub'), true); }; on('#play', go); on('#go', () => { my++; next(); }); if (n && !own) go();
   };
   const dubToday = () => NEW.DUB[day() % NEW.DUB.length];
   const dub = (root, onClose) => { for (const k in takes) { URL.revokeObjectURL(takes[k].url); delete takes[k]; } Room.run(root, {
     id: 'dub', back: 'Back to the street',
-    make: p => { p ||= { id: dubToday().id }; const s = scene(p.id), mine = mineOf(s); return { plan: p, steps: [{ k: 'intro', mic: true, more: true, title: '더빙실', sub: `${s.title}. ${s.where}.`, steps: ['Hear the scene once.', `Act ${mine.length} lines in your own voice.`, 'Watch it back with you in it.'], cta: 'Step up to the mic' }, { k: 'dubwatch', s }, ...mine.map(([, i]) => ({ k: 'dubline', s, i })), { k: 'dubshow', s }] }; },
+    make: p => { p ||= { id: dubToday().id }; const s = scene(p.id), mine = mineOf(s); return { plan: p, steps: [{ k: 'intro', mic: true, more: true, title: '더빙실', sub: `${s.title}. ${s.where}.`, steps: ['Hear the scene once.', `Act ${mine.length} lines in your own voice.`, Mic.app || Mic.off() ? 'Play it again and act your lines live.' : 'Watch it back with you in it.'], cta: 'Step up to the mic' }, { k: 'dubwatch', s }, ...mine.map(([, i]) => ({ k: 'dubline', s, i })), { k: 'dubshow', s }] }; },
     end({ avg, count, pc, plan }) { const s = scene(plan.id), lit = count('dubline') >= 2, c = lit ? pay('dub', Store.today() + ':' + plan.id) : 0; return { lit, ko: lit ? '컷! 좋았어요' : '한 번 더 해 봐요', en: lit ? 'That’s a take.' : 'Record at least 2 lines to finish the scene.', rows: [['Scene', s.title], ['Lines', `${count('dubline')} of ${mineOf(s).length}`], ['Came through', pc(avg('dubline'))], ...(c ? [['Coins', '+' + c]] : [])], note: {} }; },
     onDone() { buzz(14); }, onClose, again: 'Another scene', nextPlan: p => ({ id: NEW.DUB[(NEW.DUB.findIndex(d => d.id === p.id) + 1) % NEW.DUB.length].id })
   }); };
@@ -78,12 +89,12 @@ const Play = (() => {
     const leave = () => { gone = true; stopBar(); Voice.quiet(); Voice.stopRecording(); onClose(); }, here = () => !gone && $('.boss');
     const line = t => { if ($('#tig')) $('#tig').textContent = t; };
     function door() {
-      const left = (4 - wd() + 7) % 7; root.innerHTML = `<section class="boss room"><div class="bar"><button class="icon" id="x" aria-label="Back to the street">${ICON.close}</button></div>${Art.tiger()}<div class="body"><h1>${beaten() && bossDay() ? 'You beat him this week.' : bossDay() ? 'The tiger is here.' : `The tiger comes in ${left} day${left > 1 ? 's' : ''}.`}</h1><p class="say">${bossDay() ? 'Answer him out loud before the bar runs out. A fast answer hits harder.' : 'He comes down every Friday night. You can spar with him today, without coins.'}</p><ol class="steps"><li>He asks. You answer in Korean.</li><li>You have 3 hearts.</li>${mine.length ? '<li>Some questions come from your own mistakes.</li>' : ''}</ol><p class="sec" id="dl" style="font-size:14px">&nbsp;</p><button class="btn wide push" id="go">${real ? 'Face him' : 'Spar'}</button></div></section>`;
-      $('#x').onclick = leave; $('#go').onclick = async () => { if (await Voice.agree() && here()) fight(); }; scrollTo(0, 0);
-      (async () => { if (!Voice.earReady() && !await Voice.earKept() && $('#dl')) $('#dl').textContent = `The first time, a speech checker downloads, about 80 MB. Your voice stays on this device.`; })();
+      const left = (4 - wd() + 7) % 7; root.innerHTML = `<section class="boss room"><div class="bar"><button class="icon" id="x" aria-label="Back to the street">${ICON.close}</button></div>${Art.tiger()}<div class="body"><h1>${beaten() && bossDay() ? 'You beat him this week.' : bossDay() ? 'The tiger is here.' : `The tiger comes in ${left} day${left > 1 ? 's' : ''}.`}</h1><p class="say">${bossDay() ? 'Answer him out loud before the bar runs out. A fast answer hits harder.' : 'He comes down every Friday night. You can spar with him today, without coins.'}</p><ol class="steps"><li>He asks. You answer in Korean.</li><li>You have 3 hearts.</li>${mine.length ? '<li>Some questions come from your own mistakes.</li>' : ''}</ol><div class="sec" id="dl" style="font-size:14px">&nbsp;</div><button class="btn wide push" id="go">${real ? 'Face him' : 'Spar'}</button></div></section>`;
+      $('#x').onclick = leave; $('#go').onclick = async () => { const on = () => { Voice.warmEar(); fight(); }; if (!await Voice.agree()) Mic.self(); if (!here()) return; Mic.state() === 'ask' ? Room.askMic($('#go'), on) : on(); }; Voice.warm([NEW.TIGER, qs]); scrollTo(0, 0);
+      if (Mic.app || Mic.off()) Room.micNote($('#dl'), Mic.app && !Mic.off() ? 'You opened this inside another app, which may not give the page a microphone. If it doesn’t, you answer out loud and judge your own answers.' : Mic.words()); else (async () => { if (!Voice.earReady() && !await Voice.earKept() && $('#dl')) $('#dl').textContent = `The first time, a speech checker downloads, about 80 MB. The page asks before it does.`; })();
     }
     async function fight() {
-      root.innerHTML = `<section class="boss room"><div class="bar"><button class="icon" id="x" aria-label="Leave">${ICON.close}</button><div class="track" role="progressbar" aria-label="The tiger’s strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="hp" style="width:100%"></i></div><span class="hearts" id="hearts" aria-label="3 hearts"></span></div>${Art.tiger()}<div class="body"><p class="say ko" id="tig" style="text-align:center"></p><div class="ask"><div class="line ko" id="q"></div><div class="sec" id="qs"></div></div><div class="beat" id="bar" aria-hidden="true"><i></i></div><div class="push" style="display:grid;gap:10px"><button class="mic" id="mic" aria-label="Answer">${ICON.mic}</button><p class="under" id="msg" aria-live="polite"></p></div></div></section>`;
+      root.innerHTML = `<section class="boss room"><div class="bar"><button class="icon" id="x" aria-label="Leave">${ICON.close}</button><div class="track" role="progressbar" aria-label="The tiger’s strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="hp" style="width:100%"></i></div><span class="hearts" id="hearts" aria-label="3 hearts"></span></div>${Art.tiger()}<div class="body"><p class="say ko" id="tig" style="text-align:center"></p><div class="ask"><div class="line ko" id="q"></div><div class="sec" id="qs"></div></div><div class="beat" id="bar" aria-hidden="true"><i></i></div><div class="push" style="display:grid;gap:10px"><div id="self" class="self" hidden></div><button class="mic" id="mic" aria-label="Answer">${ICON.mic}</button><p class="under" id="msg" aria-live="polite"></p></div></div></section>`;
       $('#x').onclick = leave; draw(); scrollTo(0, 0); line(NEW.TIGER.start); await Voice.say(NEW.TIGER.start); if (here()) ask();
     }
     const draw = () => { $('#hp').style.width = hp + '%'; $('#hp').parentNode.setAttribute('aria-valuenow', hp); $('#hearts').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 20 18" class="${i < hearts ? '' : 'out'}" aria-hidden="true"><path d="M10 16C4 11.500 1.500 8.500 1.500 5.500a4 4 0 0 1 8.500-2 4 4 0 0 1 8.500 2c0 3-2.500 6-8.500 10.500z"/></svg>`).join(''); $('#hearts').setAttribute('aria-label', `${hearts} heart${hearts === 1 ? '' : 's'}`); };
@@ -92,17 +103,22 @@ const Play = (() => {
       const q = qs[no++]; line(''); $('#q').textContent = q.ask; $('#qs').textContent = q.sub; $('#msg').textContent = ''; $('#mic').disabled = true; if (q.say) { await Voice.say(q.say); if (!here()) return; }
       const LIMIT = 9000, t0 = performance.now(), bar = $('#bar i'); let done = false; $('#mic').disabled = false; $('#msg').textContent = 'Tap and answer'; bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; bar.offsetWidth; bar.style.transition = `transform ${LIMIT}ms linear`; bar.style.transform = 'scaleX(0)';
       const late = setTimeout(() => { if (!done && !busy) { done = true; miss(q, NEW.TIGER.late); } }, LIMIT); stopBar = () => { clearTimeout(late); const w = getComputedStyle(bar).transform; bar.style.transition = 'none'; bar.style.transform = w; };
+      if (Mic.off()) { // his own ear is the judge
+        const box = $('#self'); $('#mic').hidden = true; box.hidden = false; box.innerHTML = '<button class="btn wide" id="did">I answered out loud</button>'; $('#msg').textContent = 'Answer before the bar runs out';
+        return void ($('#did').onclick = async () => { if (done) return; done = true; const fast = 1 - (performance.now() - t0) / LIMIT; stopBar(); box.innerHTML = '<div class="two"><button class="btn plain" id="sno">Not yet</button><button class="btn" id="syes">Yes</button></div>'; $('#msg').innerHTML = `Did you say this, or something like it? <b class="ko">${esc(q.model)}</b>`; let told = false;
+          const close = ok => { if (told) return; told = true; box.innerHTML = ''; Voice.quiet(); log.push([q, ok ? q.model : '']); if (q.mist) Rooms.Mist.said(q.model, ok ? 100 : 0); ok ? hit(q, '', fast) : miss(q, NEW.TIGER.miss); }; $('#sno').onclick = () => close(false); $('#syes').onclick = () => close(true); Voice.say(q.model); });
+      }
       $('#mic').onclick = async () => {
         if (done) return; if (busy) return void Voice.stopRecording(); busy = true; const fast = 1 - (performance.now() - t0) / LIMIT, mic = $('#mic'); stopBar(); mic.classList.add('on'); $('#msg').textContent = 'Listening…'; buzz(10);
         try {
           const take = await Voice.record(v => mic.style.setProperty('--lv', v), { max: 8000, wait: 4000 }); if (!here()) return; mic.classList.remove('on'); mic.disabled = true; done = true; $('#msg').textContent = 'Checking…';
           const heard = take.quiet ? '' : await Voice.hear(take.samples); if (!here()) return; busy = false; log.push([q, heard]);
           const ok = q.need ? Room.fits(heard, [q.need]) : Room.missed(q.model, heard).score >= 72; if (q.mist) Rooms.Mist.said(q.model, ok ? 100 : 0); ok ? hit(q, heard, fast) : miss(q, NEW.TIGER.miss, heard);
-        } catch (e) { busy = false; done = true; if (here()) { mic.classList.remove('on'); $('#msg').textContent = trouble(e); mic.disabled = false; mic.onclick = () => { no--; ask(); }; } }
+        } catch (e) { busy = false; done = true; if (here()) { mic.classList.remove('on'); if (Mic.off()) { no--; return ask(); } $('#msg').textContent = trouble(e); mic.disabled = false; mic.onclick = () => { no--; ask(); }; } }
       };
     }
     const shake = c => { const e = $('.tiger'); e.classList.remove('ouch', 'roar'); void e.getBoundingClientRect(); e.classList.add(c); };
-    async function hit(q, heard, fast) { const d = Math.round(13 + 9 * Math.max(0, fast)); hp = Math.max(0, hp - d); shake('ouch'); Sfx.play('right', .5); buzz([20, 30, 40]); draw(); $('#msg').innerHTML = `“<span class="ko">${esc(heard)}</span>” hit for <span class="mono">${d}</span>`; if (hp > 0) { line(NEW.TIGER.hit); await Voice.say(NEW.TIGER.hit); } await wait(350); if (here()) ask(); }
+    async function hit(q, heard, fast) { const d = Math.round(13 + 9 * Math.max(0, fast)); hp = Math.max(0, hp - d); shake('ouch'); Sfx.play('right', .5); buzz([20, 30, 40]); draw(); $('#msg').innerHTML = `${heard ? `“<span class="ko">${esc(heard)}</span>” hit` : 'A hit'} for <span class="mono">${d}</span>`; if (hp > 0) { line(NEW.TIGER.hit); await Voice.say(NEW.TIGER.hit); } await wait(350); if (here()) ask(); }
     async function miss(q, t, heard) { hearts--; shake('roar'); Sfx.play('wrong', .9); buzz([60, 40, 60]); draw(); line(t); $('#mic').disabled = true; $('#msg').innerHTML = `${heard ? `I heard “<span class="ko">${esc(heard)}</span>”. ` : ''}You could say <b class="ko">${esc(q.model)}</b>`; await Voice.say(t); if (here()) await Voice.say(q.model); await wait(500); if (here()) ask(); }
     async function over() {
       const won = hp <= 0, t = won ? NEW.TIGER.lose : NEW.TIGER.win, c = won && real ? pay('boss', weekId()) : 0, bad = log.filter(([q, h]) => q.need ? !Room.fits(h, [q.need]) : Room.missed(q.model, h).score < 72);
@@ -118,9 +134,9 @@ const Play = (() => {
   Room.more.noisy = ({ n }, { shell, $, on, next, score, root, st }) => {
     const [where, , line, en, q, ...ans] = n, [ko, place, how] = SPOT[where], opts = mix(ans.map((t, i) => [t, !i]), seedOf(line + st().day)); let answered = false, set = null; const at = st().at, here = () => st().at === at && $('#hear');
     shell(`<div class="row"><button class="mic" id="hear" aria-label="Hear it again">${ICON.play}</button></div><div class="sec"><span class="ko">${ko}</span>, ${esc(place.toLowerCase())}</div><div class="hum" role="img" aria-label="Noise level ${Math.round(loud * 100)}%">${Array.from({ length: 12 }, (_, i) => `<i class="${i / 12 < loud ? 'on' : ''}"></i>`).join('')}</div>`, `<h2 style="margin:0">${esc(q)}</h2><div class="opts">${opts.map(([t], i) => `<button class="opt" data-i="${i}">${esc(t)}</button>`).join('')}</div><div id="out" aria-live="polite"></div><button class="btn wide push" id="go" disabled>Next</button>`);
-    const play = async () => { const ok = await Voice.through(line, how); if (!ok && here() && !answered) $('#out').innerHTML = '<p class="under">Tap play to hear it.</p>'; };
-    (async () => { try { set = await Voice.place(where, gain()); } catch {} if (here()) { await wait(700); if (here() && !answered) play(); } })();
-    on('#hear', async () => { if (answered) return Voice.say(line); if (!set) try { set = await Voice.place(where, gain()); } catch {} play(); });
+    const play = async () => { if (!set) try { set = await Voice.place(where, gain()); } catch {} if (!here() || answered) return; const ok = await Voice.through(line, how); if (!ok && here() && !answered) $('#out').innerHTML = '<p class="under">Tap play to hear it.</p>'; };
+    (async () => { if (here()) { await wait(700); if (here() && !answered) play(); } })();
+    on('#hear', async () => { if (answered) return Voice.say(line); play(); });
     root.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       answered = true; const ok = opts[b.dataset.i][1]; score(ok ? 100 : 0); loud = Math.max(.15, Math.min(1, loud + (ok ? .14 : -.18))); set?.(.02); buzz(ok ? 12 : [12, 60, 12]);
       root.querySelectorAll('.opt').forEach(e => { e.disabled = true; if (opts[e.dataset.i][1]) e.classList.add('right'); }); if (!ok) b.classList.add('wrong');
@@ -146,7 +162,7 @@ const Play = (() => {
       if ($('#buy')) $('#buy').onclick = () => { if (Coins.have() < it[3]) return; Store.box('home').set(sel, { own: true }); just = sel; buzz([12, 50, 20]); Sfx.play('coins', .7); Sfx.play('pop', .6); draw(); hear(sel); };
     }
     let keep = 0; const hear = id => { const r = NEW.ROOM.find(r => r[0] === id); Voice.say(r[4] || r[1]); };
-    draw(); scrollTo(0, 0);
+    Voice.warm(NEW.ROOM); draw(); scrollTo(0, 0);
   }
 
   // ---------- photo to Korean. The maker's own version reads a real photo with an AI; here one example picture shows how it goes

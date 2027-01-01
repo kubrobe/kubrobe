@@ -41,7 +41,7 @@ facts:
   - value: "12"
     label: Games and extras
     note: Studying earns coins for a room you furnish
-  - value: "678"
+  - value: "694"
     label: Recorded lines
     note: All in synthetic voices
 ---
@@ -74,7 +74,7 @@ Five stops with real situations to talk through: the immigration desk, the airpo
 
 ## How it checks your voice
 
-A Korean speech recognition model runs in the browser and compares what it heard with the line, syllable by syllable. It also draws your pitch over the teacher's. Your voice is not sent anywhere. The model is about 80 MB, so it downloads only if you choose to use the microphone.
+A Korean speech recognition model runs in the browser and compares what it heard with the line, syllable by syllable. It also draws your pitch over the teacher's. Your voice is not sent anywhere. The model is about 80 MB, so it downloads only if you choose to use the microphone. Without one, you say the line, listen, and check yourself.
 
 ## Good to know
 

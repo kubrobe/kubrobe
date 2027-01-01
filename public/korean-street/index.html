@@ -5,7 +5,8 @@
 <title>Korean street · KUBROBE</title>
 <meta name="description" content="A Korean study game drawn as a bright hillside street. Seven shops for the day’s tasks, a bus to Suwon, and small games that earn coins.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1c5fd6">
+<meta name="theme-color" content="#0f5bd0">
+<script>document.documentElement.dataset.time=(h=>h<7||h>=18?"night":"day")(+new Date().toLocaleString("en-GB",{timeZone:"Asia/Seoul",hour:"2-digit",hour12:false}).slice(0,2)%24)</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://www.kubrobe.uz/korean-street/">
 <link rel="stylesheet" href="style.css">

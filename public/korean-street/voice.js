@@ -3,7 +3,14 @@ const Voice = (() => {
   const player = new Audio();
   let ctx;
   const audio = () => ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-  const clip = text => `clips/${DATA.clips[text]}.mp3`;
+  // one small file for each line, fetched only when it is played
+  const has = text => text in DATA.clips, clip = text => `clips/${DATA.clips[text]}.mp3`, got = {};
+  const bytes = text => got[text] ||= fetch(clip(text)).then(r => { if (!r.ok) throw new Error('no clip'); return r.arrayBuffer(); }).catch(e => { delete got[text]; throw e; });
+  async function to16k(buffer) {
+    const raw = await audio().decodeAudioData(buffer.slice(0)), off = new OfflineAudioContext(1, Math.ceil(raw.duration * 16000), 16000), node = off.createBufferSource();
+    node.buffer = raw; node.connect(off.destination); node.start();
+    return (await off.startRendering()).getChannelData(0).slice();
+  }
   let stopNow = null;
   // plays to the end; resolves false if the sound could not start
   function play(src, { rate = 1, onTime } = {}) {
@@ -18,8 +25,25 @@ const Voice = (() => {
       player.play().then(tick, () => end(false));
     });
   }
+  // a line inside a real place: the noise runs under it, and a phone or a loudspeaker colours the voice
+  const beds = {}; let bedOff = null;
+  const bed = n => beds[n] ||= fetch(`noise/${n}.mp3`).then(r => r.arrayBuffer()).then(b => audio().decodeAudioData(b)).catch(e => { delete beds[n]; throw e; });
+  function hushBed(s = .5) { bedOff?.(s); bedOff = null; }
+  async function place(n, level) { // starts the noise and returns a way to change how loud it is
+    const ac = audio(); await ac.resume(); const b = await bed(n); hushBed(.2); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(ac.destination); s.start(0, Math.random() * b.duration); g.gain.setTargetAtTime(level, ac.currentTime, .25);
+    bedOff = t => { g.gain.setTargetAtTime(0, ac.currentTime, t / 3); s.stop(ac.currentTime + t + .1); }; return v => g.gain.setTargetAtTime(v, ac.currentTime, .15);
+  }
+  async function through(text, how) {
+    const mine = ++asked; stopNow?.(); const ac = audio(); await ac.resume(); let b; try { b = await ac.decodeAudioData((await bytes(text)).slice(0)); } catch { return false; } if (mine !== asked) return true;
+    return new Promise(done => {
+      const s = ac.createBufferSource(), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; hp.type = 'highpass'; lp.type = 'lowpass'; hp.frequency.value = how === 'phone' ? 420 : how === 'speaker' ? 300 : 90; lp.frequency.value = how === 'phone' ? 3000 : how === 'speaker' ? 4200 : 9000; g.gain.value = how === 'far' ? .7 : 1;
+      s.connect(hp).connect(lp).connect(g).connect(ac.destination);
+      if (how === 'speaker') { const d = ac.createDelay(), w = ac.createGain(); d.delayTime.value = .11; w.gain.value = .32; g.connect(d).connect(w).connect(ac.destination); w.connect(d); }
+      const end = () => { stopNow = null; done(true); }; s.onended = end; stopNow = () => { s.onended = null; try { s.stop(); } catch {} end(); }; s.start();
+    });
+  }
   let asked = 0;
-  // a line without a recording: the phone's own Korean voice
+  // a line without a recording: the device's own Korean voice
   function phoneVoice(text, rate) {
     return new Promise(done => {
       const s = window.speechSynthesis, ko = s?.getVoices().filter(v => /^ko/i.test(v.lang)); if (!s) return done(false);
@@ -31,23 +55,24 @@ const Voice = (() => {
   async function live(text, rate = 1) {
     stopNow = () => window.speechSynthesis?.cancel(); try { return await phoneVoice(text, rate); } finally { stopNow = null; }
   }
-  async function say(text, opt) {
+  const say = async (text, opt) => { Look.talk(true); const n = ++talking; try { return await speak(text, opt); } finally { if (n === talking) Look.talk(false); } }; let talking = 0;
+  async function speak(text, opt) {
     const mine = ++asked; let src;
-    if (!DATA.clips[text]) { stopNow?.(); const ok = await live(text, opt?.rate); return ok || mine !== asked; }
+    if (!has(text)) { stopNow?.(); const ok = await live(text, opt?.rate); return ok || mine !== asked; }
     src = clip(text);
     return mine === asked ? play(src, opt) : true;
   }
 
-  // Records until it hears about a second of quiet after speech, a second tap, or 9 seconds.
+  // Records until it hears about a second of quiet after speech, a second tap, or 9 seconds. The weekly recording and the phone set their own limits.
   let finish = null;
-  async function record(onLevel) {
+  async function record(onLevel, { max = 9000, hush = 1100, wait = 6000, bits } = {}) {
     asked++; stopNow?.();
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no mic'), { name: 'NotAllowedError' });
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
     const ac = audio(); await ac.resume();
     const an = ac.createAnalyser(), src = ac.createMediaStreamSource(stream), buf = new Float32Array(1024), chunks = [];
     an.fftSize = 1024; src.connect(an);
-    const rec = new MediaRecorder(stream); rec.ondataavailable = e => chunks.push(e.data);
+    const rec = new MediaRecorder(stream, bits ? { audioBitsPerSecond: bits } : {}); rec.ondataavailable = e => chunks.push(e.data);
     const t0 = performance.now(); let spoke = 0, last = 0, floor = 1, peak = 0, timer;
     const stopped = new Promise(r => rec.onstop = r);
     finish = () => { if (rec.state !== 'inactive') rec.stop(); };
@@ -59,16 +84,13 @@ const Voice = (() => {
       peak = Math.max(peak, v);
       onLevel?.(Math.min(1, v * 9));
       if (v > Math.max(.012, floor * 3.5)) { spoke ||= t; last = t; }
-      if (t > 9000 || (spoke && t - last > 1100) || (!spoke && t > 6000)) finish();
+      if (t > max || (spoke && t - last > hush) || (!spoke && t > wait)) finish();
     }, 50);
     await stopped;
     clearInterval(timer); finish = null; onLevel?.(0); src.disconnect(); stream.getTracks().forEach(t => t.stop());
     const blob = new Blob(chunks, { type: rec.mimeType });
     if (!spoke) return { quiet: true };
-    const raw = await ac.decodeAudioData(await blob.arrayBuffer());
-    const off = new OfflineAudioContext(1, Math.ceil(raw.duration * 16000), 16000), node = off.createBufferSource();
-    node.buffer = raw; node.connect(off.destination); node.start();
-    return { url: URL.createObjectURL(blob), samples: (await off.startRendering()).getChannelData(0).slice() };
+    return { blob, url: URL.createObjectURL(blob), samples: await to16k(await blob.arrayBuffer()) };
   }
 
   // ---- speech checker files: fetched once from the model's own page (k2-fsa on Hugging Face, Apache-2.0), then kept on the device ----
@@ -76,6 +98,7 @@ const Voice = (() => {
   const idb = () => new Promise((ok, no) => { const r = indexedDB.open('korean-street-ear', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const kept = async k => { try { const d = await idb(); return await new Promise(r => { const q = d.transaction('files').objectStore('files').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(); }); } catch {} };
   const keep = async (k, v) => { try { const d = await idb(); await new Promise(r => { const t = d.transaction('files', 'readwrite'); t.objectStore('files').put(v, k); t.oncomplete = t.onerror = t.onabort = r; }); } catch {} };
+  const drop = async k => { try { const d = await idb(); await new Promise(r => { const t = d.transaction('files', 'readwrite'); t.objectStore('files').delete(k); t.oncomplete = t.onerror = t.onabort = r; }); } catch {} };
   const TOTAL = DATA.earBytes;
   let ear = null, ready = false, pct = 0; const watchers = new Set();
   const tell = p => { pct = p; watchers.forEach(f => f(p)); };
@@ -109,16 +132,34 @@ const Voice = (() => {
       call = (type, args) => new Promise((ok, no) => { wait.set(++id, [ok, no]); w.postMessage({ id, type, args }); });
       await call('load', { parts, tokens, base });
     } catch { // no worker here: run it on the page itself
-      for (const s of ['ort/ort.wasm.min.js', 'asr.js']) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = no; document.head.append(e); });
+      for (const s of ['ort/ort.wasm.min.js', 'asr.js', 'tune.js']) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = no; document.head.append(e); });
       ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = base;
       await KoreanEar.load(ort, parts, tokens);
       call = (type, args) => KoreanEar[type](...args);
     }
     ready = true; tell(1); return call;
   }
+  // the voice line for one sentence: null when there is no recording of the teacher to lay it over
+  async function tune(text, samples) {
+    if (!has(text)) return null;
+    const call = await loadEar(), at = TOWN.beats[text], n = text.length; let i = 0;
+    const words = text.split(' ').map((w, k) => { const r = [w, at ? at[k] : .06 + .86 * i / n]; i += w.length + 1; return r; });
+    return call('tune', [await to16k(await bytes(text)), samples, words, /\?$/.test(text) && !/어디|뭐|무엇|무슨|언제|누구|누가|몇|얼마|왜|어떻게|어떤|어느/.test(text)]);
+  }
+  // 80 MB is the visitor's choice: asked once, before the first recording that needs the checker
+  let agreed = false;
+  async function agree() {
+    if (agreed || ready || await kept('joiner.0')) { loadEar().catch(() => {}); return agreed = true; }
+    return new Promise(done => {
+      const e = document.createElement('div'), back = document.activeElement; e.className = 'sheet';
+      e.innerHTML = '<div class="big-card ask-ear" role="dialog" aria-modal="true" aria-labelledby="ear-h"><h2 id="ear-h">Check your voice?</h2><p>Your voice is checked on this device. The checker downloads once, about 80 MB, so Wi-Fi is best.</p><button class="btn wide" id="ear-yes">Download and speak</button><button class="btn plain wide" id="ear-no">Not now</button></div>';
+      const end = ok => { e.remove(); removeEventListener('hashchange', no); document.removeEventListener('keydown', key); back?.focus?.({ preventScroll: true }); if (ok) { agreed = true; loadEar().catch(() => {}); } done(ok); }, no = () => end(false), key = k => { if (k.key === 'Escape') no(); };
+      document.body.append(e); e.onclick = k => { if (k.target === e) no(); }; e.querySelector('#ear-no').onclick = no; e.querySelector('#ear-yes').onclick = () => end(true); addEventListener('hashchange', no); document.addEventListener('keydown', key); e.querySelector('#ear-yes').focus({ preventScroll: true });
+    });
+  }
   const loadEar = () => ear ||= boot().catch(e => { ear = null; tell(-1); throw e; });
   return {
-    say, play, record, stopRecording: () => finish?.(), quiet: () => { asked++; stopNow?.(); }, loadEar,
+    say, play, record, tune, has, kept, keep, drop, place, through, hushBed, secs: async t => (await audio().decodeAudioData((await bytes(t)).slice(0))).duration, stopRecording: () => finish?.(), quiet: () => { asked++; stopNow?.(); hushBed(); }, loadEar, agree,
     earReady: () => ready, earKept: async () => !!(await kept('joiner.0')),
     watchEar: f => { watchers.add(f); f(pct); return () => watchers.delete(f); },
     hear: async s => (await loadEar())('hear', [s]), compare: async (s, w) => (await loadEar())('compare', [s, w])

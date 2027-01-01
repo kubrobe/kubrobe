@@ -1,4 +1,4 @@
-// Progress, kept on this device only: one record per day, {tasks:{pron:{t:time,on:true,note}}}, plus two boxes, cards and mistakes.
+// Progress, kept on this device only: one record per day, {tasks:{pron:{t:time,on:true,note}}}, plus small boxes for cards, mistakes, coins and games.
 const Store = (() => {
   const KEY = 'korean-street:days', BOX = 'korean-street:box:', days = {}, boxes = {};
   let onChange = () => {};
@@ -17,5 +17,7 @@ const Store = (() => {
   })();
   // the first day here is the first day of the course
   const start = (() => { const k = 'korean-street:start'; let d; try { d = localStorage.getItem(k); if (!d) localStorage.setItem(k, d = today()); } catch {} return d || today(); })();
-  return { set, isDone, today, ymd, box, note: t => days[today()]?.tasks[t]?.note, count: k => Object.values(days[k]?.tasks || {}).filter(t => t.on).length, start, listen: f => { onChange = f; } };
+  // a weekly recording: only its details are in the box, the sound sits beside them on this device
+  const sound = async id => await Voice.kept('voice:' + id) || null;
+  return { days: () => days, start, sound, set, isDone, today, ymd, box, note: t => days[today()]?.tasks[t]?.note, count: k => Object.values(days[k]?.tasks || {}).filter(t => t.on).length, listen: f => { onChange = f; } };
 })();

@@ -9,7 +9,9 @@ const Rooms = (() => {
     return { n, wd, week: w, scene: w.parts[wd < 3 ? 0 : wd < 6 ? 1 : n % 2], sound: DATA.sounds[n % DATA.sounds.length] };
   }
   const CARD = Object.fromEntries(DATA.cards.map(c => [c.ko, c]));
-  const cardsDue = () => { const b = Store.box('cards').all(), n = now(); return DATA.cards.filter(c => b[c.ko] && b[c.ko].due <= n).sort((a, c) => b[a.ko].due - b[c.ko].due); };
+  // words kept in the photo shop are cards too
+  const own = () => Object.entries(Store.box('photo').all()).filter(([, v]) => !v.gone).map(([ko, v]) => ({ ko, en: v.en, ex: v.ex, read: v.ex, wk: 1 })), cardOf = id => CARD[id] || own().find(c => c.ko === id);
+  const cardsDue = () => { const b = Store.box('cards').all(), n = now(); return [...DATA.cards, ...own()].filter(c => b[c.ko] && b[c.ko].due <= n).sort((a, c) => b[a.ko].due - b[c.ko].due); };
   const grade = (id, ok) => { const box = Store.box('cards'), o = box.all()[id], b = ok ? Math.min(6, (o?.b ?? 0) + 1) : 0; box.set(id, { b, due: now() + IVL[b] }); };
   const phrases = () => { // today's five, or five from the weeks before on rehearsal weeks
     const p = plan(); if (p.scene.phrases) return p.scene.phrases;
@@ -31,8 +33,8 @@ const Rooms = (() => {
         const wk = weekOf(now()), seen = Store.box('cards').all();
         if (!p) { const due = cardsDue().slice(0, 15), fresh = mix(DATA.cards.filter(c => !seen[c.ko] && c.wk <= wk), seedOf(Store.today())); p = [...due, ...fresh.slice(0, Math.max(0, 10 - due.length))].map(c => c.ko); if (!p.length) p = mix(DATA.cards, now()).slice(0, 10).map(c => c.ko); }
         const due = p.filter(id => seen[id]).length, fresh = p.length - due;
-        return { plan: p, steps: [{ k: 'intro', title: '책방', sub: 'Cards come back just before you forget them.', rows: [['Coming back today', due], ['New cards', fresh]], steps: ['Read the Korean out loud, or say it from the English.', 'Turn the card and be honest.', 'A card you missed comes back at the end.'] },
-          ...p.map(id => ({ k: 'card', c: CARD[id], flip: (seen[id]?.b ?? 0) >= 2, grade: ok => { grade(id, ok); return ok ? null : id; } }))] };
+        p = p.filter(cardOf); return { plan: p, steps: [{ k: 'intro', title: '책방', sub: 'Cards come back just before you forget them.', rows: [['Coming back today', due], ['New cards', fresh]], steps: ['Read the Korean out loud, or say it from the English.', 'Turn the card and be honest.', 'A card you missed comes back at the end.'] },
+          ...p.map(id => ({ k: 'card', c: cardOf(id), flip: (seen[id]?.b ?? 0) >= 2, grade: ok => { grade(id, ok); return ok ? null : id; } }))] };
       },
       end({ avg, count, pc, plan }) { const n = new Set(plan).size, a = avg('card'); return { lit: count('card') >= Math.min(5, n), ko: '책방 불이 켜졌어요', en: 'The bookshop is lit.', rows: [['Cards', n], ['Knew it first try', pc(a)], ['Due tomorrow', DATA.cards.filter(c => Store.box('cards').all()[c.ko]?.due === now() + 1).length]], note: { score: a } }; },
       again: 'Ten more cards'
@@ -48,7 +50,7 @@ const Rooms = (() => {
     cafe: {
       make(p) {
         p ||= { i: now() % DATA.scenes.length }; const s = DATA.scenes[p.i];
-        return { plan: p, steps: [{ k: 'intro', mic: true, title: '창가 카페', sub: 'It’s raining. The next table is worth listening to.', steps: ['Hear a short drama scene without any text.', 'Answer 3 questions about it.', 'Read the lines and see how the sounds change.', 'Shadow 4 lines like the actors.'], cta: 'Sit by the window' },
+        return { plan: p, steps: [{ k: 'intro', mic: true, title: '창가 카페', sub: 'The next table is worth listening to.', steps: ['Hear a short drama scene without any text.', 'Answer 3 questions about it.', 'Read the lines and see how the sounds change.', 'Shadow 4 lines like the actors.'], cta: 'Sit by the window' },
           { k: 'scene', s }, ...s.q.map(q => ({ k: 'pick', q: q[0], en: q[1], options: q[2], why: q[3] })), { k: 'script', s }, ...s.shadow.map(i => line(s.lines[i][2], s.lines[i][3]))] };
       },
       end({ avg, count, pc, plan }) { const q = avg('pick'), s = avg('say'), lit = count('pick') === 3 && count('say') >= 2; return { lit, ko: lit ? '카페 불이 켜졌어요' : '아직 어두워요', en: lit ? 'The café is lit.' : 'Answer the questions and shadow at least 2 lines to light the café.', rows: [['Scene', DATA.scenes[plan.i].title, 1], ['Understood', pc(q)], ['Shadowing', pc(s)]], note: { score: avg('pick', 'say') } }; },
@@ -82,7 +84,7 @@ const Rooms = (() => {
         const p = plan(), sunday = p.wd === 6, bad = Mist.today().slice(0, 3), left = App.TASKS.filter(t => t.k !== 'close' && !t.shut && !Store.isDone(t.k));
         const known = DATA.cards.filter(c => Store.box('cards').all()[c.ko]), pool = known.length >= 8 ? known : DATA.cards.filter(c => c.wk <= weekOf(p.n));
         const check = sunday ? mix(pool, p.n).slice(0, 8).map((c, i) => i < 5 ? { k: 'pick', hear: c.read || c.ko, q: 'What does it mean?', options: [c.en, ...mix(DATA.cards.filter(x => x.en !== c.en), seedOf(c.ko)).slice(0, 3).map(x => x.en)], why: `${c.ko} means “${c.en}”` } : line(c.ko, c.en, { hide: true })) : [];
-        return { steps: [{ k: 'intro', mic: true, title: '옥탑방', sub: 'Up on the roof, the day is over.', rows: [['Shops lit', `${5 - left.length} of 5`], ...(left.length ? [['Still dark', left.map(t => t.ko).join(', '), 1]] : []), ['Mistakes today', Mist.today().length]], steps: [...(bad.length ? [`Say today’s ${bad.length > 1 ? bad.length + ' mistakes' : 'mistake'} correctly.`] : []), ...(sunday ? ['Sunday check: 8 things from your cards.'] : []), 'Say one sentence about your day.', 'See your score and tomorrow’s plan.'] },
+        return { steps: [{ k: 'intro', mic: true, title: '옥탑방', sub: 'Up on the roof, the day is over.', rows: [['Shops lit', `${5 - left.length} of 5`], ...(left.length ? [['Still to light', left.map(t => t.ko).join(', '), 1]] : []), ['Mistakes today', Mist.today().length]], steps: [...(bad.length ? [`Say today’s ${bad.length > 1 ? bad.length + ' mistakes' : 'mistake'} correctly.`] : []), ...(sunday ? ['Sunday check: 8 things from your cards.'] : []), 'Say one sentence about your day.', 'See your score and tomorrow’s plan.'] },
           ...bad.map(([b, m]) => line(b, m.en, { before: m.said, why: m.why })), ...check, { k: 'free', q: '오늘 뭐 했어요?', en: 'What did you do today?' }] };
       },
       end({ avg, count, pc }) {
@@ -94,5 +96,5 @@ const Rooms = (() => {
     }
   };
   const open = (root, id, onDone, onClose) => Room.run(root, { id, ...R[id], onDone, onClose });
-  return { open, plan, Mist, dayNo, cardsDue, phrases };
+  return { open, line, plan, Mist, dayNo, cardsDue, phrases };
 })();

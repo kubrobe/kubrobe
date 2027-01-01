@@ -54,7 +54,7 @@
       ]
     },
     {
-      "source": "/korean-street/(clips|ort|asr)/(.*)",
+      "source": "/korean-street/(clips|ort|asr|art|noise)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

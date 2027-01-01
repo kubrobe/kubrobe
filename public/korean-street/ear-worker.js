@@ -1,5 +1,5 @@
 // Runs the speech checker away from the page, so buttons stay smooth.
-importScripts('ort/ort.wasm.min.js', 'asr.js');
+importScripts('ort/ort.wasm.min.js', 'asr.js', 'tune.js');
 ort.env.wasm.numThreads = 1;
 onmessage = async ({ data: { id, type, args } }) => {
   try {
